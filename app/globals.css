@@ -393,7 +393,7 @@ html, body {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgba(244, 239, 230, 0.92);
+    background: rgba(244, 239, 230, 0.97);
     backdrop-filter: blur(14px) saturate(1.2);
     -webkit-backdrop-filter: blur(14px) saturate(1.2);
     border-bottom: 1px solid var(--color-whisper);
@@ -2958,7 +2958,10 @@ input, select, textarea { font-size: 16px; }
   .uni-hero-eyebrow { margin-bottom: 12px; font-size: 10px; letter-spacing: 0.3em; }
   .uni-hero-h1 { margin-bottom: 16px; }
   .uni-hero-lede { font-size: 15.5px; margin-bottom: 20px; }
-  .uni-hero-facts { margin-top: 24px; width: 100%; grid-template-columns: repeat(3, 1fr); }
+  .uni-hero-facts { margin-top: 24px; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Em tela estreita "Pix · cartão · boleto" e "Todo o Brasil" quebram
+     linha em vez de empurrar a página para o lado. */
+  .uni-hero-facts strong { white-space: normal; }
   .uni-hero-facts li { padding: 2px 10px; font-size: 11.5px; text-align: center; }
   .uni-hero-facts li:first-child { padding-left: 10px; }
   .uni-hero-facts strong { font-size: 16px; }
@@ -3033,7 +3036,7 @@ input, select, textarea { font-size: 16px; }
   }
   .uni-reels-cta { margin-top: 32px; }
 
-  html { --uni-header-h: 60px; }
+  html { --uni-header-h: 60px; scroll-padding-top: 64px; }
   /* O aviso divide o rodapé com o botão do WhatsApp: encosta na esquerda e
      deixa o canto direito livre pra ele. */
   .uni-cookie {
@@ -3154,6 +3157,11 @@ input, select, textarea { font-size: 16px; }
 
 @media (max-width: 380px) {
   .uni-container { padding: 0 16px; }
+  /* O trilho de destaques sangra até a borda: a margem negativa tem que ser
+     igual ao respiro do container, senão a página fica 4px mais larga e o
+     celular dá zoom out / balança para o lado. */
+  .uni-featured-rail { margin: 0 -16px; padding-inline: 16px; scroll-padding: 0 16px; }
+  .uni-reels-grid { margin: 0 -16px; padding: 0 16px; scroll-padding-left: 16px; }
   .uni-header-cta-label { display: none; }
   .uni-header-cta { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .uni-cat-filter { margin: 0 -16px 32px; padding: 2px 16px 10px; scroll-padding-left: 16px; }
@@ -4758,6 +4766,10 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-filtro-btn { min-height: 38px; padding: 0 12px; font-size: 12.5px; }
   .uni-filtro-painel { left: 0; right: 0; min-width: 0; max-width: none; }
   .uni-filtro-cor { gap: 8px; padding: 0 6px; font-size: 13px; line-height: 1.2; }
+}
+@media (max-width: 380px) {
+  /* Container tem 16px de respiro aqui: a linha sangra 16, não 20. */
+  .uni-filtros-linha { margin: 0 -16px; padding: 0 16px 2px; }
 }
 
 /* Selo de loja aberta/fechada (LojaAberta) */

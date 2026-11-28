@@ -4,7 +4,7 @@
   "description": "Pedidos, vendas e catálogo da Uni Bolsas.",
   "id": "/admin",
   "start_url": "/admin",
-  "scope": "/admin/",
+  "scope": "/admin",
   "display": "standalone",
   "background_color": "#F4EFE6",
   "theme_color": "#F4EFE6",

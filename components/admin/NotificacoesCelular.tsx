@@ -20,8 +20,35 @@ const ehIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigat
 const instalado = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
+/*
+ * Escopo '/admin' (sem barra): o painel abre em /admin, e com '/admin/' essa
+ * página ficava fora do escopo. Aí `serviceWorker.ready` nunca resolvia e o
+ * botão travava em "Ativando…" (foi o que acontecia no celular).
+ */
+const ESCOPO = '/admin';
+
 async function registro() {
-  return navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin/' });
+  // Limpa o registro antigo ('/admin/'), que não cobre a página inicial do painel.
+  for (const r of await navigator.serviceWorker.getRegistrations()) {
+    if (new URL(r.scope).pathname === '/admin/') await r.unregister().catch(() => {});
+  }
+  return navigator.serviceWorker.register('/admin-sw.js', { scope: ESCOPO });
+}
+
+/** Espera o service worker DESTE registro ficar ativo (sem depender da página estar no escopo). */
+function ativo(r: ServiceWorkerRegistration) {
+  if (r.active) return Promise.resolve();
+  const sw = r.installing ?? r.waiting;
+  if (!sw) return Promise.resolve();
+  return new Promise<void>((ok, falha) => {
+    const t = window.setTimeout(() => falha(new Error('service worker não ativou')), 15000);
+    sw.addEventListener('statechange', () => {
+      if (sw.state === 'activated') {
+        window.clearTimeout(t);
+        ok();
+      }
+    });
+  });
 }
 
 function nomeDoAparelho() {
@@ -75,7 +102,7 @@ export function NotificacoesCelular({ compacto = false }: { compacto?: boolean }
           return;
         }
         const r = await registro();
-        await navigator.serviceWorker.ready;
+        await ativo(r);
         const chave = await chaveDasNotificacoes();
         const sub =
           (await r.pushManager.getSubscription()) ??
