@@ -8,6 +8,7 @@ import { itemDaPeca } from '@/components/public/pedido/AdicionarAoPedido';
 import { adicionarAoPedido } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
 import { nn, tomDo, type LookConfig } from '@/lib/content/lookbook';
+import { LookEnfeites } from './LookEnfeites';
 import type { ProductWithRelations } from '@/lib/queries/products';
 
 export type LookDaVitrine = { cfg: LookConfig; product: ProductWithRelations };
@@ -222,23 +223,7 @@ export function Lookbook({ looks }: { looks: LookDaVitrine[] }) {
         tabIndex={0}
         aria-label="Passarela de looks. Arraste ou use as setas do teclado para trocar o look."
       >
-        <div className="uni-lb-fundos" aria-hidden="true">
-          {ativo &&
-            looks.map(({ cfg }, i) => {
-              // Só o look atual e os vizinhos: troca com fade sem baixar os 12 de uma vez.
-              const d = Math.min(wrap(i - atual, N), wrap(atual - i, N));
-              return d > 1 ? null : (
-              <img
-                key={cfg.look}
-                src={`/lookbook/fundo-${nn(cfg.look)}.webp`}
-                alt=""
-                decoding="async"
-                draggable={false}
-                className={i === atual ? 'is-on' : undefined}
-              />
-              );
-            })}
-        </div>
+        <LookEnfeites key={atualLook.cfg.look} look={atualLook.cfg.look} onde="palco" />
         <span key={atualLook.cfg.look} className="uni-lb-num" aria-hidden="true">
           {nn(atualLook.cfg.look)}
         </span>
@@ -457,9 +442,7 @@ export function LookbookCelular({ looks }: { looks: LookDaVitrine[] }) {
                   <i key={l.cfg.look} className={k <= i ? 'is-on' : undefined} />
                 ))}
               </div>
-              {perto && (
-                <img className="uni-lbm-fundo" src={`/lookbook/fundo-${nn(cfg.look)}.webp`} alt="" loading="lazy" decoding="async" draggable={false} />
-              )}
+              <LookEnfeites look={cfg.look} onde="cartao" />
               <span className="uni-lbm-n" aria-hidden="true">
                 {nn(cfg.look)}
               </span>
