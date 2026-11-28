@@ -87,7 +87,7 @@ export function Hero() {
                     pedido mínimo
                   </li>
                   <li>
-                    <strong>Pix · cartão · boleto</strong>
+                    <strong>Pix&nbsp;· cartão&nbsp;· boleto</strong>
                     pagamento seguro
                   </li>
                   <li>

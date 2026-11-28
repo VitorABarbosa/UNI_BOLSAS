@@ -77,7 +77,7 @@ const nextConfig: NextConfig = {
       {
         source: '/admin-sw.js',
         headers: [
-          { key: 'Service-Worker-Allowed', value: '/admin/' },
+          { key: 'Service-Worker-Allowed', value: '/admin' },
           { key: 'Cache-Control', value: 'no-cache' },
         ],
       },
