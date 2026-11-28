@@ -3116,6 +3116,19 @@ input, select, textarea { font-size: 16px; }
     background: var(--color-pearl);
     box-shadow: 0 -14px 22px -14px rgba(17, 17, 17, 0.22);
   }
+  /* A janela inteira rola (não só a metade de baixo): a foto sobe junto e o
+     nome, o preço e a cor ganham espaço. Antes a foto ficava fixa e o bloco de
+     compra, grudado embaixo, cobria preço e cor. A descrição vem depois do
+     botão, recolhida. */
+  .uni-qv-modal { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .uni-qv-info { overflow: visible; padding-top: 18px; }
+  .uni-qv-stage { aspect-ratio: auto; height: min(40svh, 100vw); }
+  .uni-qv-name { font-size: 22px; }
+  .uni-qv-info .uni-add.uni-qv-cta { margin-top: 18px; }
+  .uni-qv-info > :last-child { margin-bottom: 28px; }
+  /* No bloco grudado fica só o essencial; a lista de garantias aparece na
+     página da peça. */
+  .uni-qv-cta .uni-confianca { display: none; }
   .uni-qv-spec-grid { gap: 14px; }
   .uni-qv-size-chip { min-height: 44px; }
 

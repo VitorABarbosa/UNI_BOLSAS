@@ -10,8 +10,18 @@ export type Ficha = {
   material: string | null;
 };
 
-/** Quantos caracteres a janela de detalhes mostra antes do "Ler mais". */
-const RESUMO_CHARS = 320;
+/** Quanto a janela de detalhes mostra antes do "Ler mais": o que vier
+ * primeiro entre 160 caracteres e 3 linhas (as descrições da Shopee são
+ * listas de uma linha por item). */
+const RESUMO_CHARS = 160;
+const RESUMO_LINHAS = 3;
+
+function resumo(texto: string) {
+  const linhas = texto.split('\n').filter((l) => l.trim() !== '');
+  let curto = linhas.slice(0, RESUMO_LINHAS).join('\n');
+  if (curto.length > RESUMO_CHARS) curto = curto.slice(0, RESUMO_CHARS).replace(/\s+\S*$/, '');
+  return curto.length < texto.trim().length ? curto.replace(/[\s,;:.\-–]+$/, '') + '…' : null;
+}
 
 const preenchido = (v: string | null | undefined): v is string =>
   typeof v === 'string' && v.trim() !== '';
@@ -42,11 +52,9 @@ export function FichaPeca({
     : preenchido(ficha.tagline)
       ? ficha.tagline.trim()
       : '';
-  const longa = resumida && texto.length > RESUMO_CHARS;
-  const visivel =
-    longa && !aberta
-      ? texto.slice(0, RESUMO_CHARS).replace(/\s+\S*$/, '') + '…'
-      : texto;
+  const curto = resumida ? resumo(texto) : null;
+  const longa = curto !== null;
+  const visivel = longa && !aberta ? curto : texto;
   const paragrafos = visivel
     .split(/\n\s*\n+/)
     .map((p) => p.trim())
