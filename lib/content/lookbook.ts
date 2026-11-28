@@ -1,7 +1,6 @@
 /**
  * Lookbook da página inicial: cada look tem uma bolsa real do catálogo.
- * A imagem da modelo, a foto da bolsa e o cenário de fundo (fundo-NN.webp)
- * ficam em /public/lookbook.
+ * A imagem da modelo e a foto da bolsa ficam em /public/lookbook.
  * Preço, nome e link vêm do catálogo (se a peça sair do ar, o look some).
  *
  * `cor` é a cor da bolsa que a modelo usa (entra no pedido com ela) e

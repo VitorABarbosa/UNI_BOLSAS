@@ -8,7 +8,6 @@ import { itemDaPeca } from '@/components/public/pedido/AdicionarAoPedido';
 import { adicionarAoPedido } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
 import { nn, tomDo, type LookConfig } from '@/lib/content/lookbook';
-import { LookEnfeites } from './LookEnfeites';
 import type { ProductWithRelations } from '@/lib/queries/products';
 
 export type LookDaVitrine = { cfg: LookConfig; product: ProductWithRelations };
@@ -223,7 +222,6 @@ export function Lookbook({ looks }: { looks: LookDaVitrine[] }) {
         tabIndex={0}
         aria-label="Passarela de looks. Arraste ou use as setas do teclado para trocar o look."
       >
-        <LookEnfeites key={atualLook.cfg.look} look={atualLook.cfg.look} onde="palco" />
         <span key={atualLook.cfg.look} className="uni-lb-num" aria-hidden="true">
           {nn(atualLook.cfg.look)}
         </span>
@@ -442,7 +440,6 @@ export function LookbookCelular({ looks }: { looks: LookDaVitrine[] }) {
                   <i key={l.cfg.look} className={k <= i ? 'is-on' : undefined} />
                 ))}
               </div>
-              <LookEnfeites look={cfg.look} onde="cartao" />
               <span className="uni-lbm-n" aria-hidden="true">
                 {nn(cfg.look)}
               </span>

@@ -5088,29 +5088,6 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   pointer-events: none;
   animation: uni-lb-entra 0.8s ease both;
 }
-/* Itens do tema (LookEnfeites): traço fino na cor do look, cada um num
-   círculo suave, flutuando devagar em volta da modelo. */
-@keyframes uni-enf-entra { from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--g)) scale(0.85); } }
-@keyframes uni-enf-flutua { 50% { translate: 0 -7px; } }
-.uni-enf { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.uni-enf-i {
-  position: absolute;
-  transform: translate(-50%, -50%) rotate(var(--g));
-  color: color-mix(in srgb, var(--lb-t) 46%, transparent);
-  animation: uni-enf-entra 0.9s ease both, uni-enf-flutua 7s ease-in-out var(--d) infinite;
-}
-.uni-enf-i::before {
-  content: '';
-  position: absolute;
-  inset: -22%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), transparent);
-}
-.uni-enf-i svg { position: relative; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
-.uni-enf-i:nth-child(3n) svg { fill: color-mix(in srgb, var(--lb-b) 70%, transparent); }
-.uni-enf-palco .uni-enf-i { color: color-mix(in srgb, var(--lb-t) 58%, transparent); }
-.uni-enf-cartao .uni-enf-i { animation-name: none, uni-enf-flutua; }
-@media (prefers-reduced-motion: reduce) { .uni-enf-i { animation: none; } }
 .uni-lb-fila { z-index: 1; }
 .uni-lb-tag { position: absolute; z-index: 2; left: 48px; bottom: 40px; pointer-events: none; display: flex; flex-direction: column; gap: 6px; }
 .uni-lb-rotulo { font-family: var(--font-sans); font-size: 11px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: var(--lb-t); }
