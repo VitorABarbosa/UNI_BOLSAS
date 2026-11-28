@@ -209,20 +209,6 @@ export function QuickView({
               {product.price_wholesale ?? `pedido mínimo de ${PEDIDO_MINIMO} peças`}
             </span>
           </div>
-          {/* A ficha chega logo depois de abrir (ela não vem com o
-              catálogo); até lá fica a frase curta da peça, se houver. */}
-          <FichaPeca
-            ficha={
-              ficha ?? {
-                description: null,
-                tagline: product.tagline,
-                dimensions: null,
-                weight: null,
-                material: null,
-              }
-            }
-            resumida
-          />
           {/* Peça sem cor cadastrada (comum nas importadas) não mostra "Cor: —". */}
           {product.colors.length > 0 && (
             <div className="uni-qv-color-section">
@@ -277,6 +263,22 @@ export function QuickView({
             size={sizeForWa}
             image={cardCoverImage(product, color)?.storage_path ?? null}
             className="uni-qv-cta"
+          />
+          {/* Descrição depois do botão de compra: a das peças importadas é uma
+              lista longa e empurrava o "Adicionar" para fora da tela. A ficha
+              chega logo depois de abrir (não vem com o catálogo); até lá fica
+              a frase curta da peça, se houver. */}
+          <FichaPeca
+            ficha={
+              ficha ?? {
+                description: null,
+                tagline: product.tagline,
+                dimensions: null,
+                weight: null,
+                material: null,
+              }
+            }
+            resumida
           />
         </div>
       </div>
