@@ -29,7 +29,7 @@ export const LOOKS: LookConfig[] = [
   { look: 10, tema: 'Faculdade e passeio', produtoId: '1af3fa33-f4b5-465c-8c72-fe648c6da40b', cor: 'Rosa', fotoPedido: '1af3fa33-f4b5-465c-8c72-fe648c6da40b/de7fdc31-94a7-4b8c-8fb8-97e85df2a56f.jpg', proporcao: 0.3679 },
   { look: 11, tema: 'Brunch e café', produtoId: 'db9857fe-debb-4526-a642-d7ba818ecdfe', cor: 'Bege', fotoPedido: 'db9857fe-debb-4526-a642-d7ba818ecdfe/78ee10a9-d183-4724-bd75-236496b0f906.jpg', proporcao: 0.3371 },
   { look: 12, tema: 'Esporte e rua', produtoId: '6f8e473d-5e2a-4db8-a2c7-cec07e028ffd', cor: 'Preto Com Rosa', fotoPedido: '6f8e473d-5e2a-4db8-a2c7-cec07e028ffd/20951a74-4c49-4489-bb57-272d447878e4.jpg', proporcao: 0.4393 },
-  { look: 13, tema: 'Sol e piscina', produtoId: '9bb3f806-2640-43be-8f1a-e0ebdc811030', cor: 'Laranja', fotoPedido: '9bb3f806-2640-43be-8f1a-e0ebdc811030/3c44fe04-4049-4976-86cd-2fb2629eed7a.jpg', proporcao: 0.395 },
+  { look: 13, tema: 'Sol e piscina', produtoId: '9bb3f806-2640-43be-8f1a-e0ebdc811030', cor: 'Azul', fotoPedido: '9bb3f806-2640-43be-8f1a-e0ebdc811030/5496291b-9e24-4bb4-a50a-df65480e4967.jpg', proporcao: 0.3464 },
 ];
 
 export const nn = (n: number) => String(n).padStart(2, '0');
@@ -52,6 +52,6 @@ export const TONS: Record<number, { a: string; b: string; tinta: string }> = {
   10: { a: '#F4E3E5', b: '#E7CBCF', tinta: '#7A3442' }, // faculdade e passeio
   11: { a: '#F3EADF', b: '#E6D6C3', tinta: '#7A5232' }, // brunch e café
   12: { a: '#EFE3E8', b: '#DCCAD2', tinta: '#8A2E5C' }, // esporte e rua
-  13: { a: '#F8E6D6', b: '#F0CFB2', tinta: '#B4531F' }, // sol e piscina
+  13: { a: '#E4EDF5', b: '#CBDCEC', tinta: '#2B5A8C' }, // sol e piscina (necessaire azul)
 };
 export const tomDo = (look: number) => TONS[look] ?? { a: '#EFE6D8', b: '#E3D5C1', tinta: '#6B4326' };
