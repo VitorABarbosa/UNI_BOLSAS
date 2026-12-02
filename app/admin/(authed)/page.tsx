@@ -1,3 +1,4 @@
+import { periodoComAnterior } from '@/lib/analytics/resumo';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
@@ -52,11 +53,12 @@ function maisVendidas(pagos: PedidoAdmin[]) {
 export default async function AdminInicioPage() {
   const { user, supabase } = await requireAdmin();
 
-  const [{ pedidos, erro }, integracoes, { count: ativos }, { count: ocultos }] = await Promise.all([
+  const [{ pedidos, erro }, integracoes, { count: ativos }, { count: ocultos }, site] = await Promise.all([
     carregarPedidos(),
     statusDasIntegracoes(),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('active', true),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('active', false),
+    periodoComAnterior(1).catch(() => null),
   ]);
 
   const pagos = pedidos.filter((p) => p.pagamento.status === 'approved');
@@ -114,6 +116,25 @@ export default async function AdminInicioPage() {
             </div>
           )}
         </section>
+
+        {site && (
+          <Link
+            href="/admin/dados"
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-white px-4 py-3 transition-colors hover:border-stone-500"
+          >
+            <span className="text-sm font-medium text-ink">Site hoje</span>
+            <span className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-600">
+              <span>
+                <strong className="text-ink">{site.atual.views.toLocaleString('pt-BR')}</strong> visitas
+                <span className="text-stone-400"> · ontem {site.anterior.views.toLocaleString('pt-BR')}</span>
+              </span>
+              <span>
+                <strong className="text-ink">{site.atual.wa.toLocaleString('pt-BR')}</strong> cliques no WhatsApp
+              </span>
+            </span>
+            <span className="text-sm underline">Ver visitas ›</span>
+          </Link>
+        )}
 
         <section>
           <h2 className="mb-2 font-serif text-lg text-ink">O que fazer agora</h2>

@@ -19,7 +19,7 @@ export type LookConfig = {
 export const LOOKS: LookConfig[] = [
   { look: 1, tema: 'Festa e noite', produtoId: '92f4444c-4fce-4324-90fa-fbe476368997', cor: 'Vermelho', fotoPedido: '92f4444c-4fce-4324-90fa-fbe476368997/3cc5d52c-9269-45bd-8ebe-08267aaba301.jpg', proporcao: 0.3029 },
   { look: 2, tema: 'Passeio elegante', produtoId: 'b77440c0-ec5e-4861-99a0-5fb4345817a4', cor: 'Off White', fotoPedido: 'b77440c0-ec5e-4861-99a0-5fb4345817a4/32382960-9239-4556-9856-35da4ac3b9b8.jpg', proporcao: 0.2936 },
-  { look: 3, tema: 'Verão', produtoId: 'f835f55a-682a-4bbb-95fe-d6c3bb92c610', cor: null, fotoPedido: 'f835f55a-682a-4bbb-95fe-d6c3bb92c610/d35638df-9321-455a-b793-feea0c86ea82.jpg', proporcao: 0.3736 },
+  { look: 3, tema: 'Verão', produtoId: 'f835f55a-682a-4bbb-95fe-d6c3bb92c610', cor: null, fotoPedido: 'f835f55a-682a-4bbb-95fe-d6c3bb92c610/d35638df-9321-455a-b793-feea0c86ea82.jpg', proporcao: 0.4286 },
   { look: 4, tema: 'Trabalho', produtoId: '4f548293-a2ef-467b-8be6-189c6bffd507', cor: 'Caramelo', fotoPedido: '4f548293-a2ef-467b-8be6-189c6bffd507/b3c508e7-8bd1-4413-8313-cb61ad7b337f.jpg', proporcao: 0.3379 },
   { look: 5, tema: 'Executiva', produtoId: '508d5011-7537-4c70-82ee-b473a4d70e10', cor: 'Vermelho', fotoPedido: '508d5011-7537-4c70-82ee-b473a4d70e10/8cb094f7-7ec1-4102-a4a5-8d57a95b7842.jpg', proporcao: 0.2914 },
   { look: 6, tema: 'Casual', produtoId: '3e924cb0-927b-427a-bc44-067a468310dd', cor: 'Preto', fotoPedido: '3e924cb0-927b-427a-bc44-067a468310dd/27ec7caa-b766-47c6-935e-11cda6421ead.jpg', proporcao: 0.4543 },

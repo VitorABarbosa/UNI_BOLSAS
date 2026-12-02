@@ -1,447 +1,349 @@
 import Link from 'next/link';
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { GraficoHoras, GraficoVisitas } from '@/components/admin/dados/Graficos';
+import { pruneOldSummaries } from '@/lib/analytics/store';
 import {
-  readAnalytics,
-  pruneOldSummaries,
-  emptyDay,
-  type DaySummary,
-} from '@/lib/analytics/store';
+  origensAgrupadas,
+  periodoComAnterior,
+  rotuladorDePaginas,
+  top,
+  variacao,
+} from '@/lib/analytics/resumo';
 import { RETAIN_DAYS } from '@/lib/analytics/policy';
 
 export const metadata = {
-  title: 'Dados · Uni Bolsas Admin',
+  title: 'Visitas do site · Uni Bolsas Admin',
 };
 
 // Os números mudam a cada visita — nunca servir uma foto velha.
 export const dynamic = 'force-dynamic';
 
-const DAYS = 30;
+const PERIODOS = [7, 30, 90] as const;
+const n = (v: number) => v.toLocaleString('pt-BR');
+const pct = (v: number) => (v * 100).toFixed(1).replace('.', ',') + '%';
 
-/** Soma um Record<string, number> dentro de outro. */
-function addInto(
-  target: Record<string, number>,
-  src: Record<string, number>,
-): void {
-  for (const [k, v] of Object.entries(src)) target[k] = (target[k] ?? 0) + v;
-}
+export default async function DadosPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+  const { p } = await searchParams;
+  const dias = (PERIODOS as readonly number[]).includes(Number(p)) ? Number(p) : 30;
 
-function top(rec: Record<string, number>, n: number): [string, number][] {
-  return Object.entries(rec)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, n);
-}
+  const { user } = await requireAdmin();
+  // A limpeza do que passou do prazo anda junto com a leitura (uma vez por dia).
+  const [{ atual, anterior }, rotulo] = await Promise.all([
+    periodoComAnterior(dias),
+    rotuladorDePaginas(),
+    pruneOldSummaries(),
+  ]);
 
-const fmtDay = (iso: string) => {
-  const [, m, d] = iso.split('-');
-  return `${d}/${m}`;
-};
-
-export default async function DadosPage() {
-  const { user, supabase } = await requireAdmin();
-  // A limpeza do que passou do prazo anda junto com a leitura: sem agendador,
-  // e o painel é aberto com frequência suficiente pra dar conta.
-  const [byDay] = await Promise.all([readAnalytics(DAYS), pruneOldSummaries()]);
-
-  const days = Object.keys(byDay).sort();
-  const paths: Record<string, number> = {};
-  const refs: Record<string, number> = {};
-  const devices: Record<string, number> = {};
-  const hours: Record<string, number> = {};
-  const waPaths: Record<string, number> = {};
-  const vids = new Set<string>();
-  let views = 0;
-  let anon = 0;
-  let waClicks = 0;
-  let newVisitors = 0;
-  let returning = 0;
-  for (const day of days) {
-    const s = { ...emptyDay(), ...(byDay[day] as DaySummary) };
-    views += s.views;
-    anon += s.anon;
-    waClicks += s.waClicks;
-    newVisitors += s.newVisitors;
-    returning += s.returning;
-    addInto(paths, s.paths);
-    addInto(refs, s.refs);
-    addInto(devices, s.devices);
-    addInto(hours, s.hours);
-    addInto(waPaths, s.waPaths);
-    for (const v of s.vids) vids.add(v);
-  }
-
-  const last7 = days.slice(-7);
-  const views7 = last7.reduce((t, d) => t + (byDay[d]?.views ?? 0), 0);
-  const maxDay = Math.max(1, ...days.map((d) => byDay[d]?.views ?? 0));
-
-  // Os caminhos /produtos/<slug> viram o nome da peça — "qual bolsa desperta
-  // interesse" é a pergunta real, e slug não é resposta pra pessoa nenhuma.
-  const { data: products } = await supabase
-    .from('products')
-    .select('slug, name');
-  const nameBySlug = new Map(
-    (products ?? []).map((p) => [`/produtos/${p.slug}`, p.name]),
-  );
-  const labelFor = (p: string) =>
-    p === '/' ? 'Página inicial' : (nameBySlug.get(p) ?? p);
-
-  const mobile = devices['m'] ?? 0;
-  const desktop = devices['d'] ?? 0;
+  const hoje = atual.porDia.at(-1);
+  const ontem = atual.porDia.at(-2);
+  const taxa = atual.views ? atual.wa / atual.views : 0;
+  const taxaAnt = anterior.views ? anterior.wa / anterior.views : 0;
+  const mobile = atual.devices['m'] ?? 0;
+  const desktop = atual.devices['d'] ?? 0;
   const totalDev = Math.max(1, mobile + desktop);
-
-  const porClique = waClicks > 0 ? Math.round(views / waClicks) : 0;
-  const conhecidos = newVisitors + returning;
-  const paginasPorVisitante =
-    vids.size > 0 ? (views / vids.size).toFixed(1).replace('.', ',') : null;
-  const horaPico = top(hours, 1)[0];
+  const conhecidos = atual.novos + atual.voltaram;
+  const pico = top(atual.hours, 1)[0];
+  const media = atual.views / dias;
+  const comparado = `vs. ${dias} dias anteriores`;
 
   return (
-    <AdminShell user={{ email: user.email ?? '' }} title="Dados">
-      <div className="space-y-6 p-6">
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label={`Visitas · ${DAYS} dias`} value={views} />
-          <Stat label="Visitas · 7 dias" value={views7} />
-          <Stat
-            label="Visitantes únicos"
-            value={vids.size}
-            hint={
-              anon > 0
-                ? `+ ${anon} visita(s) sem cookie`
-                : undefined
-            }
+    <AdminShell user={{ email: user.email ?? '' }} title="Visitas do site">
+      <div className="space-y-5 p-4 md:space-y-6 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-stone">
+            {hoje ? (
+              <>
+                <span className="font-medium text-ink">Hoje, até agora:</span> {n(hoje.views)} visita
+                {hoje.views === 1 ? '' : 's'}
+                {ontem ? ` · ontem ${n(ontem.views)}` : ''}
+              </>
+            ) : null}
+          </p>
+          <nav className="inline-flex rounded-full border border-whisper bg-white p-1 text-sm" aria-label="Período">
+            {PERIODOS.map((d) => (
+              <Link
+                key={d}
+                href={`/admin/dados?p=${d}`}
+                aria-current={d === dias ? 'page' : undefined}
+                className={
+                  'rounded-full px-3.5 py-1.5 transition-colors ' +
+                  (d === dias ? 'bg-ink text-bone' : 'text-stone hover:text-ink')
+                }
+              >
+                {d} dias
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <Kpi rotulo="Visitas" valor={n(atual.views)} delta={variacao(atual.views, anterior.views)} sub={comparado} />
+          <Kpi
+            rotulo="Pessoas"
+            valor={n(atual.pessoas)}
+            delta={variacao(atual.pessoas, anterior.pessoas)}
+            sub={atual.anon > 0 ? `+ ${n(atual.anon)} visitas sem cookie` : comparado}
           />
-          <Stat
-            label="Cliques no WhatsApp"
-            value={waClicks}
-            accent
-            hint={
-              porClique > 0
-                ? `1 a cada ${porClique} página(s) vista(s)`
-                : 'ninguém chamou ainda'
-            }
+          <Kpi
+            rotulo="Cliques no WhatsApp"
+            valor={n(atual.wa)}
+            delta={variacao(atual.wa, anterior.wa)}
+            sub={comparado}
+            destaque
+          />
+          <Kpi
+            rotulo="Taxa de clique"
+            valor={pct(taxa)}
+            delta={taxaAnt > 0 ? Math.round(((taxa - taxaAnt) / taxaAnt) * 100) : null}
+            sub="visitas que viram clique no WhatsApp"
           />
         </section>
 
-        {views === 0 && waClicks === 0 ? (
+        {atual.views === 0 && atual.wa === 0 ? (
           <Card>
             <CardContent className="p-6 text-sm text-stone">
-              Ainda não há visitas registradas. Os números começam a aparecer
-              assim que alguém navegar pelo site — a contagem é feita pelo
-              próprio site, sem serviço de fora.
+              Ainda não há visitas registradas neste período. Os números aparecem assim que alguém navegar pelo site —
+              a contagem é feita pelo próprio site, sem serviço de fora.
             </CardContent>
           </Card>
         ) : (
           <>
-            <section>
-              <h2 className="mb-3 font-serif text-lg text-ink">
-                Visitas por dia
-              </h2>
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-end gap-[3px]" aria-hidden="true">
-                    {days.map((d) => {
-                      const v = byDay[d]?.views ?? 0;
-                      return (
-                        <div
-                          key={d}
-                          title={`${fmtDay(d)} · ${v} visita(s)`}
-                          className="flex-1 rounded-t-sm bg-leather/80 transition-colors hover:bg-leather"
-                          style={{
-                            height: `${Math.max(3, (v / maxDay) * 96)}px`,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="mt-2 flex justify-between font-mono text-[10px] text-stone">
-                    <span>{fmtDay(days[0] ?? '')}</span>
-                    <span>{fmtDay(days[days.length - 1] ?? '')}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </section>
+            <Card>
+              <CardHeader className="flex-row items-baseline justify-between gap-3 space-y-0 pb-1">
+                <CardTitle className="font-serif text-lg font-normal text-ink">Visitas por dia</CardTitle>
+                <span className="text-xs text-stone">média de {n(Math.round(media))} por dia</span>
+              </CardHeader>
+              <CardContent className="pt-2">
+                <GraficoVisitas porDia={atual.porDia} />
+              </CardContent>
+            </Card>
 
             <section className="grid gap-4 lg:grid-cols-2">
               {/* A pergunta que o catálogo existe pra responder: qual peça
                   fez a pessoa sair da vitrine e ir falar com a loja. */}
-              <RankCard
-                title="Peças que levaram ao WhatsApp"
-                empty="Nenhum clique no WhatsApp ainda."
-                rows={top(waPaths, 10).map(([p, n]) => [labelFor(p), n])}
+              <Ranking
+                titulo="Peças que levaram ao WhatsApp"
+                vazio="Nenhum clique no WhatsApp neste período."
+                linhas={top(atual.waPaths, 8).map(([cam, v]) => [rotulo(cam), v])}
               />
-              <RankCard
-                title="Páginas mais vistas"
-                rows={top(paths, 10).map(([p, n]) => [labelFor(p), n])}
+              <Ranking
+                titulo="Páginas mais vistas"
+                linhas={top(atual.paths, 8).map(([cam, v]) => [rotulo(cam), v])}
               />
             </section>
 
-            <section>
-              <h2 className="mb-3 font-serif text-lg text-ink">
-                Horário de movimento
-              </h2>
-              <Card>
-                <CardContent className="p-6">
-                  <HourChart hours={hours} />
+            <section className="grid gap-4 lg:grid-cols-3">
+              <Card className="lg:col-span-2">
+                <CardHeader className="pb-2">
+                  <CardTitle className="font-serif text-lg font-normal text-ink">Horário de movimento</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <GraficoHoras hours={atual.hours} />
                   <p className="mt-3 text-xs text-stone">
-                    {horaPico
-                      ? `Pico às ${horaPico[0]}h, com ${horaPico[1]} página(s) vista(s). Horário de São Paulo.`
+                    {pico
+                      ? `Pico às ${Number(pico[0])}h, com ${n(pico[1])} visita(s) no período. Horário de Brasília.`
                       : 'Ainda sem movimento suficiente pra desenhar o dia.'}
                   </p>
                 </CardContent>
               </Card>
-            </section>
-
-            <section className="grid gap-4 lg:grid-cols-3">
-              <RankCard
-                title="De onde vieram"
-                empty="Só acessos diretos até agora."
-                rows={top(refs, 8)}
-              />
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-normal text-stone">
-                    Aparelhos
-                  </CardTitle>
+                  <CardTitle className="font-serif text-lg font-normal text-ink">Aparelhos</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
-                  <Bar
-                    label="Celular"
-                    count={mobile}
-                    pct={(mobile / totalDev) * 100}
-                  />
-                  <Bar
-                    label="Computador"
-                    count={desktop}
-                    pct={(desktop / totalDev) * 100}
-                  />
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-normal text-stone">
-                    Quem volta
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {conhecidos === 0 ? (
-                    <p className="text-sm text-stone">
-                      Ninguém aceitou cookies ainda — sem o código não dá pra
-                      saber quem já tinha vindo.
-                    </p>
-                  ) : (
+                <CardContent className="space-y-4">
+                  <div className="flex h-3 gap-[2px] overflow-hidden rounded-full" aria-hidden="true">
+                    <span className="bg-leather" style={{ width: `${(mobile / totalDev) * 100}%` }} />
+                    <span className="bg-stone/40" style={{ width: `${(desktop / totalDev) * 100}%` }} />
+                  </div>
+                  <ul className="space-y-1.5 text-sm">
+                    <Legenda cor="bg-leather" rotulo="Celular" valor={mobile} parte={mobile / totalDev} />
+                    <Legenda cor="bg-stone/40" rotulo="Computador" valor={desktop} parte={desktop / totalDev} />
+                  </ul>
+                  {conhecidos > 0 && (
                     <>
-                      <Bar
-                        label="Primeira visita"
-                        count={newVisitors}
-                        pct={(newVisitors / conhecidos) * 100}
-                      />
-                      <Bar
-                        label="Já tinham vindo"
-                        count={returning}
-                        pct={(returning / conhecidos) * 100}
-                      />
-                      {paginasPorVisitante && (
-                        <p className="pt-1 text-xs text-stone">
-                          {paginasPorVisitante} página(s) por visitante, em
-                          média.
-                        </p>
-                      )}
+                      <p className="border-t border-whisper pt-3 text-xs uppercase tracking-wider text-stone">
+                        Quem volta
+                      </p>
+                      <ul className="space-y-1.5 text-sm">
+                        <Legenda
+                          cor="bg-leather"
+                          rotulo="Primeira visita"
+                          valor={atual.novos}
+                          parte={atual.novos / conhecidos}
+                        />
+                        <Legenda
+                          cor="bg-stone/40"
+                          rotulo="Já tinham vindo"
+                          valor={atual.voltaram}
+                          parte={atual.voltaram / conhecidos}
+                        />
+                      </ul>
                     </>
                   )}
                 </CardContent>
               </Card>
             </section>
+
+            <Ranking
+              titulo="De onde vieram"
+              vazio="Só acessos diretos (link digitado, salvo ou compartilhado) neste período."
+              linhas={top(origensAgrupadas(atual.refs), 8)}
+            />
           </>
         )}
 
         {/* Não é rodapé decorativo: é a resposta pronta pra quando um cliente
             perguntar "o que vocês guardam sobre mim". */}
-        <section>
-          <h2 className="mb-3 font-serif text-lg text-ink">
-            Privacidade · o que medimos
-          </h2>
-          <Card>
-            <CardContent className="grid gap-6 p-6 md:grid-cols-2">
-              <div>
-                <p className="mb-2 text-sm font-medium text-ink">
-                  O que entra na conta
-                </p>
-                <ul className="space-y-1 text-sm text-stone">
-                  <li>· página aberta e horário</li>
-                  <li>· celular ou computador</li>
-                  <li>· site de origem (só o domínio)</li>
-                  <li>· clique no WhatsApp e em qual peça</li>
-                  <li>
-                    · um código sorteado, <strong>só de quem aceitou</strong>{' '}
-                    o aviso de cookies
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <p className="mb-2 text-sm font-medium text-ink">
-                  O que nunca entra
-                </p>
-                <ul className="space-y-1 text-sm text-stone">
-                  <li>· nome, e-mail, telefone, CPF</li>
-                  <li>· IP (chega no servidor, não é gravado)</li>
-                  <li>· localização</li>
-                  <li>· Google Analytics, pixel do Facebook ou similar</li>
-                </ul>
-              </div>
-              <div className="md:col-span-2">
-                <p className="text-sm text-stone">
-                  Medição própria, sem serviço de terceiros. Os registros
-                  individuais viram um resumo do dia e são apagados quando o
-                  dia fecha; os resumos ficam {RETAIN_DAYS} dias e depois somem
-                  sozinhos. Quem recusa cookies entra na contagem de visitas,
-                  nunca na de visitantes únicos.{' '}
-                  <Link
-                    href="/privacidade"
-                    target="_blank"
-                    className="text-leather underline"
-                  >
-                    Ver a política publicada no site
-                  </Link>
-                  .
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
+        <details className="group rounded-lg border border-whisper bg-white/60">
+          <summary className="cursor-pointer list-none px-5 py-4 text-sm text-stone">
+            <span className="font-medium text-ink">Privacidade · o que medimos</span>{' '}
+            <span className="group-open:hidden">(toque para ver)</span>
+          </summary>
+          <div className="grid gap-6 px-5 pb-5 text-sm md:grid-cols-2">
+            <div>
+              <p className="mb-2 font-medium text-ink">O que entra na conta</p>
+              <ul className="space-y-1 text-stone">
+                <li>· página aberta e horário</li>
+                <li>· celular ou computador</li>
+                <li>· site de origem (só o domínio)</li>
+                <li>· clique no WhatsApp e em qual peça</li>
+                <li>
+                  · um código sorteado, <strong>só de quem aceitou</strong> o aviso de cookies
+                </li>
+              </ul>
+            </div>
+            <div>
+              <p className="mb-2 font-medium text-ink">O que nunca entra</p>
+              <ul className="space-y-1 text-stone">
+                <li>· nome, e-mail, telefone, CPF</li>
+                <li>· IP (chega no servidor, não é gravado)</li>
+                <li>· localização</li>
+                <li>· Google Analytics, pixel do Facebook ou similar</li>
+              </ul>
+            </div>
+            <p className="text-stone md:col-span-2">
+              Medição própria, sem serviço de terceiros. Os registros individuais viram um resumo do dia e são apagados
+              quando o dia fecha; os resumos ficam {RETAIN_DAYS} dias e depois somem sozinhos. Quem recusa cookies entra
+              na contagem de visitas, nunca na de pessoas.{' '}
+              <Link href="/privacidade" target="_blank" className="text-leather underline">
+                Ver a política publicada no site
+              </Link>
+              .
+            </p>
+          </div>
+        </details>
       </div>
     </AdminShell>
   );
 }
 
-function Stat({
-  label,
-  value,
-  hint,
-  accent,
+function Delta({ v }: { v: number | null }) {
+  if (v === null) return <span className="text-xs text-stone">sem base de comparação</span>;
+  if (v === 0)
+    return (
+      <span className="inline-flex items-center gap-0.5 text-xs text-stone">
+        <Minus className="h-3.5 w-3.5" aria-hidden="true" /> igual
+      </span>
+    );
+  const sobe = v > 0;
+  return (
+    <span
+      className={
+        'inline-flex items-center gap-0.5 text-xs font-medium ' + (sobe ? 'text-emerald-700' : 'text-red-700')
+      }
+    >
+      {sobe ? (
+        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : (
+        <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+      {sobe ? '+' : ''}
+      {v}%
+    </span>
+  );
+}
+
+function Kpi({
+  rotulo,
+  valor,
+  delta,
+  sub,
+  destaque,
 }: {
-  label: string;
-  value: number;
-  hint?: string;
-  accent?: boolean;
+  rotulo: string;
+  valor: string;
+  delta: number | null;
+  sub: string;
+  destaque?: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-normal text-stone">
-          {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p
-          className={
-            'font-serif text-3xl ' + (accent ? 'text-leather' : 'text-ink')
-          }
-        >
-          {value}
-        </p>
-        {hint && <p className="mt-1 text-xs text-stone">{hint}</p>}
+    <Card className={destaque ? 'border-leather/40 bg-[#FBF7F0]' : undefined}>
+      <CardContent className="p-4 md:p-5">
+        <p className="text-xs uppercase tracking-wider text-stone">{rotulo}</p>
+        <p className={'mt-2 font-serif text-3xl md:text-4xl ' + (destaque ? 'text-leather' : 'text-ink')}>{valor}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <Delta v={delta} />
+          <span className="text-[11px] text-stone">{sub}</span>
+        </div>
       </CardContent>
     </Card>
   );
 }
 
-/** Movimento ao longo do dia, das 0h às 23h. */
-function HourChart({ hours }: { hours: Record<string, number> }) {
-  const max = Math.max(1, ...Object.values(hours));
-  const slots = Array.from({ length: 24 }, (_, h) => {
-    const key = String(h).padStart(2, '0');
-    return [key, hours[key] ?? 0] as const;
-  });
-  return (
-    <>
-      <div className="flex items-end gap-[3px]" aria-hidden="true">
-        {slots.map(([key, n]) => (
-          <div
-            key={key}
-            title={`${key}h · ${n} página(s) vista(s)`}
-            className="flex-1 rounded-t-sm bg-leather/70 transition-colors hover:bg-leather"
-            style={{ height: `${Math.max(3, (n / max) * 80)}px` }}
-          />
-        ))}
-      </div>
-      <div className="mt-2 flex justify-between font-mono text-[10px] text-stone">
-        <span>0h</span>
-        <span>6h</span>
-        <span>12h</span>
-        <span>18h</span>
-        <span>23h</span>
-      </div>
-    </>
-  );
-}
-
-function RankCard({
-  title,
-  rows,
-  empty,
-}: {
-  title: string;
-  rows: [string, number][];
-  empty?: string;
-}) {
-  const max = Math.max(1, ...rows.map(([, n]) => n));
+function Ranking({ titulo, linhas, vazio }: { titulo: string; linhas: [string, number][]; vazio?: string }) {
+  const max = Math.max(1, ...linhas.map(([, v]) => v));
+  const total = linhas.reduce((t, [, v]) => t + v, 0);
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-normal text-stone">
-          {title}
-        </CardTitle>
+        <CardTitle className="font-serif text-lg font-normal text-ink">{titulo}</CardTitle>
       </CardHeader>
       <CardContent>
-        {rows.length === 0 ? (
-          <p className="text-sm text-stone">{empty ?? 'Nada por aqui ainda.'}</p>
+        {linhas.length === 0 ? (
+          <p className="text-sm text-stone">{vazio ?? 'Nada por aqui ainda.'}</p>
         ) : (
-          <ul className="space-y-2">
-            {rows.map(([label, n]) => (
-              <li key={label} className="text-sm">
+          <ol className="space-y-2.5">
+            {linhas.map(([rot, v], i) => (
+              <li
+                key={rot}
+                className="text-sm"
+                title={`${rot}: ${n(v)} (${Math.round((v / Math.max(1, total)) * 100)}%)`}
+              >
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-ink">{label}</span>
-                  <span className="font-mono text-xs text-stone">{n}</span>
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="w-4 shrink-0 font-mono text-[11px] text-stone">{i + 1}</span>
+                    <span className="truncate text-ink">{rot}</span>
+                  </span>
+                  <span className="shrink-0 font-mono text-xs text-ink">{n(v)}</span>
                 </div>
-                <div className="mt-1 h-1 rounded-full bg-whisper">
+                <div className="ml-6 mt-1 h-1.5 rounded-full bg-whisper/70">
                   <div
-                    className="h-full rounded-full bg-leather/70"
-                    style={{ width: `${(n / max) * 100}%` }}
+                    className={'h-full rounded-full ' + (i === 0 ? 'bg-leather' : 'bg-leather/55')}
+                    style={{ width: `${(v / max) * 100}%` }}
                   />
                 </div>
               </li>
             ))}
-          </ul>
+          </ol>
         )}
       </CardContent>
     </Card>
   );
 }
 
-function Bar({
-  label,
-  count,
-  pct,
-}: {
-  label: string;
-  count: number;
-  pct: number;
-}) {
+function Legenda({ cor, rotulo, valor, parte }: { cor: string; rotulo: string; valor: number; parte: number }) {
   return (
-    <div className="text-sm">
-      <div className="flex items-baseline justify-between">
-        <span className="text-ink">{label}</span>
-        <span className="font-mono text-xs text-stone">
-          {count} · {Math.round(pct)}%
-        </span>
-      </div>
-      <div className="mt-1 h-1 rounded-full bg-whisper">
-        <div
-          className="h-full rounded-full bg-leather/70"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </div>
+    <li className="flex items-center justify-between gap-3">
+      <span className="flex items-center gap-2 text-ink">
+        <span className={'h-2.5 w-2.5 rounded-full ' + cor} aria-hidden="true" />
+        {rotulo}
+      </span>
+      <span className="font-mono text-xs text-stone">
+        {n(valor)} · {Math.round(parte * 100)}%
+      </span>
+    </li>
   );
 }

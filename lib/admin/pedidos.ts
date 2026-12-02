@@ -1,4 +1,5 @@
 import 'server-only';
+import { versaoDosPedidos } from '@/lib/admin/cache-pedidos';
 import { listarPagamentos, mercadoPagoConfigurado, type Pagamento } from '@/lib/checkout/mercadopago';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
 import { lerEstado, type EstadoPedido } from '@/lib/automacao/pedido';
@@ -48,7 +49,30 @@ export function filaDo(p: Pagamento, e: EstadoPedido | null): Fila {
 
 export type ResultadoPedidos = { pedidos: PedidoAdmin[]; erro: string | null };
 
+/*
+ * A lista vem do Mercado Pago (até 200 pagamentos) + um arquivo por pedido
+ * pago. Início, Pedidos e Clientes usam a mesma lista: guardá-la por 20 s faz
+ * a troca entre essas abas não repetir tudo. Qualquer mudança em um pedido
+ * (lib/automacao/pedido → esquecerPedidos) descarta a lista na hora.
+ */
+const VALIDADE_MS = 20_000;
+let guardado: { em: number; limite: number; versao: number; valor: Promise<ResultadoPedidos> } | null = null;
+
 export async function carregarPedidos(limite = 200): Promise<ResultadoPedidos> {
+  const agora = Date.now();
+  if (guardado && guardado.limite === limite && guardado.versao === versaoDosPedidos() && agora - guardado.em < VALIDADE_MS) {
+    return guardado.valor;
+  }
+  const valor = buscarPedidos(limite);
+  guardado = { em: agora, limite, versao: versaoDosPedidos(), valor };
+  // Erro não fica guardado: a próxima abertura tenta de novo.
+  void valor.then((r) => {
+    if (r.erro && guardado?.valor === valor) guardado = null;
+  });
+  return valor;
+}
+
+async function buscarPedidos(limite: number): Promise<ResultadoPedidos> {
   if (!mercadoPagoConfigurado()) {
     return { pedidos: [], erro: 'O Mercado Pago ainda não está configurado (falta MERCADOPAGO_ACCESS_TOKEN nas variáveis da Hostinger).' };
   }

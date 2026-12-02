@@ -283,29 +283,29 @@ export async function readAnalytics(
   }
 
   const today = spDayHour().day;
+  const dias = Array.from({ length: days }, (_, k) =>
+    spDayHour(new Date(Date.now() - (days - 1 - k) * 86400_000)).day,
+  );
 
-  for (let i = days - 1; i >= 0; i--) {
-    const day = spDayHour(new Date(Date.now() - i * 86400_000)).day;
+  // Cada dia é um download (ou uma listagem) no Storage. Um por vez, 30 dias
+  // levavam vários segundos; em lotes de 8 a página abre bem mais rápido sem
+  // martelar o Supabase.
+  const lerDia = async (day: string): Promise<DaySummary> => {
     try {
-      if (day === today) {
-        out[day] = (await aggregateDay(supabase, day)).summary;
-        continue;
-      }
+      if (day === today) return (await aggregateDay(supabase, day)).summary;
 
       const { data } = await supabase.storage
         .from(BUCKET)
         .download(`${SUMMARY}/${day}.json`);
       if (data) {
-        out[day] = {
+        return {
           ...emptyDay(),
           ...(JSON.parse(await data.text()) as DaySummary),
         };
-        continue;
       }
 
       const { summary, rawNames } = await aggregateDay(supabase, day);
-      out[day] = summary;
-      if (rawNames.length === 0) continue;
+      if (rawNames.length === 0) return summary;
 
       // Compacta: resumo primeiro; só apaga os crus se o resumo foi gravado.
       const { error } = await supabase.storage
@@ -323,13 +323,20 @@ export async function readAnalytics(
             );
         }
       }
+      return summary;
     } catch (err) {
       console.warn(
         `[analytics] leitura de ${day} falhou:`,
         err instanceof Error ? err.message : err,
       );
-      out[day] = emptyDay();
+      return emptyDay();
     }
+  };
+
+  for (let k = 0; k < dias.length; k += 8) {
+    const lote = dias.slice(k, k + 8);
+    const res = await Promise.all(lote.map(lerDia));
+    lote.forEach((d, n) => (out[d] = res[n]!));
   }
   return out;
 }
@@ -342,7 +349,14 @@ export async function readAnalytics(
  * abertura do painel — não precisa de agendador, e o painel é aberto com
  * frequência suficiente. Devolve quantos resumos foram apagados.
  */
+let limpezaFeitaEm = '';
+
 export async function pruneOldSummaries(): Promise<number> {
+  // Uma vez por dia basta: a listagem de todos os resumos pesa na abertura
+  // do painel.
+  const hoje = spDayHour().day;
+  if (limpezaFeitaEm === hoje) return 0;
+  limpezaFeitaEm = hoje;
   try {
     const supabase = createAdminClient();
     const limit = spDayHour(
