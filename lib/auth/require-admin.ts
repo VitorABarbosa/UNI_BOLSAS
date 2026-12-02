@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
@@ -17,7 +18,15 @@ import { createClient } from '@/lib/supabase/server';
  * Note: `redirect()` throws `NEXT_REDIRECT`. Don't wrap calls to this helper
  * in try/catch — let it propagate.
  */
-export async function requireAdmin() {
+export const requireAdmin = cache(requireAdminSemCache);
+
+/*
+ * `cache` (React) faz o layout do painel e a página da mesma requisição
+ * dividirem UMA conferência. Antes cada troca de aba fazia getUser + consulta
+ * em `admins` duas vezes seguidas — quatro idas ao Supabase antes de começar
+ * a buscar os dados da página.
+ */
+async function requireAdminSemCache() {
   const supabase = await createClient();
 
   const {

@@ -1,4 +1,5 @@
 import 'server-only';
+import { esquecerPedidos } from '@/lib/admin/cache-pedidos';
 import { avisarNoCelular } from '@/lib/notificar/celular';
 import { lerJson, gravarJson, listarJson } from '@/lib/automacao/armazem';
 import { ErroAutomacao, type NotaEmitida } from '@/lib/automacao/bling';
@@ -63,6 +64,7 @@ export async function lerEstado(ref: string): Promise<EstadoPedido | null> {
 async function salvar(e: EstadoPedido) {
   e.atualizadoEm = new Date().toISOString();
   await gravarJson(caminho(e.ref), e);
+  esquecerPedidos();
 }
 
 function lerVolumes(txt: string | undefined): Volume[] | undefined {

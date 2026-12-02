@@ -7,6 +7,13 @@ import { enviarEmail } from '@/lib/contas/email';
 import { formatPriceBRL } from '@/lib/format';
 import { SITE_URL } from '@/lib/seo';
 import { avisarNoCelular } from '@/lib/notificar/celular';
+import {
+  origensAgrupadas,
+  periodoComAnterior,
+  rotuladorDePaginas,
+  top as topDe,
+  variacao as variacaoDe,
+} from '@/lib/analytics/resumo';
 
 /**
  * Resumos automáticos para a loja, no celular (notificação) e por e-mail:
@@ -52,6 +59,27 @@ function linhaAFazer(f: ReturnType<typeof aFazer>) {
   return partes.length ? partes.join(' · ') : 'Nada pendente.';
 }
 
+/**
+ * Visitas do site no período (hoje = 1 dia, semana = 7), comparadas com o
+ * período anterior. Se a leitura falhar, o relatório sai sem essa parte.
+ */
+async function visitas(dias: number) {
+  try {
+    const [{ atual, anterior }, rotulo] = await Promise.all([periodoComAnterior(dias), rotuladorDePaginas()]);
+    const maisVista = topDe(
+      Object.fromEntries(Object.entries(atual.paths).filter(([p]) => p.startsWith('/produtos/'))),
+      3,
+    ).map(([p, n]) => [rotulo(p), n] as const);
+    const maisWa = topDe(atual.waPaths, 1).map(([p, n]) => [rotulo(p), n] as const)[0];
+    const origem = topDe(origensAgrupadas(atual.refs), 1)[0];
+    return { atual, anterior, var: variacaoDe(atual.views, anterior.views), maisVista, maisWa, origem };
+  } catch {
+    return null;
+  }
+}
+
+const pctTxt = (v: number | null) => (v === null ? '' : v === 0 ? ' (igual)' : ` (${v > 0 ? '+' : ''}${v}%)`);
+
 export async function resumoDoDia(agora = new Date()) {
   const { pedidos, erro } = await carregarPedidos();
   if (erro) throw new Error(erro);
@@ -60,7 +88,10 @@ export async function resumoDoDia(agora = new Date()) {
   const f = aFazer(pedidos);
   const total = soma(vendas);
   const titulo = vendas.length ? `📊 Hoje: ${plural(vendas.length, 'venda', 'vendas')} · ${formatPriceBRL(total)}` : '📊 Hoje: nenhuma venda pelo site';
-  const texto = linhaAFazer(f);
+  const v = await visitas(1);
+  const texto =
+    (v ? `👀 ${plural(v.atual.views, 'visita', 'visitas')} · ${plural(v.atual.wa, 'clique', 'cliques')} no WhatsApp · ` : '') +
+    linhaAFazer(f);
   const paragrafos = [
     vendas.length
       ? `${plural(vendas.length, 'pedido pago', 'pedidos pagos')} hoje, somando ${formatPriceBRL(total)}.`
@@ -69,7 +100,12 @@ export async function resumoDoDia(agora = new Date()) {
       const m = p.pagamento.metadata ?? {};
       return `• ${m.empresa || m.cliente_nome || p.ref} — ${formatPriceBRL(p.pagamento.transaction_amount)} (${m.entrega === 'retirada' ? 'retirada' : 'envio'})`;
     }),
-    `Pra fazer: ${texto}`,
+    v
+      ? `Visitas no site: ${v.atual.views}${v.anterior.views ? ` (ontem ${v.anterior.views})` : ''}, ${plural(v.atual.pessoas, 'pessoa', 'pessoas')} com cookie e ${plural(v.atual.wa, 'clique', 'cliques')} no WhatsApp.`
+      : '',
+    v?.maisVista[0] ? `Peça mais vista hoje: ${v.maisVista[0][0]} (${v.maisVista[0][1]}x).` : '',
+    v?.maisWa ? `Mais chamada no WhatsApp: ${v.maisWa[0]} (${v.maisWa[1]}x).` : '',
+    `Pra fazer: ${linhaAFazer(f)}`,
     f.aguardando ? `${plural(f.aguardando, 'pedido', 'pedidos')} aguardando pagamento (Pix/boleto).` : '',
   ].filter(Boolean);
   return { titulo, texto, paragrafos, url: '/admin' };
@@ -88,8 +124,10 @@ export async function resumoDaSemana(agora = new Date()) {
   const top = topPecas(semana);
   const periodo = `${curto.format(new Date(fim - 6 * DIA))} a ${curto.format(agora)}`;
   const titulo = `📈 Semana: ${plural(semana.length, 'venda', 'vendas')} · ${formatPriceBRL(total)}`;
+  const v = await visitas(7);
   const texto =
     (variacao === null ? '' : `${variacao >= 0 ? '+' : ''}${variacao}% vs. semana anterior · `) +
+    (v ? `👀 ${plural(v.atual.views, 'visita', 'visitas')}${pctTxt(v.var)} · ` : '') +
     (top[0] ? `mais vendida: ${top[0][0]}` : 'sem vendas na semana');
   const paragrafos = [
     `Semana de ${periodo}: ${plural(semana.length, 'pedido pago', 'pedidos pagos')}, ${formatPriceBRL(total)}.`,
@@ -97,6 +135,12 @@ export async function resumoDaSemana(agora = new Date()) {
     semana.length ? `Ticket médio: ${formatPriceBRL(ticket)}.` : '',
     top.length ? 'Mais vendidas:' : '',
     ...top.map(([nome, qtd], i) => `${i + 1}. ${nome} — ${qtd} un.`),
+    v
+      ? `Visitas no site: ${v.atual.views}${pctTxt(v.var)} vs. ${v.anterior.views} na semana anterior · ${plural(v.atual.pessoas, 'pessoa', 'pessoas')} com cookie · ${plural(v.atual.wa, 'clique', 'cliques')} no WhatsApp${pctTxt(variacaoDe(v.atual.wa, v.anterior.wa))}.`
+      : '',
+    v?.maisVista.length ? 'Peças mais vistas:' : '',
+    ...(v?.maisVista ?? []).map(([nome, qtd], i) => `${i + 1}. ${nome} — ${qtd} visitas`),
+    v?.origem ? `De onde mais veio gente: ${v.origem[0]} (${v.origem[1]} visitas).` : '',
     `Pra fazer agora: ${linhaAFazer(aFazer(pedidos))}`,
   ].filter(Boolean);
   return { titulo, texto, paragrafos, url: '/admin' };
