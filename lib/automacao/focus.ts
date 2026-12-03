@@ -184,7 +184,8 @@ export function montarNota(p: Pagamento, ncms: Map<string, string>, opcoes: { te
     uf_destinatario: ufDestino,
     cep_destinatario: soDigitos(m.nf_cep ?? ''),
     ...(m.telefone ? { telefone_destinatario: soDigitos(m.telefone) } : {}),
-    modalidade_frete: frete > 0 ? '0' : '9',
+    // Envio contratado pela loja (mesmo com frete grátis) = por conta do remetente.
+    modalidade_frete: m.entrega === 'envio' ? '0' : '9',
     valor_frete: dinheiro(frete),
     valor_produtos: dinheiro(produtos),
     valor_total: dinheiro(produtos + frete),

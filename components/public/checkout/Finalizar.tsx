@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { usePedido } from '@/hooks/usePedido';
 import { mudarQuantidade, QTD_MAXIMA, removerDoPedido } from '@/lib/pedido';
 import { formatPriceBRL } from '@/lib/format';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { waGeneral } from '@/lib/whatsapp';
 import { publicImageUrl } from '@/lib/supabase/image-url';
@@ -18,7 +18,9 @@ import { CHAVE_CEP } from '@/components/public/pedido/FreteNaSacola';
 import type { Cotacao } from '@/lib/checkout/tipos';
 import { FormPerfil } from '@/components/public/conta/Formularios';
 
-type OpcaoFrete = { id: number; nome: string; transportadora: string; preco: number; prazoMin: number; prazoMax: number };
+type OpcaoFrete = { id: number; nome: string; transportadora: string; preco: number; precoOriginal?: number; prazoMin: number; prazoMax: number };
+
+const precoFrete = (o: OpcaoFrete) => (o.preco === 0 ? 'Grátis' : formatPriceBRL(o.preco));
 const prazo = (o: OpcaoFrete) => (o.prazoMin === o.prazoMax ? `${o.prazoMax} dias úteis` : `${o.prazoMin} a ${o.prazoMax} dias úteis`);
 
 type EnderecoForm = { cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string };
@@ -356,11 +358,13 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   <strong>Receber pelos Correios</strong>
                   <small>
                     {freteDisponivel
-                      ? 'Frete calculado pelo CEP, com seguro. Enviamos de São Paulo/SP.'
+                      ? c.total >= FRETE_GRATIS_A_PARTIR
+                        ? 'Frete grátis neste pedido (opção mais barata), com seguro. Enviamos de São Paulo/SP.'
+                        : `Frete pelo CEP, com seguro. Grátis a partir de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças.`
                       : 'Em breve. Por enquanto, retire na loja.'}
                   </small>
                 </span>
-                <em>{opcaoSel ? formatPriceBRL(opcaoSel.preco) : freteDisponivel ? 'pelo CEP' : ''}</em>
+                <em>{opcaoSel ? precoFrete(opcaoSel) : freteDisponivel ? 'pelo CEP' : ''}</em>
               </label>
             </div>
 
@@ -409,7 +413,9 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                           </strong>
                           <small>Chega em {prazo(o)} depois do pagamento</small>
                         </span>
-                        <em>{formatPriceBRL(o.preco)}</em>
+                        <em className={o.preco === 0 ? 'is-gratis' : undefined}>
+                          {o.precoOriginal ? <s>{formatPriceBRL(o.precoOriginal)}</s> : null} {precoFrete(o)}
+                        </em>
                       </label>
                     ))}
                   </div>
@@ -449,7 +455,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
             </div>
             <div>
               <span>Frete{modo === 'enviar' && opcaoSel ? ` · ${opcaoSel.transportadora} ${opcaoSel.nome}` : ''}</span>
-              <span>{modo === 'retirada' ? 'Grátis' : opcaoSel ? formatPriceBRL(opcaoSel.preco) : 'Calcule pelo CEP'}</span>
+              <span>{modo === 'retirada' ? 'Grátis' : opcaoSel ? precoFrete(opcaoSel) : 'Calcule pelo CEP'}</span>
             </div>
             <div className="is-grande">
               <span>Total</span>

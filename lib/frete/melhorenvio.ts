@@ -39,6 +39,8 @@ export type OpcaoFrete = {
   /** dias úteis, já com o dia de separação somado */
   prazoMin: number;
   prazoMax: number;
+  /** Frete grátis: quanto custaria (o `preco` vira 0). */
+  precoOriginal?: number;
 };
 
 type RespostaServico = {

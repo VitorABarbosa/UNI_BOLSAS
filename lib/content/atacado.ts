@@ -7,6 +7,12 @@
  */
 export const PEDIDO_MINIMO = 3;
 
+/**
+ * Frete grátis: pedido com peças a partir deste valor ganha a opção mais
+ * barata dos Correios de graça (o SEDEX continua pago, pra quem tem pressa).
+ */
+export const FRETE_GRATIS_A_PARTIR = 500;
+
 /** "a partir de 3 peças" — pra entrar no meio de uma frase. */
 export const PEDIDO_MINIMO_FRASE = `a partir de ${PEDIDO_MINIMO} peças`;
 
