@@ -253,6 +253,11 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
             ) : (
               <>
                 <div className="font-medium">{m.frete || 'Envio'}</div>
+                {e?.etiqueta?.agencia && (
+                  <div className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-amber-900">
+                    <span className="font-medium">Levar a caixa em:</span> {e.etiqueta.agencia}
+                  </div>
+                )}
                 <div className="mt-1">{m.endereco}</div>
                 {m.caixas && <div className="mt-1 text-stone-500">Caixas: {m.caixas}</div>}
               </>

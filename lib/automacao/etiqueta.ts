@@ -44,7 +44,47 @@ function mensagemME(texto: string): string {
   }
 }
 
-export type EtiquetaGerada = { envios: string[]; servico: string };
+export type EtiquetaGerada = { envios: string[]; servico: string; /** Onde postar (transportadoras com agência). */ agencia?: string };
+
+type Agencia = {
+  id: number;
+  name: string;
+  status?: string;
+  address?: { address?: string; number?: string | null; district?: string; postal_code?: string; city?: { city?: string } };
+};
+
+const textoDaAgencia = (a: Agencia) => {
+  const e = a.address ?? {};
+  return [a.name, [e.address, e.number].filter(Boolean).join(', '), e.district, e.city?.city].filter(Boolean).join(' · ');
+};
+
+/**
+ * Jadlog, Loggi, J&T… exigem dizer em qual agência a loja vai postar (os
+ * Correios não). Usa MELHORENVIO_AGENCIA_<id da transportadora> se existir;
+ * senão, a agência ativa da cidade da loja com o CEP mais perto do dela.
+ */
+async function agenciaPara(servicoId: number): Promise<Agencia> {
+  const servico = await me<{ company?: { id?: number; name?: string } }>(`/api/v2/me/shipment/services/${servicoId}`);
+  const empresa = servico.company?.id;
+  if (!empresa) throw new ErroAutomacao('O Melhor Envio pediu agência, mas não disse a transportadora do serviço.');
+  const c = STORE.coleta;
+  const lista = await me<Agencia[] | Record<string, Agencia>>(
+    `/api/v2/me/shipment/agencies?company=${empresa}&country=BR&state=${encodeURIComponent(c.uf)}&city=${encodeURIComponent(c.municipio)}`,
+  );
+  const todas = (Array.isArray(lista) ? lista : Object.values(lista)).filter((a) => a && a.id);
+  const fixa = Number(process.env[`MELHORENVIO_AGENCIA_${empresa}`] ?? 0);
+  if (fixa) return todas.find((a) => a.id === fixa) ?? { id: fixa, name: `Agência ${fixa}` };
+  const ativas = todas.filter((a) => !a.status || a.status === 'available');
+  const cepLoja = Number(soDigitos(c.cep));
+  const distancia = (a: Agencia) => Math.abs(Number(soDigitos(a.address?.postal_code ?? '')) - cepLoja) || Number.MAX_SAFE_INTEGER;
+  const melhor = [...ativas].sort((a, b) => distancia(a) - distancia(b))[0];
+  if (!melhor) {
+    throw new ErroAutomacao(
+      `Não achamos agência da ${servico.company?.name ?? 'transportadora'} em ${c.municipio}/${c.uf} no Melhor Envio. Gere a etiqueta direto no site do Melhor Envio e informe o rastreio no painel.`,
+    );
+  }
+  return melhor;
+}
 
 /** Remetente: a loja, saindo do ponto de coleta. */
 function remetente() {
@@ -92,6 +132,7 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
     .filter((o) => o.tags?.some((t) => t.tag === ref) && o.status !== 'canceled')
     .map((o) => o.id);
 
+  let agencia: Agencia | undefined;
   if (ids.length === 0) {
     const destinatario = {
       name: m.empresa || m.cliente_nome,
@@ -110,10 +151,10 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
     };
     if (!destinatario.address || !destinatario.postal_code) throw new ErroAutomacao('Pedido sem endereço de entrega completo.');
     for (const v of caixas) {
-      const item = await me<{ id: string }>('/api/v2/me/cart', {
-        method: 'POST',
-        body: JSON.stringify({
+      const corpo = (agencia?: number) =>
+        JSON.stringify({
           service: servicoId,
+          ...(agencia ? { agency: agencia } : {}),
           from: remetente(),
           to: destinatario,
           volumes: [{ height: v.altura, width: v.largura, length: v.comprimento, weight: v.peso }],
@@ -128,8 +169,16 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
             platform: 'Uni Bolsas',
             tags: [{ tag: ref, url: null }],
           },
-        }),
-      });
+        });
+      let item: { id: string };
+      try {
+        item = await me<{ id: string }>('/api/v2/me/cart', { method: 'POST', body: corpo(agencia?.id) });
+      } catch (e) {
+        // Transportadora que exige agência: escolhe uma e tenta de novo.
+        if (agencia || !(e instanceof Error && /ag[êe]ncia|agency/i.test(e.message))) throw e;
+        agencia = await agenciaPara(servicoId);
+        item = await me<{ id: string }>('/api/v2/me/cart', { method: 'POST', body: corpo(agencia.id) });
+      }
       ids.push(item.id);
     }
   }
@@ -153,7 +202,7 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
     await me('/api/v2/me/shipment/generate', { method: 'POST', body: JSON.stringify({ orders: aGerar }) });
   }
   ids = [...new Set(ids)];
-  return { envios: ids, servico: m.frete ?? '' };
+  return { envios: ids, servico: m.frete ?? '', ...(agencia ? { agencia: textoDaAgencia(agencia) } : {}) };
 }
 
 /** Link (temporário) do PDF das etiquetas pra imprimir. */
