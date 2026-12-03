@@ -24,6 +24,12 @@ import { ErroAutomacao } from '@/lib/automacao/bling';
 async function me<T>(caminho: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${base()}${caminho}`, { ...init, headers: cabecalhosME(), cache: 'no-store', signal: AbortSignal.timeout(30_000) });
   const texto = await r.text();
+  if (r.status === 401 || r.status === 403) {
+    // O token de cotar frete não serve pra comprar etiqueta: faltam permissões.
+    throw new ErroAutomacao(
+      `O token do Melhor Envio não tem permissão para comprar etiquetas (${r.status} em ${caminho}). Gere um token novo no Melhor Envio (Integrações → Permissões de acesso → Gerar token) marcando todas as permissões de carrinho e envio, troque o MELHORENVIO_TOKEN na Hostinger e clique em "Tentar de novo".`,
+    );
+  }
   if (!r.ok) throw new ErroAutomacao(`Melhor Envio ${r.status} em ${caminho}: ${mensagemME(texto)}`);
   return (texto ? JSON.parse(texto) : {}) as T;
 }
