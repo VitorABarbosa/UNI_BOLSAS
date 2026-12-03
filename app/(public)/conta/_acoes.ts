@@ -323,7 +323,9 @@ export async function trocarSenha(_: Resultado | null, fd: FormData): Promise<Re
   return { ok: true, mensagem: 'Senha trocada. As outras sessões abertas foram encerradas.' };
 }
 
-export async function sair(): Promise<void> {
+export async function sair(fd?: FormData): Promise<void> {
   await (await createClient()).auth.signOut({ scope: 'local' });
-  redirect('/');
+  // Saiu pra entrar com outra conta (ex.: o link do pedido no e-mail): volta pro login com o destino.
+  const next = fd ? str(fd, 'next') : '';
+  redirect(next ? `/conta/entrar?next=${encodeURIComponent(destinoSeguro(next))}` : '/');
 }

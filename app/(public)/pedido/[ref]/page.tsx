@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { clienteAtual } from '@/lib/contas/sessao';
+import { ehAdmin } from '@/lib/auth/require-admin';
+import { sair } from '@/app/(public)/conta/_acoes';
 import { Caixa } from '@/components/public/conta/Caixa';
 import { LimparSacola } from '@/components/public/checkout/LimparSacola';
 import { formaDePagamento, melhorPagamento, mercadoPagoConfigurado, pagamentosDoPedido, type Pagamento } from '@/lib/checkout/mercadopago';
@@ -32,10 +34,14 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
   if (!cliente) redirect(`/conta/entrar?next=/pedido/${ref}`);
 
   let pagamento: Pagamento | null = null;
+  let deOutraConta = false;
   let falhou = false;
   if (mercadoPagoConfigurado()) {
     try {
-      pagamento = melhorPagamento(await pagamentosDoPedido(ref), cliente.id);
+      const todos = await pagamentosDoPedido(ref);
+      pagamento = melhorPagamento(todos, cliente.id);
+      // O pedido existe, mas é de outra conta (ex.: a loja abrindo o link do e-mail da cliente).
+      deOutraConta = !pagamento && todos.length > 0;
     } catch (e) {
       console.error('[pedido] consulta falhou:', e instanceof Error ? e.message : e);
       falhou = true;
@@ -45,6 +51,26 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
   const status = pagamento?.status;
   const ajuda = waLink(`Olá! É sobre o meu pedido ${ref} no site.`);
   const retirada = pagamento?.metadata?.entrega === 'retirada';
+
+  if (deOutraConta) {
+    // Quem é da loja vai direto pro pedido no painel.
+    if (await ehAdmin()) redirect(`/admin/pedidos/${ref}`);
+    return (
+      <Caixa rotulo={`Pedido ${ref}`} titulo={<>Este pedido é de outra conta</>}>
+        <div className="uni-conta-feito">
+          <p>
+            Você está conectada como <strong>{cliente.email}</strong>, mas este pedido foi feito com outro e-mail. Saia e entre com o e-mail
+            usado na compra para ver o pedido.
+          </p>
+          <form action={sair}>
+            <input type="hidden" name="next" value={`/pedido/${ref}`} />
+            <button type="submit" className="uni-conta-btn">Sair e entrar com outra conta</button>
+          </form>
+          <p className="uni-conta-pequeno">Precisa de ajuda? <a href={ajuda} target="_blank" rel="noopener noreferrer">Fale com a gente no WhatsApp</a></p>
+        </div>
+      </Caixa>
+    );
+  }
 
   if (falhou) {
     return (
