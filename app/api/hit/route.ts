@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { recordHit, type HitKind } from '@/lib/analytics/store';
+import { recordHit, type Etapa, type HitKind } from '@/lib/analytics/store';
+
+/** Etapas que o navegador pode avisar (cadastro e pagamento só o servidor conta). */
+const ETAPAS_DO_NAVEGADOR: readonly Etapa[] = ['detalhe', 'sacola', 'finalizar'];
 
 /**
  * Registro de evento. O navegador de quem visita chama isto a cada troca de
@@ -35,7 +38,7 @@ function safePath(raw: unknown): string {
 }
 
 export async function POST(request: NextRequest) {
-  let body: { path?: unknown; ref?: unknown; kind?: unknown };
+  let body: { path?: unknown; ref?: unknown; kind?: unknown; etapa?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -45,7 +48,9 @@ export async function POST(request: NextRequest) {
   // 'consent' não é um evento de audiência: é o navegador avisando que a
   // escolha mudou, pra que o servidor acerte o cookie no ato. Nada é contado.
   const soAjustaCookie = body.kind === 'consent';
-  const kind: HitKind = body.kind === 'wa' ? 'wa' : 'view';
+  const etapa = ETAPAS_DO_NAVEGADOR.find((e) => e === body.etapa);
+  const kind: HitKind = body.kind === 'wa' ? 'wa' : body.kind === 'etapa' ? 'etapa' : 'view';
+  if (kind === 'etapa' && !etapa) return NextResponse.json({ ok: false }, { status: 400 });
   const path = safePath(body.path);
 
   // O painel de admin não é audiência.
@@ -80,6 +85,7 @@ export async function POST(request: NextRequest) {
       device,
       vid,
       kind,
+      etapa,
       isNew: allowVid && existingVid === null,
     });
   }

@@ -1,3 +1,4 @@
+import { marcarEtapa } from '@/lib/analytics/client';
 import { PEDIDO_MINIMO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { SITE_URL } from '@/lib/seo';
@@ -134,6 +135,7 @@ export function adicionarAoPedido(
   qty = 1,
 ): void {
   const key = itemKey(item.productId, item.colorName, item.size);
+  marcarEtapa('sacola');
   const atual = readPedido();
   const existente = atual.find((i) => i.key === key);
   const novos = existente
@@ -251,4 +253,64 @@ export function mensagemPedido(items: PedidoItem[], contato: PedidoContato): str
 
 export function linkPedidoWhatsApp(items: PedidoItem[], contato: PedidoContato): string {
   return waLink(mensagemPedido(items, contato));
+}
+
+// --- link do pedido ----------------------------------------------------------
+// O pedido mora no navegador. Quem está no navegador do Instagram e quer
+// pagar pelo Safari/Chrome perderia a sacola; com este link a sacola viaja
+// junto (só o essencial: peça, cor, tamanho, quantidade). O preço é sempre
+// recalculado no checkout, então o link não tem como mudar valor.
+
+const PARAM_PEDIDO = 'pedido';
+
+const b64url = (s: string) =>
+  btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64url = (s: string) =>
+  decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+
+export function linkDoPedido(items: PedidoItem[]): string {
+  const curto = items.map((i) => [i.productId, i.slug, i.name, i.colorName, i.size, i.qty, i.unitPrice, i.image]);
+  return `${window.location.origin}/?${PARAM_PEDIDO}=${b64url(JSON.stringify(curto))}`;
+}
+
+/** Abriu o site por um link de pedido: junta as peças na sacola deste navegador. */
+export function restaurarPedidoDoLink(): boolean {
+  const url = new URL(window.location.href);
+  const bruto = url.searchParams.get(PARAM_PEDIDO);
+  if (!bruto) return false;
+  url.searchParams.delete(PARAM_PEDIDO);
+  window.history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+  try {
+    const lista: unknown = JSON.parse(deB64url(bruto));
+    if (!Array.isArray(lista)) return false;
+    const atual = readPedido();
+    const novos = [...atual];
+    for (const l of lista.slice(0, 100)) {
+      if (!Array.isArray(l)) continue;
+      const [productId, slug, name, colorName, size, qty, unitPrice, image] = l as unknown[];
+      const item = {
+        key: itemKey(String(productId), (colorName as string | null) ?? null, (size as string | null) ?? null),
+        productId: String(productId),
+        slug: String(slug),
+        name: String(name).slice(0, 200),
+        colorName: typeof colorName === 'string' ? colorName : null,
+        size: typeof size === 'string' ? size : null,
+        qty: Math.min(QTD_MAXIMA, Math.max(1, Math.floor(Number(qty) || 1))),
+        unitPrice: Number(unitPrice) || 0,
+        image: typeof image === 'string' ? image : null,
+      };
+      if (!isItem(item) || novos.some((x) => x.key === item.key)) continue;
+      novos.push(item);
+    }
+    if (novos.length === atual.length) return false;
+    writePedido(novos);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Navegador de dentro de app (Instagram, Facebook…): cookies e sacola ficam presos nele. */
+export function noNavegadorDeApp(): boolean {
+  return typeof navigator !== 'undefined' && /Instagram|FBAN|FBAV|FB_IAB|Line\//i.test(navigator.userAgent);
 }

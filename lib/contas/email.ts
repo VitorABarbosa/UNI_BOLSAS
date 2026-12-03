@@ -105,6 +105,16 @@ export const emails = {
     botao: { texto: 'Confirmar meu e-mail', url },
     rodape: 'Se você não criou conta na Uni Bolsas, ignore este e-mail: sem a confirmação, a conta não é ativada.',
   }),
+  boasVindas: (para: string, nome: string): Email => ({
+    para,
+    assunto: 'Sua conta na Uni Bolsas está pronta',
+    titulo: `Olá, ${nome.split(' ')[0]}!`,
+    paragrafos: [
+      'Sua conta de atacado na Uni Bolsas foi criada. Seus dados ficam salvos para os próximos pedidos.',
+      'Pedido mínimo de 3 peças, podendo misturar modelos e cores. Qualquer dúvida, é só chamar no WhatsApp.',
+    ],
+    botao: { texto: 'Ver o catálogo', url: new URL('/#catalogo', SITE_URL).toString() },
+  }),
   contaJaExiste: (para: string): Email => ({
     para,
     assunto: 'Você já tem conta na Uni Bolsas',

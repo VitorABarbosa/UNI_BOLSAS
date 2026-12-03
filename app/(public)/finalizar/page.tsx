@@ -15,7 +15,9 @@ export const metadata: Metadata = {
 export default async function FinalizarPage() {
   if (!(await contasLiberadas())) notFound();
   const cliente = await clienteAtual();
-  if (!cliente) redirect('/conta/entrar?next=/finalizar');
+  // Quase todo mundo que chega aqui é cliente nova: abre direto no cadastro
+  // (que já entra na conta), com o link "Já tem conta? Entrar".
+  if (!cliente) redirect('/conta/cadastro?next=/finalizar');
   return (
     <Caixa largo checkout rotulo="Compra no atacado" titulo={<>Finalizar compra</>}>
       <ol className="uni-etapas" aria-label="Etapas da compra">

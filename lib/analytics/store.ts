@@ -59,8 +59,17 @@ export function spDayHour(d: Date = new Date()): { day: string; hour: string } {
   };
 }
 
-/** Tipo de evento: página vista ou clique no botão do WhatsApp. */
-export type HitKind = 'view' | 'wa';
+/** Tipo de evento: página vista, clique no WhatsApp ou etapa da compra. */
+export type HitKind = 'view' | 'wa' | 'etapa';
+
+/**
+ * Etapas do caminho de compra, contadas uma vez por visita (o navegador só
+ * avisa a primeira de cada; cadastro e pagamento são contados no servidor).
+ */
+export const ETAPAS = ['detalhe', 'sacola', 'finalizar', 'cadastro', 'pagamento'] as const;
+export type Etapa = (typeof ETAPAS)[number];
+const LETRA_DA_ETAPA: Record<Etapa, string> = { detalhe: 'd', sacola: 's', finalizar: 'f', cadastro: 'c', pagamento: 'p' };
+const ETAPA_DA_LETRA = Object.fromEntries(Object.entries(LETRA_DA_ETAPA).map(([e, l]) => [l, e])) as Record<string, Etapa>;
 
 export type Hit = {
   /** Caminho da página, sem query ("/", "/produtos/bolsa-x"). */
@@ -72,6 +81,8 @@ export type Hit = {
   /** Id anônimo do cookie, ou null quando a pessoa não aceitou. */
   vid: string | null;
   kind: HitKind;
+  /** Só quando kind = 'etapa'. */
+  etapa?: Etapa;
   /** true quando o id acabou de ser criado (primeira visita com cookie). */
   isNew: boolean;
 };
@@ -95,6 +106,8 @@ export type DaySummary = {
   newVisitors: number;
   /** Visitantes com cookie que já tinham vindo antes. */
   returning: number;
+  /** Quantas visitas chegaram a cada etapa da compra. */
+  etapas: Record<string, number>;
 };
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
@@ -118,6 +131,7 @@ export const emptyDay = (): DaySummary => ({
   waPaths: {},
   newVisitors: 0,
   returning: 0,
+  etapas: {},
 });
 
 async function ensureBucket(
@@ -151,7 +165,7 @@ export async function recordHit(hit: Hit): Promise<void> {
     // é o tipo do evento, a segunda diz se o visitante é novo (n), recorrente
     // (r) ou sem cookie (-).
     const flags =
-      (hit.kind === 'wa' ? 'w' : 'v') +
+      (hit.kind === 'wa' ? 'w' : hit.kind === 'etapa' && hit.etapa ? LETRA_DA_ETAPA[hit.etapa] : 'v') +
       (hit.vid ? (hit.isNew ? 'n' : 'r') : '-');
     const name = [
       Date.now().toString(36) + rand,
@@ -207,6 +221,12 @@ function parseRawName(name: string, into: DaySummary): void {
 
   const isWa = flags[0] === 'w';
   const visitor = flags[1];
+
+  const etapa = ETAPA_DA_LETRA[flags[0] ?? ''];
+  if (etapa) {
+    into.etapas[etapa] = (into.etapas[etapa] ?? 0) + 1;
+    return;
+  }
 
   if (isWa) {
     into.waClicks += 1;
