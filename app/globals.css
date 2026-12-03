@@ -5358,3 +5358,16 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-pedido-app { margin-bottom: 14px; padding: 12px; border: 1px dashed var(--color-whisper); background: #fff; font-size: 12.5px; line-height: 1.45; color: var(--color-stone); }
 .uni-pedido-app p { margin: 0 0 8px; }
 .uni-pedido-app button { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Frete grátis: aviso na sacola e preço riscado nas opções. */
+.uni-pedido-gratis {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  background: var(--color-whisper, #f1ede6);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+.uni-pedido-gratis.is-ok { background: #e7f1ea; color: #2F6B3E; font-weight: 600; }
+.uni-frete-sacola-res s,
+.uni-checkout-opcao em s { margin-right: 4px; font-weight: 400; opacity: 0.55; }

@@ -12,7 +12,7 @@ const FAQ_WHATS = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: 'Sim. Os pedidos seguem pelos Correios (PAC ou SEDEX) ou ficam para retirada no Brás. O frete é calculado pelo CEP na sacola, antes de fechar o pedido.',
+    a: 'Sim. Os pedidos seguem pelos Correios (PAC ou SEDEX) ou ficam para retirada no Brás. O frete é calculado pelo CEP na sacola, antes de fechar o pedido, e é grátis (opção mais barata dos Correios) em pedidos a partir de R$ 500.',
   },
   {
     q: 'Quais formas de pagamento aceitam?',

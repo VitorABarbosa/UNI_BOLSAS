@@ -8,7 +8,7 @@ import { BagIcon, CloseIcon, WhatsAppIcon } from '@/components/public/icons';
 import { usePedido } from '@/hooks/usePedido';
 import { marcarEtapa, sendHit } from '@/lib/analytics/client';
 import { gaEvent } from '@/lib/analytics/google';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import {
   abrirPedido,
@@ -368,6 +368,13 @@ export function PedidoDrawer() {
                     </span>
                     <strong>{formatPriceBRL(total)}</strong>
                   </div>
+                  {compraNoSite && (
+                    <p className={'uni-pedido-gratis' + (total >= FRETE_GRATIS_A_PARTIR ? ' is-ok' : '')}>
+                      {total >= FRETE_GRATIS_A_PARTIR
+                        ? 'Frete grátis pelos Correios neste pedido ✓'
+                        : `Faltam ${formatPriceBRL(FRETE_GRATIS_A_PARTIR - total)} para frete grátis (pedidos a partir de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)})`}
+                    </p>
+                  )}
                   <p className="uni-pedido-obs">
                     {compraNoSite
                       ? 'Pode misturar modelos e cores. Pix, cartão ou boleto no próximo passo.'

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { CloseIcon } from '@/components/public/icons';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
 
 /**
  * A faixa do topo diz a regra da casa antes de qualquer outra coisa: quem
@@ -19,7 +19,9 @@ export function PromoStrip() {
         <span>
           <span className="uni-promo-word-optional">Atacado · </span>mín. {PEDIDO_MINIMO} peças
         </span>
-        <em>pode misturar modelos</em>
+        <em>
+          pode misturar modelos<span className="uni-promo-word-optional"> · frete grátis acima de R$ {FRETE_GRATIS_A_PARTIR}</span>
+        </em>
         {/* Some no mobile pra faixa caber em uma linha só. */}
         <Link href="/#atacado" className="uni-promo-strip-link uni-promo-word-optional">
           Como comprar

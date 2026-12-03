@@ -79,7 +79,15 @@ export function FreteNaSacola({ items }: { items: PedidoItem[] }) {
                   <span>
                     {o.nome} <small>· {o.prazo}</small>
                   </span>
-                  <strong>{formatPriceBRL(o.preco)}</strong>
+                  <strong>
+                    {o.preco === 0 ? (
+                      <>
+                        {o.precoOriginal ? <s>{formatPriceBRL(o.precoOriginal)}</s> : null} Grátis
+                      </>
+                    ) : (
+                      formatPriceBRL(o.preco)
+                    )}
+                  </strong>
                 </li>
               ))}
               <li>

@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { clienteAtual } from '@/lib/contas/sessao';
 import { dentroDoLimite, ipDaRequisicao, MINUTO } from '@/lib/contas/limite';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
 import { SITE_URL } from '@/lib/seo';
 import { cotarPedido } from '@/lib/checkout/cotacao';
 import { criarPreferencia, mercadoPagoConfigurado } from '@/lib/checkout/mercadopago';
@@ -51,10 +51,19 @@ export type ResultadoFrete =
   | { ok: true; opcoes: OpcaoFrete[]; caixas: string }
   | { ok: false; erro: string; semCalculo?: boolean };
 
+/** A partir de FRETE_GRATIS_A_PARTIR em peças, a opção mais barata sai de graça. */
+function comFreteGratis(opcoes: OpcaoFrete[], totalPecas: number): OpcaoFrete[] {
+  if (totalPecas < FRETE_GRATIS_A_PARTIR || opcoes.length === 0) return opcoes;
+  const maisBarata = opcoes.reduce((a, b) => (b.preco < a.preco ? b : a));
+  return opcoes
+    .map((o) => (o.id === maisBarata.id ? { ...o, preco: 0, precoOriginal: o.preco } : o))
+    .sort((a, b) => a.preco - b.preco);
+}
+
 /** Volumes do pedido e as opções de frete pro CEP. Tudo recalculado aqui. */
 async function freteDoPedido(cotacao: Cotacao, cep: string): Promise<{ volumes: Volume[]; opcoes: OpcaoFrete[] }> {
   const volumes = embalar(cotacao.linhas.map((l) => ({ ...l.fisico, qty: l.qty })));
-  const opcoes = await cotarFrete({ cepDestino: cep, volumes, valorDeclarado: cotacao.total });
+  const opcoes = comFreteGratis(await cotarFrete({ cepDestino: cep, volumes, valorDeclarado: cotacao.total }), cotacao.total);
   return { volumes, opcoes };
 }
 
@@ -82,7 +91,7 @@ export async function cotarEnvio(itens: unknown, cep: string): Promise<Resultado
 }
 
 export type ResultadoEstimativa =
-  | { ok: true; opcoes: { nome: string; preco: number; prazo: string }[] }
+  | { ok: true; opcoes: { nome: string; preco: number; precoOriginal?: number; prazo: string }[] }
   | { ok: false; erro: string };
 
 /**
@@ -109,7 +118,7 @@ export async function estimarFrete(itens: unknown, cep: string): Promise<Resulta
       opcoes: [...opcoes]
         .sort((a, b) => a.preco - b.preco)
         .slice(0, 3)
-        .map((o) => ({ nome: o.nome, preco: o.preco, prazo: prazoEmTexto(o) })),
+        .map((o) => ({ nome: o.nome, preco: o.preco, precoOriginal: o.precoOriginal, prazo: prazoEmTexto(o) })),
     };
   } catch (e) {
     console.error('[frete] estimativa da sacola falhou:', e instanceof Error ? e.message : e);
@@ -221,7 +230,7 @@ export async function iniciarPagamento(entrada: {
         quantity: l.qty,
         unit_price: l.unitPrice,
       })).concat(
-        frete
+        frete && frete.opcao.preco > 0
           ? [{
               id: 'frete',
               title: `Frete · ${frete.opcao.transportadora} ${frete.opcao.nome} (${prazoEmTexto(frete.opcao)})`.slice(0, 250),
@@ -240,7 +249,7 @@ export async function iniciarPagamento(entrada: {
         telefone,
         entrega: entrada.entrega,
         endereco,
-        frete: frete ? `${frete.opcao.transportadora} ${frete.opcao.nome} · ${prazoEmTexto(frete.opcao)}` : '',
+        frete: frete ? `${frete.opcao.transportadora} ${frete.opcao.nome} · ${prazoEmTexto(frete.opcao)}${frete.opcao.precoOriginal ? ' · frete grátis' : ''}` : '',
         frete_valor: frete ? frete.opcao.preco : 0,
         caixas: frete?.caixas ?? '',
         frete_servico_id: frete?.opcao.id ?? 0,
