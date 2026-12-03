@@ -13,7 +13,8 @@ import { gaEvent } from './google';
 export function sendHit(body: {
   path: string;
   ref?: string;
-  kind?: 'view' | 'wa' | 'consent';
+  kind?: 'view' | 'wa' | 'consent' | 'etapa';
+  etapa?: 'detalhe' | 'sacola' | 'finalizar';
 }): void {
   // O mesmo clique vai pros dois lugares: pro painel da casa, que conta até
   // quem recusou cookies, e pro Google Analytics, onde ele fecha o funil
@@ -28,4 +29,21 @@ export function sendHit(body: {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   }).catch(() => {});
+}
+
+/**
+ * Etapa do caminho de compra (abriu uma peça, pôs na sacola, tocou em
+ * finalizar). Avisada uma vez por visita: o painel conta quantas visitas
+ * chegaram em cada etapa, não quantos cliques.
+ */
+export function marcarEtapa(etapa: 'detalhe' | 'sacola' | 'finalizar'): void {
+  try {
+    const chave = `uni-etapa-${etapa}`;
+    if (window.sessionStorage.getItem(chave)) return;
+    window.sessionStorage.setItem(chave, '1');
+  } catch {
+    /* sem sessionStorage (aba anônima antiga): conta mesmo assim */
+  }
+  gaEvent(`etapa_${etapa}`, {});
+  sendHit({ path: window.location.pathname, kind: 'etapa', etapa });
 }

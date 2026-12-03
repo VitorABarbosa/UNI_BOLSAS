@@ -21,6 +21,8 @@ export type Periodo = {
   devices: Record<string, number>;
   hours: Record<string, number>;
   waPaths: Record<string, number>;
+  /** Visitas que chegaram a cada etapa da compra (detalhe, sacola, …). */
+  etapas: Record<string, number>;
   porDia: { dia: string; views: number; wa: number }[];
 };
 
@@ -42,6 +44,7 @@ export function somarDias(byDay: Record<string, DaySummary>, dias: string[]): Pe
     devices: {},
     hours: {},
     waPaths: {},
+    etapas: {},
     porDia: [],
   };
   const vids = new Set<string>();
@@ -57,6 +60,7 @@ export function somarDias(byDay: Record<string, DaySummary>, dias: string[]): Pe
     addInto(p.devices, s.devices);
     addInto(p.hours, s.hours);
     addInto(p.waPaths, s.waPaths);
+    addInto(p.etapas, s.etapas ?? {});
     for (const v of s.vids) vids.add(v);
     p.porDia.push({ dia, views: s.views, wa: s.waClicks });
   }

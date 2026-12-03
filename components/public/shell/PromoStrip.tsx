@@ -16,8 +16,10 @@ export function PromoStrip() {
   return (
     <div className="uni-promo-strip" role="region" aria-label="Como vendemos">
       <div className="uni-promo-strip-inner">
-        <span>Venda só no atacado</span>
-        <em>a partir de {PEDIDO_MINIMO} peças</em>
+        <span>
+          <span className="uni-promo-word-optional">Atacado · </span>mín. {PEDIDO_MINIMO} peças
+        </span>
+        <em>pode misturar modelos</em>
         {/* Some no mobile pra faixa caber em uma linha só. */}
         <Link href="/#atacado" className="uni-promo-strip-link uni-promo-word-optional">
           Como comprar

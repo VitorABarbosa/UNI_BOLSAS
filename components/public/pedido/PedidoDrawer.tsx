@@ -6,14 +6,17 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BagIcon, CloseIcon, WhatsAppIcon } from '@/components/public/icons';
 import { usePedido } from '@/hooks/usePedido';
-import { sendHit } from '@/lib/analytics/client';
+import { marcarEtapa, sendHit } from '@/lib/analytics/client';
 import { gaEvent } from '@/lib/analytics/google';
 import { PEDIDO_MINIMO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import {
   abrirPedido,
   limparPedido,
+  linkDoPedido,
   linkPedidoWhatsApp,
+  noNavegadorDeApp,
+  restaurarPedidoDoLink,
   mudarQuantidade,
   PEDIDO_ABRIR_EVENT,
   PEDIDO_ADICIONADO_EVENT,
@@ -28,6 +31,7 @@ import {
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { useContasVisiveis } from '@/components/public/conta/ContaBotao';
 import { waGeneral } from '@/lib/whatsapp';
+import { FreteNaSacola } from './FreteNaSacola';
 
 /** Quanto tempo a barra mostra "Peça adicionada" antes de voltar ao resumo. */
 const AVISO_MS = 3200;
@@ -63,6 +67,9 @@ export function PedidoDrawer() {
       setAberto(true);
     };
     window.addEventListener(PEDIDO_ABRIR_EVENT, onAbrir);
+    // Chegou por um "link do pedido" (copiado no navegador do Instagram):
+    // as peças entram nesta sacola e ela já abre.
+    if (restaurarPedidoDoLink()) abrirPedido();
     return () => window.removeEventListener(PEDIDO_ABRIR_EVENT, onAbrir);
   }, []);
 
@@ -160,7 +167,7 @@ export function PedidoDrawer() {
               </span>
               <span className="uni-pedido-fixa-linha2">
                 {faltam > 0
-                  ? `Falta${faltam === 1 ? '' : 'm'} ${faltam} ${faltam === 1 ? 'peça' : 'peças'} pro mínimo de ${PEDIDO_MINIMO}`
+                  ? `Falta${faltam === 1 ? '' : 'm'} ${faltam} ${faltam === 1 ? 'peça' : 'peças'} (qualquer modelo) pro mínimo de ${PEDIDO_MINIMO}`
                   : 'Pedido mínimo atingido ✓'}
               </span>
               <span className="uni-pedido-fixa-progresso" aria-hidden="true">
@@ -169,7 +176,7 @@ export function PedidoDrawer() {
             </span>
           </button>
           {compraNoSite && faltam === 0 ? (
-            <Link href="/finalizar" className="uni-pedido-fixa-cta">
+            <Link href="/finalizar" className="uni-pedido-fixa-cta" onClick={() => marcarEtapa('finalizar')}>
               Finalizar compra
             </Link>
           ) : (
@@ -353,6 +360,8 @@ export function PedidoDrawer() {
                 </div>
 
                 <div className="uni-pedido-foot">
+                  {compraNoSite && <AvisoNavegadorDeApp items={items} />}
+                  {compraNoSite && <FreteNaSacola items={items} />}
                   <div className="uni-pedido-total">
                     <span>
                       Total estimado · {pecas} {pecas === 1 ? 'peça' : 'peças'}
@@ -361,7 +370,7 @@ export function PedidoDrawer() {
                   </div>
                   <p className="uni-pedido-obs">
                     {compraNoSite
-                      ? 'Frete e forma de pagamento você escolhe no próximo passo.'
+                      ? 'Pode misturar modelos e cores. Pix, cartão ou boleto no próximo passo.'
                       : 'Preços do site. Disponibilidade e frete são confirmados na conversa.'}
                   </p>
                   {enviado ? (
@@ -399,7 +408,14 @@ export function PedidoDrawer() {
                             finalizar
                           </button>
                         ) : (
-                          <Link href="/finalizar" className="uni-pedido-enviar is-site" onClick={fechar}>
+                          <Link
+                            href="/finalizar"
+                            className="uni-pedido-enviar is-site"
+                            onClick={() => {
+                              marcarEtapa('finalizar');
+                              fechar();
+                            }}
+                          >
                             Finalizar compra
                           </Link>
                         )
@@ -466,5 +482,38 @@ export function PedidoBotao({ className }: { className?: string }) {
       <BagIcon size={20} />
       {pecas > 0 && <span className="uni-pedido-icone-n">{pecas > 99 ? '99+' : pecas}</span>}
     </button>
+  );
+}
+
+/**
+ * Dentro do Instagram/Facebook: a sacola fica presa no navegador do app. Quem
+ * preferir pagar pelo Safari/Chrome copia o link do pedido e abre lá — as
+ * peças vão juntas.
+ */
+function AvisoNavegadorDeApp({ items }: { items: ReturnType<typeof usePedido> }) {
+  const [noApp, setNoApp] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- o navegador só é conhecido depois de montar
+  useEffect(() => setNoApp(noNavegadorDeApp()), []);
+  if (!noApp || items.length === 0) return null;
+  const copiar = async () => {
+    const link = linkDoPedido(items);
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiado(true);
+    } catch {
+      window.prompt('Copie o link do seu pedido:', link);
+    }
+  };
+  return (
+    <div className="uni-pedido-app">
+      <p>
+        Você está no navegador do Instagram. Pode finalizar aqui mesmo — ou, se preferir pagar pelo Safari ou Chrome,
+        copie o link do pedido e abra lá: as peças vão juntas.
+      </p>
+      <button type="button" onClick={copiar}>
+        {copiado ? 'Link copiado ✓' : 'Copiar link do pedido'}
+      </button>
+    </div>
   );
 }

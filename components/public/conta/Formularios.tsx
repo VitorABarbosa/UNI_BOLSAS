@@ -100,33 +100,20 @@ export function FormEntrar({ next }: { next?: string }) {
       </p>
       <Enviar pendente={pendente}>Entrar</Enviar>
       <p className="uni-conta-rodape">
-        Ainda não tem conta? <Link href="/conta/cadastro">Criar conta de atacado</Link>
+        Ainda não tem conta?{' '}
+        <Link href={next ? `/conta/cadastro?next=${encodeURIComponent(next)}` : '/conta/cadastro'}>Criar conta de atacado</Link>
       </p>
     </form>
   );
 }
 
-export function FormCadastro() {
+export function FormCadastro({ next }: { next?: string }) {
   const [r, acao, pendente] = useActionState(cadastrar, null);
   const [aceite, setAceite] = useState(false);
-  if (r?.ok) {
-    return (
-      <div className="uni-conta-feito" role="status">
-        <h2>Confira seu e-mail</h2>
-        <p>
-          Se <strong>{r.mensagem}</strong> ainda não tinha conta, mandamos um link para ativar. Abra o e-mail e toque em
-          “Confirmar meu e-mail”.
-        </p>
-        <p className="uni-conta-pequeno">Não chegou em alguns minutos? Olhe a caixa de spam ou promoções.</p>
-        <Link className="uni-conta-btn is-linha" href="/conta/entrar">
-          Ir para o login
-        </Link>
-      </div>
-    );
-  }
   return (
     <form action={acao} className="uni-conta-form" noValidate>
       <Aviso r={r} />
+      <input type="hidden" name="next" value={next ?? ''} />
       <div className="uni-conta-grade">
         <Campo nome="nome" rotulo="Seu nome" auto="name" r={r} max={80} />
         <Campo nome="empresa" rotulo="Loja ou razão social (se tiver)" auto="organization" r={r} max={120} opcional />
@@ -150,9 +137,10 @@ export function FormCadastro() {
         </span>
       </label>
       {r && !r.ok && r.campos?.aceite && <small className="uni-conta-erro-solto">{r.campos.aceite}</small>}
-      <Enviar pendente={pendente}>Criar conta</Enviar>
+      <Enviar pendente={pendente}>{next?.startsWith('/finalizar') ? 'Criar conta e continuar' : 'Criar conta'}</Enviar>
       <p className="uni-conta-rodape">
-        Já tem conta? <Link href="/conta/entrar">Entrar</Link>
+        Já tem conta?{' '}
+        <Link href={next ? `/conta/entrar?next=${encodeURIComponent(next)}` : '/conta/entrar'}>Entrar</Link>
       </p>
     </form>
   );

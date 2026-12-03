@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { clienteAtual } from '@/lib/contas/sessao';
-import { dentroDoLimite, MINUTO } from '@/lib/contas/limite';
+import { dentroDoLimite, ipDaRequisicao, MINUTO } from '@/lib/contas/limite';
 import { PEDIDO_MINIMO } from '@/lib/content/atacado';
 import { SITE_URL } from '@/lib/seo';
 import { cotarPedido } from '@/lib/checkout/cotacao';
@@ -14,6 +14,7 @@ import { cotarFrete, melhorEnvioConfigurado, prazoEmTexto, type OpcaoFrete } fro
 import { enderecoCompleto, identidadeCompleta, soDigitos } from '@/lib/contas/regras';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { registrarEtapa } from '@/lib/analytics/etapas';
 import {
   enderecoEmLinha,
   enderecoSchema,
@@ -24,7 +25,7 @@ import {
 
 /**
  * Ações do checkout. Regras que o navegador não consegue burlar:
- *  - só cliente logada, com e-mail confirmado e dados da loja preenchidos;
+ *  - só cliente logada e com os dados da loja preenchidos;
  *  - preço, total e disponibilidade recalculados aqui, a partir do banco;
  *  - mínimo de peças conferido aqui também;
  *  - o link de pagamento só sai do Mercado Pago (nunca montado a partir de
@@ -77,6 +78,42 @@ export async function cotarEnvio(itens: unknown, cep: string): Promise<Resultado
   } catch (e) {
     console.error('[frete] cotação falhou:', e instanceof Error ? e.message : e);
     return { ok: false, erro: 'Não conseguimos calcular o frete agora. Tente de novo em instantes ou retire na loja.', semCalculo: true };
+  }
+}
+
+export type ResultadoEstimativa =
+  | { ok: true; opcoes: { nome: string; preco: number; prazo: string }[] }
+  | { ok: false; erro: string };
+
+/**
+ * Frete na sacola, ANTES de criar conta: quem chega pelo Instagram quer saber
+ * quanto fica com o frete antes de preencher qualquer coisa. Mesmo cálculo do
+ * checkout (peças e caixas lidas do banco), só que sem login — por isso o
+ * freio é por IP. Devolve as 3 opções mais baratas.
+ */
+export async function estimarFrete(itens: unknown, cep: string): Promise<ResultadoEstimativa> {
+  if (!(await contasLiberadas())) return { ok: false, erro: 'Frete calculado no próximo passo.' };
+  if (!melhorEnvioConfigurado()) return { ok: false, erro: 'O frete é calculado no próximo passo.' };
+  if (soDigitos(String(cep ?? '')).length !== 8) return { ok: false, erro: 'Digite o CEP com 8 números.' };
+  const ip = await ipDaRequisicao();
+  if (!dentroDoLimite(`frete-sacola:${ip}`, 15, 10 * MINUTO)) return { ok: false, erro: 'Muitas consultas seguidas. Espere alguns minutos.' };
+  const p = itensEnviadosSchema.safeParse(itens);
+  if (!p.success) return { ok: false, erro: 'Coloque uma peça no pedido para calcular.' };
+  try {
+    const cotacao = await cotarPedido(p.data);
+    if (cotacao.linhas.length === 0) return { ok: false, erro: 'Coloque uma peça no pedido para calcular.' };
+    const { opcoes } = await freteDoPedido(cotacao, soDigitos(cep));
+    if (opcoes.length === 0) return { ok: false, erro: 'Nenhuma transportadora atende esse CEP. Dá pra retirar na loja, no Brás.' };
+    return {
+      ok: true,
+      opcoes: [...opcoes]
+        .sort((a, b) => a.preco - b.preco)
+        .slice(0, 3)
+        .map((o) => ({ nome: o.nome, preco: o.preco, prazo: prazoEmTexto(o) })),
+    };
+  } catch (e) {
+    console.error('[frete] estimativa da sacola falhou:', e instanceof Error ? e.message : e);
+    return { ok: false, erro: 'Não conseguimos calcular agora. O frete aparece no próximo passo.' };
   }
 }
 
@@ -236,6 +273,7 @@ export async function iniciarPagamento(entrada: {
     }
     await registrarPedido(cliente.id, ref);
     if (informado) await guardarEndereco(informado);
+    await registrarEtapa('pagamento', '/finalizar');
     return { ok: true, url: destino.toString() };
   } catch (e) {
     console.error('[checkout] criar preferência falhou:', e instanceof Error ? e.message : e);

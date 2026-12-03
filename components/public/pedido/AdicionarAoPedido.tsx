@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { marcarEtapa } from '@/lib/analytics/client';
 import { BagIcon, WhatsAppIcon } from '@/components/public/icons';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { usePedido } from '@/hooks/usePedido';
@@ -54,6 +55,8 @@ export function AdicionarAoPedido({
   image: string | null;
   className?: string;
 }) {
+  // Abriu os detalhes de uma peça (janela ou página): etapa do caminho de compra.
+  useEffect(() => marcarEtapa('detalhe'), []);
   const [qty, setQty] = useState(1);
   const pedido = usePedido();
   const key = itemKey(product.id, color?.name ?? null, size ?? null);

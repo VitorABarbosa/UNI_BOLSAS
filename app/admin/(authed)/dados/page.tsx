@@ -13,6 +13,7 @@ import {
   variacao,
 } from '@/lib/analytics/resumo';
 import { RETAIN_DAYS } from '@/lib/analytics/policy';
+import { carregarPedidos } from '@/lib/admin/pedidos';
 
 export const metadata = {
   title: 'Visitas do site · Uni Bolsas Admin',
@@ -22,6 +23,14 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 const PERIODOS = [7, 30, 90] as const;
+
+/** Pedidos aprovados no Mercado Pago dentro dos últimos `dias` dias. */
+function pagosNosUltimos(pedidos: Awaited<ReturnType<typeof carregarPedidos>>['pedidos'], dias: number) {
+  const desde = Date.now() - dias * 86400_000;
+  return pedidos.filter(
+    (pd) => pd.pagamento.status === 'approved' && Date.parse(pd.pagamento.date_approved ?? pd.pagamento.date_created) >= desde,
+  ).length;
+}
 const n = (v: number) => v.toLocaleString('pt-BR');
 const pct = (v: number) => (v * 100).toFixed(1).replace('.', ',') + '%';
 
@@ -31,11 +40,13 @@ export default async function DadosPage({ searchParams }: { searchParams: Promis
 
   const { user } = await requireAdmin();
   // A limpeza do que passou do prazo anda junto com a leitura (uma vez por dia).
-  const [{ atual, anterior }, rotulo] = await Promise.all([
+  const [{ atual, anterior }, rotulo, , { pedidos }] = await Promise.all([
     periodoComAnterior(dias),
     rotuladorDePaginas(),
     pruneOldSummaries(),
+    carregarPedidos(),
   ]);
+  const pagos = pagosNosUltimos(pedidos, dias);
 
   const hoje = atual.porDia.at(-1);
   const ontem = atual.porDia.at(-2);
@@ -111,6 +122,8 @@ export default async function DadosPage({ searchParams }: { searchParams: Promis
           </Card>
         ) : (
           <>
+            <Funil etapas={atual.etapas} pagos={pagos} />
+
             <Card>
               <CardHeader className="flex-row items-baseline justify-between gap-3 space-y-0 pb-1">
                 <CardTitle className="font-serif text-lg font-normal text-ink">Visitas por dia</CardTitle>
@@ -237,6 +250,65 @@ export default async function DadosPage({ searchParams }: { searchParams: Promis
         </details>
       </div>
     </AdminShell>
+  );
+}
+
+/**
+ * Caminho da compra: quantas visitas chegaram a cada etapa e quanto passou de
+ * uma etapa pra próxima. É aqui que aparece onde as pessoas desistem.
+ */
+function Funil({ etapas, pagos }: { etapas: Record<string, number>; pagos: number }) {
+  const linhas: [string, number][] = [
+    ['Abriram os detalhes de uma bolsa', etapas['detalhe'] ?? 0],
+    ['Colocaram no pedido', etapas['sacola'] ?? 0],
+    ['Tocaram em Finalizar', etapas['finalizar'] ?? 0],
+    ['Preencheram os dados (conta criada)', etapas['cadastro'] ?? 0],
+    ['Foram para o pagamento', etapas['pagamento'] ?? 0],
+    ['Pagaram', pagos],
+  ];
+  const max = Math.max(1, ...linhas.map(([, v]) => v));
+  const semDados = linhas.slice(0, 5).every(([, v]) => v === 0);
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="font-serif text-lg font-normal text-ink">Caminho da compra</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {semDados ? (
+          <p className="text-sm text-stone">
+            As etapas da compra começaram a ser medidas agora. Em poucos dias aparece aqui quantas pessoas abrem uma
+            bolsa, colocam no pedido, finalizam e pagam — e onde desistem.
+          </p>
+        ) : (
+          <ol className="space-y-3">
+            {linhas.map(([rot, v], i) => {
+              const antes = i > 0 ? linhas[i - 1]![1] : null;
+              const passou = antes ? Math.round((v / antes) * 100) : null;
+              return (
+                <li key={rot} className="text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-ink">{rot}</span>
+                    <span className="shrink-0 font-mono text-xs text-ink">
+                      {n(v)}
+                      {passou !== null && <span className="text-stone"> · {passou}% da etapa anterior</span>}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 rounded-full bg-whisper/70">
+                    <div
+                      className={'h-full rounded-full ' + (i === linhas.length - 1 ? 'bg-emerald-700/80' : 'bg-leather/70')}
+                      style={{ width: `${Math.max(v > 0 ? 2 : 0, (v / max) * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <p className="mt-3 text-xs text-stone">
+          Cada etapa conta uma vez por visita. &ldquo;Pagaram&rdquo; vem do Mercado Pago (pedidos aprovados no período).
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 

@@ -14,6 +14,7 @@ import { publicImageUrl } from '@/lib/supabase/image-url';
 import { cotar, cotarEnvio, iniciarPagamento } from '@/app/(public)/finalizar/_acoes';
 import { enderecoCompleto, identidadeCompleta, soDigitos, type Perfil } from '@/lib/contas/regras';
 import { buscarCep } from '@/lib/frete/cep';
+import { CHAVE_CEP } from '@/components/public/pedido/FreteNaSacola';
 import type { Cotacao } from '@/lib/checkout/tipos';
 import { FormPerfil } from '@/components/public/conta/Formularios';
 
@@ -70,6 +71,27 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   const [buscandoCep, setBuscandoCep] = useState(false);
   const cepBuscado = useRef(soDigitos(perfil.cep ?? ''));
   const numeroRef = useRef<HTMLInputElement>(null);
+
+  // CEP digitado na sacola (antes do cadastro): já entra no endereço.
+  useEffect(() => {
+    if (perfil.cep) return;
+    try {
+      const salvo = window.localStorage.getItem(CHAVE_CEP);
+      if (salvo && soDigitos(salvo).length === 8) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- preenche uma vez com o CEP da sacola
+        setEnd((x) => (x.cep ? x : { ...x, cep: salvo }));
+        const d = soDigitos(salvo);
+        cepBuscado.current = d;
+        buscarCep(d).then((a) => {
+          if (a && cepBuscado.current === d) setEnd((x) => ({ ...x, rua: a.rua || x.rua, bairro: a.bairro || x.bairro, cidade: a.cidade, uf: a.uf }));
+        });
+      }
+    } catch {
+      /* sem localStorage: segue sem */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na abertura
+  }, []);
+
 
   useEffect(() => {
     if (enviados.length === 0) return;

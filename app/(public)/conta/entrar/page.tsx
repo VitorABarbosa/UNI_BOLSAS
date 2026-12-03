@@ -18,7 +18,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
       titulo={<>Entrar</>}
       sub={
         comprando
-          ? 'Para pagar pelo site, entre na sua conta de atacado. Primeira vez? Crie a conta em 1 minuto: suas peças continuam na sacola.'
+          ? 'Para pagar pelo site, entre na sua conta. Primeira compra? Crie a conta em 1 minuto, sem precisar confirmar e-mail: suas peças continuam na sacola.'
           : 'Acesse com o e-mail e a senha da sua conta de atacado.'
       }
     >

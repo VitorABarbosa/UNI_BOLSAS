@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { dentroDoLimite, ipDaRequisicao, zerarLimite, MINUTO } from '@/lib/contas/limite';
 import { emails, enviarEmail, linkDeConfirmacao } from '@/lib/contas/email';
+import { registrarEtapa } from '@/lib/analytics/etapas';
 import { clienteAtual, supabaseSemSessao } from '@/lib/contas/sessao';
 import {
   cadastroSchema,
@@ -25,9 +26,12 @@ import {
  * no servidor.
  *
  * Princípios:
- *  - Nenhuma resposta diz se um e-mail tem conta ou não (cadastro e "esqueci
- *    a senha" respondem igual nos dois casos). Isso impede que alguém use o
- *    site pra descobrir quem é cliente.
+ *  - O cadastro já entra na conta, sem esperar confirmação de e-mail: quem
+ *    está comprando segue direto pro pagamento no mesmo navegador. (Antes o
+ *    link de confirmação abria em outro navegador — o do celular, fora do
+ *    Instagram — onde a sacola estava vazia, e a compra morria ali.)
+ *  - Por isso o cadastro avisa quando o e-mail já tem conta (manda entrar).
+ *    "Esqueci a senha" continua respondendo igual nos dois casos.
  *  - Todo formulário tem freio de tentativas por IP e por e-mail.
  *  - Os links dos e-mails são de uso único e são confirmados por um clique
  *    na página (POST), não ao abrir o link: antivírus de e-mail costumam
@@ -83,18 +87,20 @@ export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resu
   if (!dentroDoLimite(`cad:ip:${ip}`, 5, 60 * MINUTO) || !dentroDoLimite(`cad:em:${email}`, 3, 60 * MINUTO)) return DEVAGAR;
 
   const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.generateLink({
-    type: 'signup',
+  const { error } = await admin.auth.admin.createUser({
     email,
     password: senha,
-    options: { data: { nome, empresa, cnpj, telefone } },
+    email_confirm: true,
+    user_metadata: { nome, empresa, cnpj, telefone },
   });
 
   if (error) {
     if (error.code === 'email_exists' || error.code === 'user_already_exists') {
-      // Mesma resposta de um cadastro novo; quem é dona do e-mail fica sabendo por lá.
-      await enviarEmail(emails.contaJaExiste(email));
-      return { ok: true, mensagem: email };
+      return {
+        ok: false,
+        erro: 'Este e-mail já tem conta. Entre com sua senha (ou use "Esqueci minha senha").',
+        campos: { email: 'Já existe uma conta com este e-mail' },
+      };
     }
     if (error.code === 'weak_password') {
       return { ok: false, erro: 'Escolha uma senha mais forte.', campos: { senha: 'Senha fraca demais: use letras, números e um símbolo' } };
@@ -103,11 +109,16 @@ export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resu
     return { ok: false, erro: 'Não foi possível criar a conta agora. Tente de novo em alguns minutos.' };
   }
 
-  const enviado = await enviarEmail(
-    emails.confirmarCadastro(email, nome, linkDeConfirmacao('cadastro', data.properties.hashed_token)),
-  );
-  if (!enviado) return SEM_EMAIL;
-  return { ok: true, mensagem: email };
+  // Já entra: a sessão fica neste navegador, junto com a sacola.
+  const supabase = await createClient();
+  const { error: erroLogin } = await supabase.auth.signInWithPassword({ email, password: senha });
+  if (erroLogin) {
+    console.error('[conta] login após cadastro falhou:', erroLogin.code, erroLogin.message);
+    return { ok: false, erro: 'Conta criada! Entre com seu e-mail e senha para continuar.' };
+  }
+  await registrarEtapa('cadastro');
+  void enviarEmail(emails.boasVindas(email, nome)).catch(() => false);
+  redirect(destinoSeguro(str(fd, 'next')));
 }
 
 // ─── Entrar ─────────────────────────────────────────────────────────────────
