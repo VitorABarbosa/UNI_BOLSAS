@@ -15,6 +15,7 @@ import { linkDeRastreio } from '@/lib/automacao/rastreio-link';
 import { erroDeConfiguracao, FILAS, filaDo, whatsDaCliente } from '@/lib/admin/pedidos';
 import { formatPriceBRL } from '@/lib/format';
 import { publicImageUrl } from '@/lib/supabase/image-url';
+import { PrazoDoPedido } from '@/components/admin/PrazoDoPedido';
 
 export const metadata = { title: 'Pedido · Uni Bolsas Admin' };
 export const dynamic = 'force-dynamic';
@@ -246,6 +247,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
           </Bloco>
 
           <Bloco titulo="Entrega">
+            {pago && !e?.cancelado && <PrazoDoPedido pagamento={p} estado={e} />}
             {retirada ? (
               <div>Retirada na loja</div>
             ) : (

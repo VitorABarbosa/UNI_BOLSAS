@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/require-admin';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { formaDePagamento, pecasDoPagamento, statusEmPortugues } from '@/lib/checkout/mercadopago';
 import { formatPriceBRL } from '@/lib/format';
+import { diaCurto, prazosDoPedido, situacaoDespacho } from '@/lib/admin/prazos';
 import { A_FAZER, carregarPedidos, combina, erroDeConfiguracao, FILAS, type Fila, type PedidoAdmin } from '@/lib/admin/pedidos';
 
 export const metadata = { title: 'Pedidos · Uni Bolsas Admin' };
@@ -128,6 +129,7 @@ function LinhaPedido({ p }: { p: PedidoAdmin }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-medium">{m.empresa || m.cliente_nome || '—'}</span>
           <span className={`rounded px-2 py-0.5 text-xs font-semibold ${COR_FILA[p.fila]}`}>{pago ? fila.selo : statusEmPortugues(p.pagamento.status)}</span>
+          {pago && ['separar', 'postar', 'problema'].includes(p.fila) && <PrazoChip p={p} />}
           {erroDeConfiguracao(p.estado) && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">sem nota automática</span>}
         </div>
         <div className="mt-0.5 text-xs text-stone-500">
@@ -145,5 +147,20 @@ function LinhaPedido({ p }: { p: PedidoAdmin }) {
         </span>
       </div>
     </Link>
+  );
+}
+
+const COR_PRAZO = { atrasado: 'bg-red-100 text-red-800', hoje: 'bg-amber-100 text-amber-900', ok: 'bg-stone-100 text-stone-700' };
+
+/** "Postar até sex., 05/12" (ou "Separar até", na retirada), vermelho quando atrasou. */
+function PrazoChip({ p }: { p: PedidoAdmin }) {
+  const { despacharAte } = prazosDoPedido(p.pagamento);
+  const sit = situacaoDespacho(despacharAte);
+  const verbo = p.pagamento.metadata?.entrega === 'retirada' ? 'Separar até' : 'Postar até';
+  return (
+    <span className={`rounded px-2 py-0.5 text-xs font-medium ${COR_PRAZO[sit]}`}>
+      {sit === 'atrasado' ? 'Atrasado · ' : sit === 'hoje' ? 'Hoje · ' : ''}
+      {verbo} {diaCurto(despacharAte)}
+    </span>
   );
 }
