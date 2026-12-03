@@ -47,6 +47,7 @@ export async function lembrarPagamentosPendentes(agora = Date.now()): Promise<nu
     const pecas = pecasDoPagamento(pendente);
     const ok = await enviarEmail({
       para: email,
+      pedido: ref,
       assunto: `Seu pedido ${ref} está esperando o pagamento · Uni Bolsas`,
       titulo: 'Falta só o pagamento',
       paragrafos: [
