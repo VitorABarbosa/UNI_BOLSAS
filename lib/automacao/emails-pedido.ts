@@ -57,7 +57,7 @@ const SITUACAO: Record<string, Situacao> = {
 
 type EmailResend = { id: string; to?: string[]; subject?: string; created_at?: string; last_event?: string; text?: string | null };
 
-async function resend<T>(caminhoApi: string): Promise<{ ok: true; dados: T } | { ok: false; status: number }> {
+async function resend<T>(caminhoApi: string): Promise<{ ok: true; dados: T } | { ok: false; status: number; motivo?: string }> {
   const chave = process.env.RESEND_API_KEY;
   if (!chave) return { ok: false, status: 0 };
   try {
@@ -66,7 +66,10 @@ async function resend<T>(caminhoApi: string): Promise<{ ok: true; dados: T } | {
       cache: 'no-store',
       signal: AbortSignal.timeout(8_000),
     });
-    if (!r.ok) return { ok: false, status: r.status };
+    if (!r.ok) {
+      const j = (await r.json().catch(() => ({}))) as { name?: string; message?: string };
+      return { ok: false, status: r.status, motivo: [j.name, j.message].filter(Boolean).join(': ').slice(0, 200) };
+    }
     return { ok: true, dados: (await r.json()) as T };
   } catch {
     return { ok: false, status: -1 };
@@ -81,6 +84,7 @@ export async function emailsDoPedido(ref: string, emailCliente: string | undefin
   const guardados = (await lerJson<RegistroEmail[]>(caminho(ref)).catch(() => null)) ?? [];
   let aviso: string | null = null;
   let semPermissao = false;
+  let motivo = '';
 
   // Situação de cada um guardado.
   const itens: EmailDoPedido[] = await Promise.all(
@@ -89,7 +93,10 @@ export async function emailsDoPedido(ref: string, emailCliente: string | undefin
       if (g.ok && g.id) {
         const r = await resend<EmailResend>(`/emails/${encodeURIComponent(g.id)}`);
         if (r.ok) situacao = SITUACAO[r.dados.last_event ?? ''] ?? 'enviado';
-        else if (r.status === 401 || r.status === 403) semPermissao = true;
+        else if (r.status === 401 || r.status === 403) {
+          semPermissao = true;
+          motivo ||= r.motivo ?? '';
+        }
       }
       return { ...g, texto: null, situacao };
     }),
@@ -125,12 +132,13 @@ export async function emailsDoPedido(ref: string, emailCliente: string | undefin
       itens.push(...completos);
     } else if (lista.status === 401 || lista.status === 403) {
       semPermissao = true;
+      motivo ||= lista.motivo ?? '';
     }
   }
 
   if (semPermissao) {
     aviso =
-      'A chave do Resend na Hostinger só tem permissão de envio, então não dá pra ver se chegou. Para ver: no Resend, crie uma chave "Full access" e troque o RESEND_API_KEY.';
+      `O Resend não deixou consultar os e-mails com a chave da Hostinger (chave terminada em …${(process.env.RESEND_API_KEY ?? '').slice(-4)}${motivo ? `; resposta: ${motivo}` : ''}). Confira se é a chave "Full access" e se o deploy foi refeito depois da troca.`;
   } else if (!process.env.RESEND_API_KEY) {
     aviso = 'Sem RESEND_API_KEY: os e-mails não estão sendo enviados.';
   }
