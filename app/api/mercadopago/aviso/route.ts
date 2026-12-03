@@ -121,6 +121,7 @@ async function avisarVenda(p: Pagamento) {
   if (m.cliente_email) {
     await enviarEmail({
       para: m.cliente_email,
+      pedido: ref,
       assunto: `Pedido ${ref} confirmado · Uni Bolsas`,
       titulo: 'Pedido confirmado!',
       paragrafos: [

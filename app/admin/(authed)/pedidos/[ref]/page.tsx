@@ -1,5 +1,7 @@
 import { rotuloDocumento } from '@/lib/contas/regras';
 import Image from 'next/image';
+import { Suspense } from 'react';
+import { EmailsDaCliente } from '@/components/admin/EmailsDaCliente';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth/require-admin';
@@ -219,6 +221,12 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
                 ))}
               </div>
             )}
+          </Bloco>
+
+          <Bloco titulo="E-mails para a cliente" className="lg:col-span-2 print:hidden">
+            <Suspense fallback={<p className="text-stone-500">Carregando os e-mails…</p>}>
+              <EmailsDaCliente refPedido={ref} emailCliente={m.cliente_email} />
+            </Suspense>
           </Bloco>
 
           <Bloco titulo="Cliente">

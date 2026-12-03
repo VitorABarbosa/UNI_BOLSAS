@@ -119,6 +119,7 @@ async function processar(p: Pagamento): Promise<EstadoPedido | null> {
   if (estado.nota && !estado.notaAvisada && m.cliente_email) {
     const ok = await enviarEmail({
       para: m.cliente_email,
+      pedido: ref,
       assunto: `Nota fiscal do pedido ${ref} · Uni Bolsas`,
       titulo: 'Sua nota fiscal',
       paragrafos: [
@@ -254,6 +255,7 @@ async function enviarAvisos(estado: EstadoPedido): Promise<boolean> {
   if (email && estado.postadoEm && estado.rastreio?.length && !estado.avisos?.postado && !estado.entregueEm) {
     const ok = await enviarEmail({
       para: email,
+      pedido: estado.ref,
       assunto: `Pedido ${estado.ref} a caminho · Uni Bolsas`,
       titulo: 'Seu pedido está a caminho',
       paragrafos: [
@@ -273,6 +275,7 @@ async function enviarAvisos(estado: EstadoPedido): Promise<boolean> {
   if (email && estado.entregueEm && !estado.avisos?.entregue) {
     const ok = await enviarEmail({
       para: email,
+      pedido: estado.ref,
       assunto: `Pedido ${estado.ref} entregue · Uni Bolsas`,
       titulo: 'Pedido entregue!',
       paragrafos: [
@@ -326,6 +329,7 @@ export async function marcarProntoParaRetirar(ref: string): Promise<EstadoPedido
     const ola = primeiroNome(estado) ? `Olá, ${primeiroNome(estado)}!` : 'Olá!';
     const ok = await enviarEmail({
       para: estado.cliente.email,
+      pedido: ref,
       assunto: `Pedido ${ref} pronto para retirar · Uni Bolsas`,
       titulo: 'Pronto para retirar',
       paragrafos: [
@@ -475,6 +479,7 @@ export async function cancelarPedido(ref: string, motivo: string): Promise<{ est
     const pix = pago.payment_type_id === 'bank_transfer' || pago.payment_type_id === 'account_money';
     await enviarEmail({
       para: estado.cliente.email,
+      pedido: ref,
       assunto: `Pedido ${ref} cancelado · Uni Bolsas`,
       titulo: 'Pedido cancelado',
       paragrafos: [

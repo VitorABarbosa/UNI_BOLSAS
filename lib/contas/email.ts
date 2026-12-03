@@ -15,6 +15,9 @@ import { SITE_URL } from '@/lib/seo';
  *    mandou.
  */
 
+/** Endereço da API (trocável só para testes). */
+export const RESEND_API = (process.env.RESEND_API_URL || 'https://api.resend.com').replace(/\/+$/, '');
+
 const REMETENTE = process.env.EMAIL_REMETENTE || 'Uni Bolsas <contato@unibolsas.store>';
 
 export type Email = {
@@ -26,6 +29,8 @@ export type Email = {
   rodape?: string;
   /** Pra onde vai a resposta (ex.: o aviso de venda responde direto pra cliente). */
   responderPara?: string;
+  /** E-mail pra cliente sobre este pedido (UB-…): fica guardado e aparece no painel. */
+  pedido?: string;
 };
 
 function esc(s: string): string {
@@ -56,13 +61,14 @@ export async function enviarEmail(e: Email): Promise<boolean> {
   if (!chave) {
     if (process.env.NODE_ENV === 'development' || process.env.CONTAS_EMAIL_NO_TERMINAL === '1') {
       console.log(`[email] para=${e.para} assunto="${e.assunto}"${e.botao ? ` link=${e.botao.url}` : ''}`);
+      await guardarNoPedido(e, true, null);
       return true;
     }
     console.error('[email] RESEND_API_KEY não configurada; e-mail não enviado.');
     return false;
   }
   try {
-    const r = await fetch('https://api.resend.com/emails', {
+    const r = await fetch(`${RESEND_API}/emails`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -79,12 +85,36 @@ export async function enviarEmail(e: Email): Promise<boolean> {
     if (!r.ok) {
       // O corpo da resposta não leva dado da cliente; ajuda a achar o erro de configuração.
       console.error(`[email] Resend recusou (${r.status}): ${(await r.text()).slice(0, 300)}`);
+      await guardarNoPedido(e, false, null);
       return false;
     }
+    const id = ((await r.json().catch(() => ({}))) as { id?: string }).id ?? null;
+    await guardarNoPedido(e, true, id);
     return true;
   } catch (err) {
     console.error('[email] falha ao falar com o Resend:', err instanceof Error ? err.message : err);
+    await guardarNoPedido(e, false, null);
     return false;
+  }
+}
+
+/** Guarda o e-mail no histórico do pedido (nunca derruba o envio). */
+async function guardarNoPedido(e: Email, ok: boolean, id: string | null): Promise<void> {
+  if (!e.pedido) return;
+  try {
+    const { registrarEmailDoPedido } = await import('@/lib/automacao/emails-pedido');
+    await registrarEmailDoPedido(e.pedido, {
+      em: new Date().toISOString(),
+      para: Array.isArray(e.para) ? e.para.join(', ') : e.para,
+      assunto: e.assunto,
+      titulo: e.titulo,
+      paragrafos: e.paragrafos,
+      botao: e.botao ?? null,
+      ok,
+      id,
+    });
+  } catch (err) {
+    console.error('[email] não guardei no histórico do pedido:', err instanceof Error ? err.message : err);
   }
 }
 
