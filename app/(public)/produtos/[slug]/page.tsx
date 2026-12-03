@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   getProductBySlug,
-  listProductSlugs,
   listRelatedProducts,
 } from '@/lib/queries/products';
 import { PdpContent } from '@/components/public/pdp/PdpContent';
@@ -14,24 +13,15 @@ import { JsonLd } from '@/components/public/primitives/JsonLd';
 import { descricaoPecaPadrao, tituloPeca } from '@/lib/content/vitrine';
 import { dadosCaminho, dadosPeca } from '@/lib/dados-estruturados';
 
-export const revalidate = 60;
-
-export async function generateStaticParams() {
-  // Build-time prerender is best-effort: if the data source is unreachable
-  // during the build (e.g. no network egress on the CI builder), skip
-  // prerendering. `dynamicParams` defaults to true, so each page is still
-  // rendered on demand via ISR (revalidate above) on first request.
-  try {
-    const slugs = await listProductSlugs();
-    return slugs.map((s) => ({ slug: s.slug }));
-  } catch (err) {
-    console.warn(
-      '[produtos/[slug]] generateStaticParams: slugs unavailable at build, falling back to on-demand ISR:',
-      err,
-    );
-    return [];
-  }
-}
+/*
+ * Renderizada a cada visita. O layout do site lê cookies (conta, preferência
+ * de cookies), então a página já era dinâmica no ar. Antes ela também tinha
+ * `generateStaticParams` + `revalidate`: se o Supabase falhasse justo na hora
+ * do build, a rota virava "estática sob demanda" e toda página de produto
+ * respondia erro 500 (DYNAMIC_SERVER_USAGE) até o próximo deploy. Declarando
+ * dinâmica, ela não depende do banco estar de pé durante o build.
+ */
+export const dynamic = 'force-dynamic';
 
 type RouteParams = { slug: string };
 
