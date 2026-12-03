@@ -1,5 +1,7 @@
 import 'server-only';
 import { SITE_URL } from '@/lib/seo';
+import { STORE } from '@/lib/content/store';
+import { INSTAGRAM_HANDLE, WHATSAPP_NUMBER } from '@/lib/tokens';
 
 /**
  * E-mails das contas, mandados pelo Resend (resend.com).
@@ -20,6 +22,8 @@ export const RESEND_API = (process.env.RESEND_API_URL || 'https://api.resend.com
 
 const REMETENTE = process.env.EMAIL_REMETENTE || 'Uni Bolsas <contato@unibolsas.store>';
 
+export type ItemEmail = { nome: string; detalhe?: string; qtd: number; valor: string; foto?: string | null };
+
 export type Email = {
   para: string | string[];
   assunto: string;
@@ -27,6 +31,16 @@ export type Email = {
   paragrafos: string[];
   botao?: { texto: string; url: string };
   rodape?: string;
+  /** Texto curto que aparece ao lado do assunto na caixa de entrada. */
+  previa?: string;
+  /** Andamento do pedido, em bolinhas: as feitas ficam cheias. */
+  passos?: { texto: string; feito: boolean }[];
+  /** Caixa em destaque (código de rastreio, chave da nota, endereço…). */
+  destaque?: { rotulo: string; valor: string; dica?: string; mono?: boolean };
+  /** Peças do pedido, com foto. */
+  itens?: ItemEmail[];
+  /** Linhas do resumo (a última é o total, em negrito). */
+  resumo?: [string, string][];
   /** Pra onde vai a resposta (ex.: o aviso de venda responde direto pra cliente). */
   responderPara?: string;
   /** E-mail pra cliente sobre este pedido (UB-…): fica guardado e aparece no painel. */
@@ -37,23 +51,114 @@ function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
+const COR = { fundo: '#F4EFE6', papel: '#FFFFFF', tinta: '#111111', texto: '#2A2724', suave: '#6E665C', linha: '#E5DECF', couro: '#8B5A3C', caramelo: '#C9934A', osso: '#FAF7F1' };
+const SERIFA = "Georgia,'Times New Roman',serif";
+const SANS = 'Arial,Helvetica,sans-serif';
+const LOGO = `${SITE_URL}/LOGO_UNI_BOLSAS_PNG.png`;
+
+function blocoPassos(passos: NonNullable<Email['passos']>): string {
+  const largura = Math.floor(100 / passos.length);
+  const celulas = passos
+    .map((p) => {
+      const cor = p.feito ? COR.couro : COR.linha;
+      return `<td width="${largura}%" align="center" valign="top" style="padding:0 2px">
+<div style="width:14px;height:14px;border-radius:7px;background:${cor};margin:0 auto 6px;line-height:14px;font-size:9px;color:#fff;font-family:${SANS}">${p.feito ? '&#10003;' : '&nbsp;'}</div>
+<div style="font:${p.feito ? 600 : 400} 11px/1.3 ${SANS};color:${p.feito ? COR.texto : COR.suave}">${esc(p.texto)}</div></td>`;
+    })
+    .join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr>${celulas}</tr></table>`;
+}
+
+function blocoDestaque(d: NonNullable<Email['destaque']>): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px"><tr><td style="background:${COR.osso};border:1px solid ${COR.linha};border-left:3px solid ${COR.caramelo};padding:14px 16px">
+<div style="font:600 10px/1 ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${COR.suave};margin:0 0 8px">${esc(d.rotulo)}</div>
+<div style="font:${d.mono ? `600 17px/1.35 'Courier New',monospace` : `600 16px/1.4 ${SANS}`};color:${COR.tinta};word-break:break-all">${esc(d.valor)}</div>
+${d.dica ? `<div style="font:12px/1.5 ${SANS};color:${COR.suave};margin-top:6px">${esc(d.dica)}</div>` : ''}
+</td></tr></table>`;
+}
+
+function blocoItens(itens: ItemEmail[]): string {
+  const linhas = itens
+    .map(
+      (i) => `<tr>
+<td width="60" valign="top" style="padding:12px 12px 12px 0;border-top:1px solid ${COR.linha}">${
+        i.foto
+          ? `<img src="${esc(i.foto)}" width="56" height="56" alt="" style="display:block;width:56px;height:56px;object-fit:cover;border:1px solid ${COR.linha}">`
+          : `<div style="width:56px;height:56px;background:${COR.fundo}"></div>`
+      }</td>
+<td valign="top" style="padding:12px 8px 12px 0;border-top:1px solid ${COR.linha};font:14px/1.4 ${SANS};color:${COR.texto}">${esc(i.nome)}${
+        i.detalhe ? `<div style="font:12px/1.4 ${SANS};color:${COR.suave};margin-top:2px">${esc(i.detalhe)}</div>` : ''
+      }<div style="font:12px/1.4 ${SANS};color:${COR.suave};margin-top:2px">${i.qtd} ${i.qtd === 1 ? 'peça' : 'peças'}</div></td>
+<td valign="top" align="right" style="padding:12px 0;border-top:1px solid ${COR.linha};font:600 14px/1.4 ${SANS};color:${COR.tinta};white-space:nowrap">${esc(i.valor)}</td>
+</tr>`,
+    )
+    .join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 0">${linhas}</table>`;
+}
+
+function blocoResumo(resumo: [string, string][]): string {
+  const linhas = resumo
+    .map(([rotulo, valor], k) => {
+      const total = k === resumo.length - 1;
+      const estilo = total ? `font:700 16px/1.4 ${SANS};color:${COR.tinta};padding:12px 0 0;border-top:1px solid ${COR.tinta}` : `font:14px/1.4 ${SANS};color:${COR.texto};padding:4px 0`;
+      return `<tr><td style="${estilo}">${esc(rotulo)}</td><td align="right" style="${estilo}">${esc(valor)}</td></tr>`;
+    })
+    .join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 8px;border-top:1px solid ${COR.linha};padding-top:8px">${linhas}</table>`;
+}
+
 function html(e: Email): string {
+  const wa = `https://wa.me/${WHATSAPP_NUMBER}`;
+  const previa = e.previa ?? e.paragrafos[0] ?? '';
   const botao = e.botao
-    ? `<p style="margin:28px 0"><a href="${esc(e.botao.url)}" style="display:inline-block;background:#111111;color:#F4EFE6;text-decoration:none;padding:15px 26px;font:500 13px/1 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase">${esc(e.botao.texto)}</a></p>
-       <p style="font:13px/1.5 Arial,sans-serif;color:#6E665C;margin:0 0 18px">Se o botão não abrir, copie este endereço no navegador:<br><span style="word-break:break-all;color:#2A2724">${esc(e.botao.url)}</span></p>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 10px"><tr><td style="background:${COR.tinta}">
+<a href="${esc(e.botao.url)}" style="display:inline-block;padding:16px 30px;font:600 13px/1 ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${COR.fundo};text-decoration:none">${esc(e.botao.texto)}</a></td></tr></table>
+<p style="font:11px/1.5 ${SANS};color:${COR.suave};margin:0 0 4px">Se o botão não abrir: <a href="${esc(e.botao.url)}" style="color:${COR.suave};word-break:break-all">${esc(e.botao.url)}</a></p>`
     : '';
-  return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#F4EFE6;padding:28px 12px">
-<div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E5DECF;padding:32px 28px">
-<p style="font:italic 22px Georgia,serif;margin:0 0 26px;color:#111111">Uni Bolsas</p>
-<h1 style="font:400 26px/1.2 Georgia,serif;margin:0 0 16px;color:#111111">${esc(e.titulo)}</h1>
-${e.paragrafos.map((p) => `<p style="font:15px/1.6 Arial,sans-serif;color:#2A2724;margin:0 0 12px">${esc(p)}</p>`).join('')}
-${botao}
-<p style="font:12px/1.5 Arial,sans-serif;color:#6E665C;margin:26px 0 0;border-top:1px solid #E5DECF;padding-top:16px">${esc(e.rodape ?? 'Se não foi você, pode ignorar este e-mail: nada muda na sua conta.')}<br>Uni Bolsas · atacado de bolsas no Brás · ${esc(SITE_URL.replace(/^https?:\/\//, ''))}</p>
-</div></body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(e.assunto)}</title></head>
+<body style="margin:0;padding:0;background:${COR.fundo}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${COR.fundo}">${esc(previa)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COR.fundo}"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td style="padding:0 4px 16px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td valign="middle"><a href="${SITE_URL}" style="text-decoration:none"><img src="${LOGO}" width="30" height="30" alt="" style="display:inline-block;vertical-align:middle;border:0"> <span style="font:italic 24px/1 ${SERIFA};color:${COR.tinta};vertical-align:middle">Uni Bolsas</span></a></td>
+    <td valign="middle" align="right" style="font:600 10px/1 ${SANS};letter-spacing:.18em;color:${COR.couro};text-transform:uppercase">Atacado · Brás</td>
+  </tr></table>
+</td></tr>
+<tr><td style="background:${COR.papel};border:1px solid ${COR.linha};border-top:3px solid ${COR.tinta};padding:34px 30px 30px">
+  ${e.passos?.length ? blocoPassos(e.passos) : ''}
+  <h1 style="font:400 28px/1.2 ${SERIFA};margin:0 0 16px;color:${COR.tinta}">${esc(e.titulo)}</h1>
+  ${e.paragrafos.map((p) => `<p style="font:15px/1.6 ${SANS};color:${COR.texto};margin:0 0 12px">${esc(p)}</p>`).join('')}
+  ${e.destaque ? blocoDestaque(e.destaque) : ''}
+  ${e.itens?.length ? blocoItens(e.itens) : ''}
+  ${e.resumo?.length ? blocoResumo(e.resumo) : ''}
+  ${botao}
+  <p style="font:12px/1.5 ${SANS};color:${COR.suave};margin:24px 0 0;padding-top:16px;border-top:1px solid ${COR.linha}">${esc(e.rodape ?? 'Se não foi você, pode ignorar este e-mail: nada muda na sua conta.')}</p>
+</td></tr>
+<tr><td align="center" style="padding:22px 10px 6px">
+  <a href="${wa}" style="display:inline-block;margin:0 0 14px;padding:10px 18px;border:1px solid ${COR.couro};font:600 12px/1 ${SANS};letter-spacing:.08em;color:${COR.couro};text-decoration:none">Falar no WhatsApp</a>
+  <p style="font:12px/1.6 ${SANS};color:${COR.suave};margin:0">${esc(`${STORE.name} · ${STORE.unit}`)}<br>${esc(`${STORE.street} · ${STORE.district} · ${STORE.city}`)}<br>
+  <a href="https://instagram.com/${INSTAGRAM_HANDLE}" style="color:${COR.suave}">@${INSTAGRAM_HANDLE}</a> · <a href="${SITE_URL}" style="color:${COR.suave}">${esc(SITE_URL.replace(/^https?:\/\//, ''))}</a></p>
+  <p style="font:10px/1.5 ${SANS};color:#9A9184;margin:10px 0 0">${esc(`${STORE.razaoSocial} · CNPJ ${STORE.cnpj}`)}</p>
+</td></tr>
+</table></td></tr></table></body></html>`;
 }
 
 function texto(e: Email): string {
-  return [e.titulo, '', ...e.paragrafos, ...(e.botao ? ['', `${e.botao.texto}: ${e.botao.url}`] : []), '', e.rodape ?? 'Se não foi você, ignore este e-mail.'].join('\n');
+  return [
+    e.titulo,
+    '',
+    ...e.paragrafos,
+    ...(e.destaque ? ['', `${e.destaque.rotulo}: ${e.destaque.valor}`, ...(e.destaque.dica ? [e.destaque.dica] : [])] : []),
+    ...(e.itens?.length ? ['', ...e.itens.map((i) => `${i.qtd} × ${i.nome}${i.detalhe ? ` (${i.detalhe})` : ''} — ${i.valor}`)] : []),
+    ...(e.resumo?.length ? ['', ...e.resumo.map(([r, v]) => `${r}: ${v}`)] : []),
+    ...(e.botao ? ['', `${e.botao.texto}: ${e.botao.url}`] : []),
+    '',
+    e.rodape ?? 'Se não foi você, ignore este e-mail.',
+    '',
+    `Uni Bolsas · ${STORE.name}, ${STORE.unit} · ${STORE.street}, ${STORE.district} · WhatsApp wa.me/${WHATSAPP_NUMBER}`,
+  ].join('\n');
 }
 
 export async function enviarEmail(e: Email): Promise<boolean> {
@@ -110,12 +215,21 @@ async function guardarNoPedido(e: Email, ok: boolean, id: string | null): Promis
       titulo: e.titulo,
       paragrafos: e.paragrafos,
       botao: e.botao ?? null,
+      destaque: e.destaque ?? null,
+      itens: e.itens ?? null,
+      resumo: e.resumo ?? null,
       ok,
       id,
     });
   } catch (err) {
     console.error('[email] não guardei no histórico do pedido:', err instanceof Error ? err.message : err);
   }
+}
+
+/** As 4 bolinhas do andamento do pedido, com as `feitos` primeiras cheias. */
+export function passosDoPedido(entrega: string | undefined, feitos: number): NonNullable<Email['passos']> {
+  const nomes = entrega === 'retirada' ? ['Pago', 'Nota fiscal', 'Separado', 'Retirado'] : ['Pago', 'Nota fiscal', 'Postado', 'Entregue'];
+  return nomes.map((texto, k) => ({ texto, feito: k < feitos }));
 }
 
 /** Link de uso único que volta pro site. `tipo` diz o que o link confirma. */

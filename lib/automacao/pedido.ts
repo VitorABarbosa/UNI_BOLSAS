@@ -9,7 +9,7 @@ import { gerarEtiqueta, situacaoEnvios } from '@/lib/automacao/etiqueta';
 import { linkDeRastreio } from '@/lib/automacao/rastreio-link';
 import { lembrarPagamentosPendentes } from '@/lib/automacao/lembretes';
 import { melhorEnvioConfigurado } from '@/lib/frete/melhorenvio';
-import { enviarEmail } from '@/lib/contas/email';
+import { enviarEmail, passosDoPedido } from '@/lib/contas/email';
 import { SITE_URL } from '@/lib/seo';
 import { estornarPagamento, formaDePagamento, pagamentosDoPedido, type Pagamento } from '@/lib/checkout/mercadopago';
 import { formatPriceBRL } from '@/lib/format';
@@ -122,11 +122,13 @@ async function processar(p: Pagamento): Promise<EstadoPedido | null> {
       pedido: ref,
       assunto: `Nota fiscal do pedido ${ref} · Uni Bolsas`,
       titulo: 'Sua nota fiscal',
+      previa: `A NF-e nº ${estado.nota.numero} do pedido ${ref} foi emitida.`,
+      passos: passosDoPedido(m.entrega, 2),
       paragrafos: [
-        `A NF-e nº ${estado.nota.numero} do pedido ${ref} foi emitida.`,
-        `Chave de acesso: ${estado.nota.chave}`,
+        `A nota fiscal do pedido ${ref} foi emitida e autorizada pela SEFAZ.`,
         ...(estado.nota.xml ? [`Arquivo XML (para dar entrada no seu estoque): ${estado.nota.xml}`] : []),
       ],
+      destaque: { rotulo: `NF-e nº ${estado.nota.numero} · chave de acesso`, valor: estado.nota.chave.replace(/(\d{4})(?=\d)/g, '$1 '), mono: true },
       botao: estado.nota.danfe ? { texto: 'Ver a nota (DANFE)', url: estado.nota.danfe } : { texto: 'Ver meu pedido', url: `${SITE_URL}/pedido/${ref}` },
       rodape: 'Guarde este e-mail: é o documento fiscal da sua compra.',
     });
@@ -251,20 +253,22 @@ async function enviarAvisos(estado: EstadoPedido): Promise<boolean> {
   let enviou = false;
   const email = estado.cliente?.email;
   const ola = primeiroNome(estado) ? `Olá, ${primeiroNome(estado)}!` : 'Olá!';
-  const verPedido = { texto: 'Acompanhar meu pedido', url: `${SITE_URL}/pedido/${estado.ref}` };
   if (email && estado.postadoEm && estado.rastreio?.length && !estado.avisos?.postado && !estado.entregueEm) {
     const ok = await enviarEmail({
       para: email,
       pedido: estado.ref,
       assunto: `Pedido ${estado.ref} a caminho · Uni Bolsas`,
       titulo: 'Seu pedido está a caminho',
-      paragrafos: [
-        ola,
-        `Postamos o pedido ${estado.ref}${estado.etiqueta?.servico ? ` (${estado.etiqueta?.servico})` : ''}.`,
-        `Código de rastreio: ${estado.rastreio.join(', ')}`,
-        `Acompanhe a entrega: ${linkDeRastreio(estado.rastreio[0]!)}`,
-      ],
-      botao: verPedido,
+      previa: `Código de rastreio: ${estado.rastreio.join(', ')}`,
+      passos: passosDoPedido('envio', 3),
+      paragrafos: [ola, `Postamos o pedido ${estado.ref}${estado.etiqueta?.servico ? ` (${estado.etiqueta?.servico})` : ''}. Agora é só acompanhar.`],
+      destaque: {
+        rotulo: estado.rastreio.length > 1 ? 'Códigos de rastreio' : 'Código de rastreio',
+        valor: estado.rastreio.join('  ·  '),
+        dica: 'O rastreio pode levar algumas horas para mostrar a primeira movimentação.',
+        mono: true,
+      },
+      botao: { texto: 'Rastrear a entrega', url: linkDeRastreio(estado.rastreio[0]!) },
       rodape: 'Avisamos de novo por e-mail quando a entrega for concluída.',
     });
     if (ok) {
@@ -278,12 +282,15 @@ async function enviarAvisos(estado: EstadoPedido): Promise<boolean> {
       pedido: estado.ref,
       assunto: `Pedido ${estado.ref} entregue · Uni Bolsas`,
       titulo: 'Pedido entregue!',
+      previa: `A entrega do pedido ${estado.ref} foi concluída.`,
+      passos: passosDoPedido('envio', 4),
       paragrafos: [
         ola,
         `A entrega do pedido ${estado.ref} foi concluída.`,
         'Confira as peças. Se alguma vier com defeito, fale com a gente em até 7 dias.',
+        'Quando quiser repor o estoque, as novidades estão no site.',
       ],
-      botao: verPedido,
+      botao: { texto: 'Ver as novidades', url: `${SITE_URL}/#catalogo` },
       rodape: 'Obrigado por comprar com a Uni Bolsas.',
     });
     if (ok) {
@@ -332,13 +339,14 @@ export async function marcarProntoParaRetirar(ref: string): Promise<EstadoPedido
       pedido: ref,
       assunto: `Pedido ${ref} pronto para retirar · Uni Bolsas`,
       titulo: 'Pronto para retirar',
-      paragrafos: [
-        ola,
-        `Seu pedido ${ref} está separado e esperando você.`,
-        `Onde: ${STORE.name}, ${STORE.unitText} · ${STORE.street}, ${STORE.district}, ${STORE.city}.`,
-        `Horário: ${STORE.hours.join(' · ')}.`,
-        'Na retirada, informe o número do pedido.',
-      ],
+      previa: `Seu pedido ${ref} está separado esperando você no ${STORE.name}.`,
+      passos: passosDoPedido('retirada', 3),
+      paragrafos: [ola, `Seu pedido ${ref} está separado e esperando você. Na retirada, informe o número do pedido.`],
+      destaque: {
+        rotulo: 'Onde retirar',
+        valor: `${STORE.name} · ${STORE.unit}`,
+        dica: `${STORE.street}, ${STORE.district}, ${STORE.city} · ${STORE.hours.join(' · ')}`,
+      },
       botao: { texto: 'Ver meu pedido', url: `${SITE_URL}/pedido/${ref}` },
       rodape: 'Dúvidas? Responda este e-mail ou fale com a gente no WhatsApp.',
     });
