@@ -256,6 +256,9 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
                 {e?.etiqueta?.agencia && (
                   <div className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-amber-900">
                     <span className="font-medium">Levar a caixa em:</span> {e.etiqueta.agencia}
+                    <Link href="/admin/integracoes#agencias" className="ml-2 text-xs underline print:hidden">
+                      trocar a agência padrão
+                    </Link>
                   </div>
                 )}
                 <div className="mt-1">{m.endereco}</div>
