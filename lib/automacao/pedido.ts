@@ -34,7 +34,7 @@ export type EstadoPedido = {
   ref: string;
   pagamentoId: number;
   nota?: NotaEmitida;
-  etiqueta?: { envios: string[]; servico: string; em: string };
+  etiqueta?: { envios: string[]; servico: string; em: string; /** Agência onde postar (Jadlog e outras). */ agencia?: string };
   rastreio?: string[];
   erro?: { etapa: 'nota' | 'etiqueta'; mensagem: string; em: string };
   notaAvisada?: boolean;
