@@ -1,0 +1,564 @@
+=== Diagnóstico de chunks — Thu Dec  3 01:16:20 UTC 2026 ===
+
+##### 1. Produto SEM cookie
+$ curl -sS -D - https://unibolsas.store/produtos/bolsa-pequena-feminina-com-duas-alcas-compacta-elegante -o prod-sem.html
+
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:21 GMT
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+link: </_next/static/media/0e96d314a90a6138-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/13971731025ec697-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/6e8c7cb283336a9d-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/b7ea2ab4a8ad1f81-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/css/e1364f26c0433c3b.css>; rel=preload; as="style", </_next/static/css/726b8e116dcecce4.css>; rel=preload; as="style"
+x-powered-by: Next.js
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 55b71754b55400f31e4ae046d508d16f-imm-edge7
+x-hcdn-cache-status: DYNAMIC
+x-hcdn-upstream-rt: 0.565
+
+$ grep -o '_next/static/chunks/app/[^"]*' prod-sem.html | sort -u
+_next/static/chunks/app/(public)/layout-9a689f4e0d62cef7.js
+_next/static/chunks/app/(public)/page-627482507e6525af.js
+_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+_next/static/chunks/app/layout-0e3ba1beddae0438.js
+$ grep buildId / _buildManifest prod-sem.html
+(RSC payload, campo "b" = buildId):
+\"b\":\"KgluitSHqB0yuqYEra-X9\"
+
+##### 2. Produto COM cookie + UA iPhone
+$ curl -sS -D - -H 'Cookie: uni_consent=all; uni_vid=abc12345678' -H '<UA iPhone>' https://unibolsas.store/produtos/bolsa-pequena-feminina-com-duas-alcas-compacta-elegante -o prod-com.html
+
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:21 GMT
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+link: </_next/static/media/0e96d314a90a6138-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/13971731025ec697-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/6e8c7cb283336a9d-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/b7ea2ab4a8ad1f81-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/css/e1364f26c0433c3b.css>; rel=preload; as="style", </_next/static/css/726b8e116dcecce4.css>; rel=preload; as="style"
+x-powered-by: Next.js
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: aa4344a427b4218e06dc949a2a39f2ca-imm-edge9
+x-hcdn-cache-status: DYNAMIC
+x-hcdn-upstream-rt: 0.264
+
+$ grep -o '_next/static/chunks/app/[^"]*' prod-com.html | sort -u
+_next/static/chunks/app/(public)/layout-9a689f4e0d62cef7.js
+_next/static/chunks/app/(public)/page-627482507e6525af.js
+_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+_next/static/chunks/app/layout-0e3ba1beddae0438.js
+$ grep buildId / _buildManifest prod-com.html
+(RSC payload, campo "b" = buildId):
+\"b\":\"KgluitSHqB0yuqYEra-X9\"
+
+Arquivos de chunk de produto encontrados: page-0331cc13bfd347c1.js
+
+##### 3. Chunk page-0331cc13bfd347c1.js
+--- 3a sem cookie (%5B/%5D)
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:22 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 554
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 07a5798c0a0f22b064052bcbacc1c8e6-imm-edge8
+x-hcdn-cache-status: HIT
+--- 3b com cookie
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:22 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 326
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: b7a5adb9d286233c6c26645f7e1defce-imm-edge9
+x-hcdn-cache-status: HIT
+--- 3c colchetes literais sem cookie
+
+$ curl -sS -D - -o /dev/null -g https://unibolsas.store/_next/static/chunks/app/(public)/produtos/[slug]/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:22 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: a95c488df06307180fc75df9b465891c-imm-edge7
+x-hcdn-cache-status: MISS
+x-hcdn-upstream-rt: 0.131
+--- 3c colchetes literais com cookie
+
+$ curl -sS -D - -o /dev/null -g -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/(public)/produtos/[slug]/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:22 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 47b22bf4a647503ec3f080718672651c-imm-edge8
+x-hcdn-cache-status: MISS
+x-hcdn-upstream-rt: 0.135
+--- 3d parênteses codificados sem cookie
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/%28public%29/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 404 
+date: Thu, 03 Dec 2026 01:16:23 GMT
+content-type: text/plain; charset=utf-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 6a83698ad06e8a269c842a668535226b-int-edge9
+--- 3d parênteses codificados com cookie
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/%28public%29/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 404 
+date: Thu, 03 Dec 2026 01:16:23 GMT
+content-type: text/plain; charset=utf-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: ec74ed91193dd0a743f4f824cea2576e-imm-edge9
+--- 3e Cache-Control/Pragma no-cache sem cookie
+
+$ curl -sS -D - -o /dev/null -H Cache-Control: no-cache -H Pragma: no-cache https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:23 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 327
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 772c00cdf54f2c09458fd29bba029c15-imm-edge9
+x-hcdn-cache-status: HIT
+--- 3e com ?x=1
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js?x=1
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:24 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: b9c8589b1b47d67194122ab12fa1aa8a-imm-edge7
+x-hcdn-cache-status: MISS
+x-hcdn-upstream-rt: 0.138
+
+##### 4. Outras páginas: chunks com colchetes
+$ curl -sS -D - https://unibolsas.store/pedido/UB-TESTE -o pedido.html
+HTTP/2 404 
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+server: hcdn
+x-hcdn-request-id: 12d54f647822d476cc72a592e20b94e0-imm-edge8
+$ curl -sS -D - https://unibolsas.store/ -o home.html
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+server: hcdn
+x-hcdn-request-id: 5dc4105b7edbfb63ae5e77c27a6eb2ad-imm-edge8
+x-hcdn-cache-status: DYNAMIC
+x-hcdn-upstream-rt: 0.316
+$ chunks com %5B ou [ em pedido.html:
+(todos os chunks app/ em pedido.html:)
+$ chunks com %5B ou [ em home.html:
+(todos os chunks app/ em home.html:)
+_next/static/chunks/app/(public)/layout-9a689f4e0d62cef7.js
+_next/static/chunks/app/(public)/page-627482507e6525af.js
+_next/static/chunks/app/layout-0e3ba1beddae0438.js
+Nenhum outro chunk com colchetes encontrado em /pedido/UB-TESTE nem em /.
+
+##### 5. Chunks SEM colchetes (comparação)
+--- _next/static/chunks/app/(public)/page-627482507e6525af.js sem cookie
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/(public)/page-627482507e6525af.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:25 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"fe20-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 0a1a584cd7e2c33aa211ac1481234000-imm-edge7
+x-hcdn-cache-status: MISS
+x-hcdn-upstream-rt: 0.139
+--- _next/static/chunks/app/(public)/page-627482507e6525af.js com cookie
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/(public)/page-627482507e6525af.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:25 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"fe20-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: a9dde19372e0dbd47ffc37378ca1dd44-imm-edge8
+x-hcdn-cache-status: MISS
+x-hcdn-upstream-rt: 0.134
+--- _next/static/chunks/webpack-762074dba8f3a49d.js sem cookie
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/webpack-762074dba8f3a49d.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:26 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"e2e-1a234e4c87e"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 54f20d64dc6824323e1dfe8d3b1401c2-imm-edge7
+x-hcdn-cache-status: MISS
+x-hcdn-upstream-rt: 0.143
+--- _next/static/chunks/webpack-762074dba8f3a49d.js com cookie
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/webpack-762074dba8f3a49d.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:26 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"e2e-1a234e4c87e"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 47c577bd72ff7e872400ba90cb75f1e7-imm-edge10
+x-hcdn-cache-status: MISS
+x-hcdn-upstream-rt: 0.132
+
+##### 6. page-0331cc13bfd347c1.js com '(public)' entre aspas no shell
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:26 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 552
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 0b35e8f9b9d6dba0a09a62df50bf99b0-imm-edge10
+x-hcdn-cache-status: HIT
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:26 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 552
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: d5ec88d29b2c4708ec1b60942d2de368-imm-edge7
+x-hcdn-cache-status: HIT
+
+##### 7. Repetição 3a/3b, 3 vezes, 10 s de intervalo
+--- rodada 1 (01:16:26) page-0331cc13bfd347c1.js sem cookie
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:26 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 552
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 8367a19daf7c8c2f8636fd5dea28ab45-imm-edge10
+x-hcdn-cache-status: HIT
+--- rodada 1 page-0331cc13bfd347c1.js com cookie
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:27 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 553
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: ad7d020db46ef99741311f8f9f2ef00f-imm-edge7
+x-hcdn-cache-status: HIT
+--- rodada 2 (01:16:37) page-0331cc13bfd347c1.js sem cookie
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:37 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 569
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: eb412ec89635fdae009ad23987316ac1-imm-edge8
+x-hcdn-cache-status: HIT
+--- rodada 2 page-0331cc13bfd347c1.js com cookie
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:37 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 569
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: 2b90a98ead478c9801fe45cd5b653e09-imm-edge8
+x-hcdn-cache-status: HIT
+--- rodada 3 (01:16:47) page-0331cc13bfd347c1.js sem cookie
+
+$ curl -sS -D - -o /dev/null https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:47 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 351
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: d8195529d71d0376d6bab8ccd67fe0ac-imm-edge9
+x-hcdn-cache-status: HIT
+--- rodada 3 page-0331cc13bfd347c1.js com cookie
+
+$ curl -sS -D - -o /dev/null -H Cookie: uni_consent=all; uni_vid=abc12345678 https://unibolsas.store/_next/static/chunks/app/(public)/produtos/%5Bslug%5D/page-0331cc13bfd347c1.js
+HTTP/2 200 
+date: Thu, 03 Dec 2026 01:16:47 GMT
+content-type: application/javascript; charset=UTF-8
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cache-control: public, max-age=31536000, immutable
+last-modified: Wed, 02 Dec 2026 03:55:38 GMT
+etag: W/"389b-1a234e4c87d"
+platform: hostinger
+panel: hpanel
+content-security-policy: upgrade-insecure-requests
+age: 573
+server: hcdn
+alt-svc: h3=":443"; ma=86400
+x-hcdn-request-id: aeb95c9380e27d982cd5cbe5764060ab-imm-edge7
+x-hcdn-cache-status: HIT
+
+##### RESUMO
+1. 200: chunk produtos/%5Bslug%5D/page-0331cc13bfd347c1.js com "(public)" literal, com e sem cookie, com no-cache e com ?x=1 (CDN HIT, age ~330-570 s; ?x=1 = MISS mas 200).
+2. 200: mesmo chunk com colchetes literais [slug] (curl -g), com e sem cookie (CDN MISS, vai à origem e responde 200).
+3. 404: só quando os parênteses são codificados (%28public%29/produtos/%5Bslug%5D), com e sem cookie (text/plain, no-store).
+4. 200: chunks sem colchetes (app/(public)/page-627482507e6525af.js e webpack-762074dba8f3a49d.js), com e sem cookie; 7 medições repetidas = todas 200 HIT, sem oscilação.
+5. HTML de produto (com/sem cookie, UA iPhone) referencia o mesmo chunk e o mesmo buildId KgluitSHqB0yuqYEra-X9; /pedido/UB-TESTE deu 404 e nem ele nem a home listam outros chunks com colchetes.
