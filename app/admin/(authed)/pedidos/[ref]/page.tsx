@@ -2,6 +2,8 @@ import { rotuloDocumento } from '@/lib/contas/regras';
 import Image from 'next/image';
 import { Suspense } from 'react';
 import { EmailsDaCliente } from '@/components/admin/EmailsDaCliente';
+import { MensagensWhats } from '@/components/admin/MensagensWhats';
+import { mensagensDoPedido } from '@/lib/admin/mensagens';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth/require-admin';
@@ -222,6 +224,14 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
               </div>
             )}
           </Bloco>
+
+          {pago && !e?.cancelado && (
+            <Bloco titulo="Mensagem para o WhatsApp da cliente" className="lg:col-span-2 print:hidden">
+              <MensagensWhats
+                mensagens={mensagensDoPedido(p, e).map((x) => ({ ...x, whats: whatsDaCliente(m.telefone, x.texto) }))}
+              />
+            </Bloco>
+          )}
 
           <Bloco titulo="E-mails para a cliente" className="lg:col-span-2 print:hidden">
             <Suspense fallback={<p className="text-stone-500">Carregando os e-mails…</p>}>
