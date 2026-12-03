@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+type WebpackConfig = { output?: Record<string, any> };
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseHostname = supabaseUrl ? new URL(supabaseUrl).hostname : null;
 
@@ -68,8 +70,39 @@ const SEGURANCA = [
   },
 ];
 
+/**
+ * Nomes dos arquivos JS do navegador sem `(`, `)`, `[` e `]`.
+ *
+ * Com webpack, o arquivo da página de produto se chamava
+ * `chunks/app/(public)/produtos/[slug]/page-….js`. Na CDN da Hostinger esse
+ * endereço (com `%5B…%5D` e parênteses) às vezes volta 404 pro navegador,
+ * mesmo existindo — e a página de produto aberta por link (Instagram, Google,
+ * WhatsApp) mostrava só "This page couldn't load". Trocando esses caracteres
+ * por `_` no nome do arquivo, o endereço fica comum e não há o que
+ * interpretar errado. Só o nome muda; o conteúdo é o mesmo.
+ */
+const ESPECIAIS = /[()[\]]/;
+const ESPECIAIS_TODOS = /[()[\]]/g;
+function nomesSimples(config: WebpackConfig, { isServer, dev }: { isServer: boolean; dev: boolean }) {
+  if (isServer || dev || !config.output) return config;
+  for (const chave of ['filename', 'chunkFilename'] as const) {
+    const original = config.output[chave];
+    if (!original) continue;
+    config.output[chave] = (pathData: { chunk?: { name?: string | null } }, info?: unknown) => {
+      const molde = typeof original === 'function' ? (original as (p: unknown, i?: unknown) => string)(pathData, info) : original;
+      const nome = pathData.chunk?.name;
+      if (typeof molde === 'string' && nome && ESPECIAIS.test(nome) && molde.includes('[name]')) {
+        return molde.replace('[name]', nome.replace(ESPECIAIS_TODOS, '_'));
+      }
+      return molde;
+    };
+  }
+  return config;
+}
+
 const nextConfig: NextConfig = {
   typedRoutes: true,
+  webpack: (config: WebpackConfig, ctx: { isServer: boolean; dev: boolean }) => nomesSimples(config, ctx),
   async headers() {
     return [
       { source: '/:path*', headers: SEGURANCA },
