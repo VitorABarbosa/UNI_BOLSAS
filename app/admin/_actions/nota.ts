@@ -6,6 +6,7 @@ import type { Pagamento } from '@/lib/checkout/mercadopago';
 import { STORE } from '@/lib/content/store';
 import { categoriasComNcm, lerNcms, ncmValido, salvarNcms } from '@/lib/automacao/ncm';
 import { revalidatePath } from 'next/cache';
+import { salvarAgenciaPreferida } from '@/lib/automacao/agencias';
 
 export type ResultadoTeste = { ok: true; numero: string; chave: string; ref: string } | { ok: false; erro: string };
 
@@ -72,6 +73,19 @@ export async function salvarNcmPorCategoria(valores: Record<string, string>): Pr
     mapa[c.id] = v;
   }
   await salvarNcms(mapa);
+  revalidatePath('/admin/integracoes');
+  return { ok: true };
+}
+
+export type ResultadoAgencia = { ok: true } | { ok: false; erro: string };
+
+/** Agência padrão de postagem de uma transportadora (null = automática, a mais perto de casa). */
+export async function salvarAgenciaPadrao(transportadora: number, agencia: number | null): Promise<ResultadoAgencia> {
+  await requireAdmin();
+  if (!Number.isInteger(transportadora) || transportadora <= 0 || (agencia !== null && (!Number.isInteger(agencia) || agencia <= 0))) {
+    return { ok: false, erro: 'Escolha inválida.' };
+  }
+  await salvarAgenciaPreferida(transportadora, agencia);
   revalidatePath('/admin/integracoes');
   return { ok: true };
 }

@@ -9,6 +9,9 @@ import { categoriasComNcm } from '@/lib/automacao/ncm';
 import { NotificacoesCelular } from '@/components/admin/NotificacoesCelular';
 import { ResumoAgora } from '@/components/admin/ResumoAgora';
 import { aparelhos } from '@/lib/notificar/celular';
+import { AgenciasPostagem } from '@/components/admin/AgenciasPostagem';
+import { transportadorasComAgencias, type Transportadora } from '@/lib/automacao/agencias';
+import { melhorEnvioConfigurado } from '@/lib/frete/melhorenvio';
 
 export const metadata = { title: 'Integrações · Uni Bolsas Admin' };
 export const dynamic = 'force-dynamic';
@@ -20,6 +23,17 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
   const itens = await statusDasIntegracoes();
   const categorias = await categoriasComNcm().catch(() => []);
   const ativos = await aparelhos().catch(() => []);
+  const comEnvio = melhorEnvioConfigurado();
+  let transportadoras: Transportadora[] = [];
+  let erroAgencias = false;
+  if (comEnvio) {
+    try {
+      transportadoras = await transportadorasComAgencias();
+    } catch (e) {
+      erroAgencias = true;
+      console.error('[integracoes] agências:', e instanceof Error ? e.message : e);
+    }
+  }
   const bling = blingConfigurado() ? await blingConectado().catch(() => ({ conectado: false })) : null;
 
   return (
@@ -84,6 +98,24 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
           </p>
           {categorias.length ? <NcmPorCategoria categorias={categorias} /> : <p className="text-stone-500">Nenhuma categoria cadastrada.</p>}
         </section>
+
+        {comEnvio && (
+          <section id="agencias" className="rounded-lg border bg-white p-4 text-sm">
+            <div className="font-medium">Onde postar (Jadlog e outras transportadoras)</div>
+            <p className="mt-1 mb-3 text-stone-600">
+              Os Correios aceitam a caixa em qualquer agência. As outras transportadoras pedem, na compra da etiqueta, a agência onde a
+              loja vai deixar a caixa. Escolha a de cada uma: vale para os próximos pedidos e aparece no pedido como &ldquo;Levar a caixa
+              em&rdquo;.
+            </p>
+            {erroAgencias ? (
+              <p className="text-red-700">O Melhor Envio não respondeu a lista de agências agora. Recarregue a página em instantes.</p>
+            ) : transportadoras.length ? (
+              <AgenciasPostagem transportadoras={transportadoras} />
+            ) : (
+              <p className="text-stone-500">Nenhuma transportadora com agência em São Paulo no Melhor Envio.</p>
+            )}
+          </section>
+        )}
 
         {focusConfigurada() && (
           <section className="rounded-lg border bg-white p-4 text-sm">

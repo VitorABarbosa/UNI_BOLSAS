@@ -6,6 +6,7 @@ import { base, cabecalhosME } from '@/lib/frete/melhorenvio';
 import { embalar, fisicoDaPeca, type Volume } from '@/lib/frete/caixas';
 import { pecasDoPagamento, type Pagamento } from '@/lib/checkout/mercadopago';
 import { ErroAutomacao } from '@/lib/automacao/bling';
+import { agenciaPara, textoDaAgencia, type Agencia } from '@/lib/automacao/agencias';
 
 /**
  * Etiqueta automática no Melhor Envio, depois da nota fiscal autorizada.
@@ -45,46 +46,6 @@ function mensagemME(texto: string): string {
 }
 
 export type EtiquetaGerada = { envios: string[]; servico: string; /** Onde postar (transportadoras com agência). */ agencia?: string };
-
-type Agencia = {
-  id: number;
-  name: string;
-  status?: string;
-  address?: { address?: string; number?: string | null; district?: string; postal_code?: string; city?: { city?: string } };
-};
-
-const textoDaAgencia = (a: Agencia) => {
-  const e = a.address ?? {};
-  return [a.name, [e.address, e.number].filter(Boolean).join(', '), e.district, e.city?.city].filter(Boolean).join(' · ');
-};
-
-/**
- * Jadlog, Loggi, J&T… exigem dizer em qual agência a loja vai postar (os
- * Correios não). Usa MELHORENVIO_AGENCIA_<id da transportadora> se existir;
- * senão, a agência ativa da cidade da loja com o CEP mais perto do dela.
- */
-async function agenciaPara(servicoId: number): Promise<Agencia> {
-  const servico = await me<{ company?: { id?: number; name?: string } }>(`/api/v2/me/shipment/services/${servicoId}`);
-  const empresa = servico.company?.id;
-  if (!empresa) throw new ErroAutomacao('O Melhor Envio pediu agência, mas não disse a transportadora do serviço.');
-  const c = STORE.coleta;
-  const lista = await me<Agencia[] | Record<string, Agencia>>(
-    `/api/v2/me/shipment/agencies?company=${empresa}&country=BR&state=${encodeURIComponent(c.uf)}&city=${encodeURIComponent(c.municipio)}`,
-  );
-  const todas = (Array.isArray(lista) ? lista : Object.values(lista)).filter((a) => a && a.id);
-  const fixa = Number(process.env[`MELHORENVIO_AGENCIA_${empresa}`] ?? 0);
-  if (fixa) return todas.find((a) => a.id === fixa) ?? { id: fixa, name: `Agência ${fixa}` };
-  const ativas = todas.filter((a) => !a.status || a.status === 'available');
-  const cepLoja = Number(soDigitos(c.cep));
-  const distancia = (a: Agencia) => Math.abs(Number(soDigitos(a.address?.postal_code ?? '')) - cepLoja) || Number.MAX_SAFE_INTEGER;
-  const melhor = [...ativas].sort((a, b) => distancia(a) - distancia(b))[0];
-  if (!melhor) {
-    throw new ErroAutomacao(
-      `Não achamos agência da ${servico.company?.name ?? 'transportadora'} em ${c.municipio}/${c.uf} no Melhor Envio. Gere a etiqueta direto no site do Melhor Envio e informe o rastreio no painel.`,
-    );
-  }
-  return melhor;
-}
 
 /** Remetente: a loja, saindo do ponto de coleta. */
 function remetente() {
