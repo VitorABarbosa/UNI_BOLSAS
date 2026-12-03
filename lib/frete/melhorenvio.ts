@@ -54,6 +54,17 @@ type RespostaServico = {
   error?: string;
 };
 
+/**
+ * Transportadoras oferecidas no site. Por padrão só os Correios (a loja posta
+ * em qualquer agência). MELHORENVIO_TRANSPORTADORAS muda: "Correios,Jadlog",
+ * ou "todas" para liberar todas as do Melhor Envio. null = sem filtro.
+ */
+function transportadorasAceitas(): string[] | null {
+  const v = (process.env.MELHORENVIO_TRANSPORTADORAS ?? 'Correios').trim().toLowerCase();
+  if (!v || v === 'todas') return null;
+  return v.split(',').map((n) => n.trim()).filter(Boolean);
+}
+
 /** Dia útil que a loja leva pra separar antes de postar. */
 const DIAS_SEPARACAO = 1;
 
@@ -90,8 +101,10 @@ export async function cotarFrete(p: { cepDestino: string; volumes: Volume[]; val
   });
   if (!r.ok) throw new Error(`Melhor Envio respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const lista = (await r.json()) as RespostaServico[];
+  const aceita = transportadorasAceitas();
   return (Array.isArray(lista) ? lista : [])
     .filter((s) => !s.error && Number(s.custom_price ?? s.price) > 0)
+    .filter((s) => !aceita || aceita.some((n) => (s.company?.name ?? '').toLowerCase().includes(n)))
     .map((s) => {
       const faixa = s.custom_delivery_range ?? s.delivery_range;
       const dias = s.custom_delivery_time ?? s.delivery_time ?? faixa?.max ?? 0;

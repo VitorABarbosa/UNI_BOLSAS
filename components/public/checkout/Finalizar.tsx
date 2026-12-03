@@ -353,7 +353,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   disabled={!freteDisponivel}
                 />
                 <span>
-                  <strong>Receber pelo correio ou transportadora</strong>
+                  <strong>Receber pelos Correios</strong>
                   <small>
                     {freteDisponivel
                       ? 'Frete calculado pelo CEP, com seguro. Enviamos de São Paulo/SP.'

@@ -60,7 +60,7 @@ const PASSOS_WHATS = [
   {
     titulo: 'Pague e receba',
     texto:
-      'Pix, cartão ou boleto. O pedido segue por transportadora ou fica separado pra retirada no Brás.',
+      'Pix, cartão ou boleto. O pedido segue pelos Correios ou fica separado pra retirada no Brás.',
     icone: 'caminhao',
   },
 ] satisfies Passo[];
@@ -69,7 +69,7 @@ const CONDICOES_WHATS = [
   ['Pedido mínimo', `${PEDIDO_MINIMO} peças`],
   ['Tabela de preço', 'Enviada pelo WhatsApp'],
   ['Pagamento', 'Pix, cartão ou boleto'],
-  ['Entrega', 'Transportadora ou retirada no Brás'],
+  ['Entrega', 'Correios ou retirada no Brás'],
 ] as const;
 
 export function ComoComprar() {

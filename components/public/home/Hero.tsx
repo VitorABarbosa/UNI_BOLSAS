@@ -118,7 +118,7 @@ export function Hero() {
                   </li>
                   <li>
                     <strong>Todo o Brasil</strong>
-                    por transportadora
+                    pelos Correios
                   </li>
                   <li>
                     <strong>+25 anos</strong>
