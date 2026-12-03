@@ -12,7 +12,7 @@ const FAQ_WHATS = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: 'Sim. Os pedidos seguem por transportadora ou retirada combinada no Brás. O frete é calculado pelo CEP no momento do pedido pelo WhatsApp.',
+    a: 'Sim. Os pedidos seguem pelos Correios (PAC ou SEDEX) ou ficam para retirada no Brás. O frete é calculado pelo CEP na sacola, antes de fechar o pedido.',
   },
   {
     q: 'Quais formas de pagamento aceitam?',

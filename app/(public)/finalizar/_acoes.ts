@@ -72,7 +72,7 @@ export async function cotarEnvio(itens: unknown, cep: string): Promise<Resultado
     if (cotacao.linhas.length === 0) return { ok: false, erro: 'Seu pedido está vazio.' };
     const { volumes, opcoes } = await freteDoPedido(cotacao, cep);
     if (opcoes.length === 0) {
-      return { ok: false, erro: 'Nenhuma transportadora atende esse CEP com este pedido. Você pode retirar na loja ou falar com a gente no WhatsApp.', semCalculo: true };
+      return { ok: false, erro: 'Os Correios não atendem esse CEP com este pedido. Você pode retirar na loja ou falar com a gente no WhatsApp.', semCalculo: true };
     }
     return { ok: true, opcoes, caixas: resumoCaixas(volumes) };
   } catch (e) {
@@ -103,7 +103,7 @@ export async function estimarFrete(itens: unknown, cep: string): Promise<Resulta
     const cotacao = await cotarPedido(p.data);
     if (cotacao.linhas.length === 0) return { ok: false, erro: 'Coloque uma peça no pedido para calcular.' };
     const { opcoes } = await freteDoPedido(cotacao, soDigitos(cep));
-    if (opcoes.length === 0) return { ok: false, erro: 'Nenhuma transportadora atende esse CEP. Dá pra retirar na loja, no Brás.' };
+    if (opcoes.length === 0) return { ok: false, erro: 'Os Correios não atendem esse CEP. Dá pra retirar na loja, no Brás.' };
     return {
       ok: true,
       opcoes: [...opcoes]
