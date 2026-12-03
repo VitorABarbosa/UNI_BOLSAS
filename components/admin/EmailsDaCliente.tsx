@@ -43,6 +43,33 @@ export async function EmailsDaCliente({ refPedido, emailCliente }: { refPedido: 
                             {p}
                           </p>
                         ))}
+                        {e.destaque && (
+                          <div className="my-2 border-l-2 border-amber-600 bg-white px-3 py-2">
+                            <div className="text-[11px] uppercase tracking-wide text-stone-500">{e.destaque.rotulo}</div>
+                            <div className="break-all font-mono font-semibold text-ink">{e.destaque.valor}</div>
+                            {e.destaque.dica && <div className="text-xs text-stone-500">{e.destaque.dica}</div>}
+                          </div>
+                        )}
+                        {e.itens && e.itens.length > 0 && (
+                          <ul className="my-2 space-y-0.5">
+                            {e.itens.map((i, k) => (
+                              <li key={k}>
+                                {i.qtd} × {i.nome}
+                                {i.detalhe ? ` · ${i.detalhe}` : ''} — {i.valor}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {e.resumo && e.resumo.length > 0 && (
+                          <div className="my-2">
+                            {e.resumo.map(([r, v], k) => (
+                              <div key={k} className={`flex justify-between ${k === e.resumo!.length - 1 ? 'font-semibold text-ink' : ''}`}>
+                                <span>{r}</span>
+                                <span>{v}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                         {e.botao && (
                           <a href={e.botao.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs underline">
                             Botão do e-mail: {e.botao.texto}

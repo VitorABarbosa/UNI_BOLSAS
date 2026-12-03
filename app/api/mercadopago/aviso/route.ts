@@ -2,7 +2,9 @@ import { rotuloDocumento } from '@/lib/contas/regras';
 import { after, NextResponse, type NextRequest } from 'next/server';
 import { processarPedido } from '@/lib/automacao/pedido';
 import { assinaturaValida, buscarPagamento, entregaEmTexto, formaDePagamento, pecasDoPagamento, type Pagamento } from '@/lib/checkout/mercadopago';
-import { enviarEmail } from '@/lib/contas/email';
+import { enviarEmail, passosDoPedido, type ItemEmail } from '@/lib/contas/email';
+import { fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
+import { publicImageUrl } from '@/lib/supabase/image-url';
 import { avisarNoCelular } from '@/lib/notificar/celular';
 import { formatPriceBRL } from '@/lib/format';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
@@ -124,9 +126,12 @@ async function avisarVenda(p: Pagamento) {
       pedido: ref,
       assunto: `Pedido ${ref} confirmado · Uni Bolsas`,
       titulo: 'Pedido confirmado!',
+      previa: `Recebemos seu pagamento (${total}). Já vamos separar suas peças.`,
+      passos: passosDoPedido(m.entrega, 1),
+      itens: await itensDoEmail(p),
+      resumo: resumoDoEmail(p),
       paragrafos: [
-        `Recebemos seu pagamento: ${total}.`,
-        ...itens,
+        `${String(m.cliente_nome ?? '').trim().split(/\s+/)[0] ? `Olá, ${String(m.cliente_nome).trim().split(/\s+/)[0]}! ` : ''}Recebemos seu pagamento (${formaDePagamento(p)}).`,
         m.entrega === 'retirada'
           ? `Vamos separar suas peças e avisar por e-mail quando estiverem prontas para retirar no ${STORE.name}, ${STORE.unitText}.`
           : m.entrega === 'envio'
@@ -137,4 +142,32 @@ async function avisarVenda(p: Pagamento) {
       rodape: 'Dúvidas sobre o pedido? Responda este e-mail ou fale com a gente no WhatsApp.',
     });
   }
+}
+
+/** Peças do pedido para o e-mail: nome, cor/tamanho, quantidade, valor e foto. */
+async function itensDoEmail(p: Pagamento): Promise<ItemEmail[]> {
+  const fotos = await fotosDosPedidos([p]).catch(() => new Map<string, string>());
+  return pecasDoPagamento(p).map((i) => {
+    const [nome, ...resto] = String(i.title).split(' · ');
+    const caminho = fotos.get(String(i.id ?? ''));
+    let foto: string | null = null;
+    try {
+      foto = caminho ? publicImageUrl(caminho) : null;
+    } catch {
+      foto = null;
+    }
+    return { nome: nome ?? String(i.title), detalhe: resto.join(' · ') || undefined, qtd: Number(i.quantity), valor: formatPriceBRL(Number(i.unit_price) * Number(i.quantity)), foto };
+  });
+}
+
+/** Peças, frete e total, como no checkout. */
+function resumoDoEmail(p: Pagamento): [string, string][] {
+  const m = p.metadata ?? {};
+  const pecas = pecasDoPagamento(p).reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0);
+  const frete = Number(m.frete_valor ?? 0);
+  return [
+    ['Peças', formatPriceBRL(pecas)],
+    [m.entrega === 'retirada' ? 'Retirada na loja' : 'Frete', m.entrega === 'retirada' || frete === 0 ? 'Grátis' : formatPriceBRL(frete)],
+    ['Total pago', formatPriceBRL(p.transaction_amount)],
+  ];
 }
