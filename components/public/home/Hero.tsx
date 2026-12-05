@@ -77,9 +77,9 @@ export function Hero() {
                   <a className="uni-hero-buy" href="#catalogo">
                     Comprar agora <ArrowIcon size={14} />
                   </a>
-                  <WhatsAppButton href={waGeneral} variant="outline">
-                    Tirar dúvidas
-                  </WhatsAppButton>
+                  <a className="uni-secondary-btn" href="#faq">
+                    Dúvidas frequentes
+                  </a>
                 </div>
                 <ul className="uni-hero-facts">
                   <li>

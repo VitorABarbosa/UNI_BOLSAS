@@ -1,4 +1,4 @@
-import { PEDIDO_MINIMO, PEDIDO_MINIMO_FRASE } from './atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, PEDIDO_MINIMO_FRASE } from './atacado';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 
 const FAQ_WHATS = [
@@ -52,7 +52,15 @@ const FAQ_SITE = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: 'Sim. O frete é calculado pelo CEP na hora de fechar o pedido (Correios, Jadlog e outras), com seguro, e o rastreio aparece na sua conta. Se preferir, retire grátis no Brás.',
+    a: `Sim, pelos Correios (PAC ou SEDEX), com seguro e rastreio. Calcule o frete pelo CEP direto na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
+  },
+  {
+    q: 'Em quanto tempo chega?',
+    a: 'Separamos e postamos em até 1 dia útil depois do pagamento. O prazo de entrega dos Correios aparece junto do valor do frete, e o código de rastreio chega no seu e-mail assim que postamos.',
+  },
+  {
+    q: 'É seguro comprar pelo site?',
+    a: 'Sim. O pagamento é feito no Mercado Pago (os dados do cartão não passam pelo nosso site), toda compra sai com nota fiscal e você acompanha o pedido na sua conta. Somos a Uni Bolsas, loja no Shopping 900 do Brás há mais de 25 anos.',
   },
   {
     q: 'Quais formas de pagamento aceitam?',
@@ -60,7 +68,7 @@ const FAQ_SITE = [
   },
   {
     q: 'Posso retirar pessoalmente no Brás?',
-    a: 'Pode sim. Ao finalizar, escolha "Retirar na loja": avisamos no seu WhatsApp quando estiver separado. Estamos no Shopping 900, loja 312, no corredor C (Rua Monsenhor de Andrade, 900) — segunda e terça das 4h às 12h, quarta a sexta das 5h às 11h.',
+    a: 'Pode sim. Ao finalizar, escolha "Retirar na loja": avisamos por e-mail quando estiver separado. Estamos no Shopping 900, loja 312, no corredor C (Rua Monsenhor de Andrade, 900) — segunda e terça das 4h às 12h, quarta a sexta das 5h às 11h.',
   },
   {
     q: 'Tem política de troca?',

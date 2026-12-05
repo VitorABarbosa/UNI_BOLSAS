@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Logo } from '@/components/public/primitives/Logo';
 import { MenuIcon, WhatsAppIcon } from '@/components/public/icons';
+import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { MobileMenu } from '@/components/public/shell/MobileMenu';
 import { waGeneral } from '@/lib/whatsapp';
 import { WaLink } from '@/components/public/primitives/WaLink';
@@ -97,15 +98,18 @@ export function Header() {
           <div className="uni-header-right">
             <ContaBotao />
             <PedidoBotao />
-            <WaLink
-              href={waGeneral}
-              className="uni-header-cta"
-              ariaLabel="Falar pelo WhatsApp"
-            >
-              <WhatsAppIcon size={14} />
-              {/* Em telas ≤380px o rótulo some e sobra só o ícone (44×44). */}
-              <span className="uni-header-cta-label">WhatsApp</span>
-            </WaLink>
+            {/* Com a compra pelo site, o topo não leva ao WhatsApp: a sacola ao lado já é o caminho. */}
+            {!COMPRA_NO_SITE && (
+              <WaLink
+                href={waGeneral}
+                className="uni-header-cta"
+                ariaLabel="Falar pelo WhatsApp"
+              >
+                <WhatsAppIcon size={14} />
+                {/* Em telas ≤380px o rótulo some e sobra só o ícone (44×44). */}
+                <span className="uni-header-cta-label">WhatsApp</span>
+              </WaLink>
+            )}
             <button
               className="uni-header-menu-btn"
               onClick={() => setMenuOpen(true)}

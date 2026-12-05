@@ -91,9 +91,9 @@ export function ComoComprar() {
                 <Link href="/#catalogo" className="uni-como-btn is-cheio">
                   Ver o catálogo <span aria-hidden="true">→</span>
                 </Link>
-                <WaLink href={waGeneral} className="uni-como-btn">
-                  <WhatsAppIcon size={16} /> Dúvidas
-                </WaLink>
+                <Link href="/#faq" className="uni-como-btn">
+                  Dúvidas
+                </Link>
               </>
             ) : (
               <WaLink href={waWholesale} className="uni-como-btn is-cheio">

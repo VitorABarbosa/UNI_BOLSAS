@@ -5371,3 +5371,36 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-pedido-gratis.is-ok { background: #e7f1ea; color: #2F6B3E; font-weight: 600; }
 .uni-frete-sacola-res s,
 .uni-checkout-opcao em s { margin-right: 4px; font-weight: 400; opacity: 0.55; }
+
+/* Dúvidas rápidas na página da peça (antes de mandar pro WhatsApp). */
+.uni-add-faq { border-top: 1px solid var(--color-whisper); padding-top: 4px; }
+.uni-add-faq > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.uni-add-faq > summary::-webkit-details-marker { display: none; }
+.uni-add-faq > summary::after { content: '+'; font-size: 18px; color: var(--color-stone); }
+.uni-add-faq[open] > summary::after { content: '–'; }
+.uni-add-faq dl { margin: 0 0 12px; }
+.uni-add-faq dt { font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; color: var(--color-ink); margin-top: 10px; }
+.uni-add-faq dd { margin: 2px 0 0; font-family: var(--font-sans); font-size: 13.5px; line-height: 1.5; color: var(--color-charcoal); }
+
+/* Menu do celular: o WhatsApp vira um link discreto. */
+.uni-mobile-menu-wa {
+  display: block;
+  margin-top: 14px;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-stone);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
