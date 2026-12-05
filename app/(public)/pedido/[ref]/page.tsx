@@ -90,7 +90,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
         <div className="uni-conta-feito">
           <p>Recebemos seu pagamento. Mandamos o comprovante para <strong>{cliente.email}</strong>.</p>
           <ol className="uni-pedido-passos">
-            <li>Separamos suas peças no Brás em até 1 dia útil.</li>
+            <li>{retirada ? 'Separamos suas peças no Brás em até 24h úteis.' : 'Separamos e postamos suas peças em até 24h úteis.'}</li>
             {retirada ? (
               <li>Avisamos por e-mail quando estiver pronto para retirar no {STORE.name}, {STORE.unitText}.</li>
             ) : pagamento?.metadata?.entrega === 'envio' ? (

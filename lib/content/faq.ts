@@ -56,7 +56,7 @@ const FAQ_SITE = [
   },
   {
     q: 'Em quanto tempo chega?',
-    a: 'Separamos e postamos em até 1 dia útil depois do pagamento. O prazo de entrega dos Correios aparece junto do valor do frete, e o código de rastreio chega no seu e-mail assim que postamos.',
+    a: 'Postamos em até 24h úteis depois do pagamento aprovado. Daí em diante vale o prazo dos Correios, que aparece junto do valor do frete (já contando a postagem), e o código de rastreio chega no seu e-mail assim que postamos.',
   },
   {
     q: 'É seguro comprar pelo site?',

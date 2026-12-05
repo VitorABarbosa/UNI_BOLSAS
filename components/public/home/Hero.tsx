@@ -90,9 +90,9 @@ export function Hero() {
                     <strong>Pix&nbsp;· cartão&nbsp;· boleto</strong>
                     pagamento seguro
                   </li>
-                  <li>
-                    <strong>Todo o Brasil</strong>
-                    envio com rastreio
+                  <li className="is-destaque">
+                    <strong>Postagem em 24h</strong>
+                    úteis, com rastreio
                   </li>
                 </ul>
               </>

@@ -32,7 +32,7 @@ const PASSOS_SITE = [
   {
     titulo: 'Pague e acompanhe',
     texto:
-      'Pix, cartão ou boleto. Separamos em até 1 dia útil, e você acompanha tudo na sua conta.',
+      'Pix, cartão ou boleto. Postamos em até 24h úteis, e você acompanha tudo na sua conta.',
     icone: 'caminhao',
   },
 ] satisfies Passo[];

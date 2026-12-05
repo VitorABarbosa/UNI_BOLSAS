@@ -1,15 +1,19 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useTransition } from 'react';
-import { estimarFrete, type ResultadoEstimativa } from '@/app/(public)/finalizar/_acoes';
-import { formatPriceBRL } from '@/lib/format';
-import type { PedidoItem } from '@/lib/pedido';
+import { useEffect, useState, useTransition } from "react";
+import {
+  estimarFrete,
+  type ResultadoEstimativa,
+} from "@/app/(public)/finalizar/_acoes";
+import { formatPriceBRL } from "@/lib/format";
+import { POSTAGEM } from "@/lib/content/atacado";
+import type { PedidoItem } from "@/lib/pedido";
 
 /** CEP digitado na sacola: o checkout já abre com ele preenchido. */
-export const CHAVE_CEP = 'uni-cep';
+export const CHAVE_CEP = "uni-cep";
 
 const mascara = (v: string) => {
-  const d = v.replace(/\D/g, '').slice(0, 8);
+  const d = v.replace(/\D/g, "").slice(0, 8);
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
 };
 
@@ -18,10 +22,15 @@ const mascara = (v: string) => {
  * opções mais baratas pro CEP e lembra que dá pra retirar no Brás sem frete.
  */
 export function FreteNaSacola({ items }: { items: PedidoItem[] }) {
-  const [cep, setCep] = useState('');
-  const [r, setR] = useState<{ chave: string; res: ResultadoEstimativa } | null>(null);
+  const [cep, setCep] = useState("");
+  const [r, setR] = useState<{
+    chave: string;
+    res: ResultadoEstimativa;
+  } | null>(null);
   const [calculando, start] = useTransition();
-  const chave = JSON.stringify(items.map((i) => [i.productId, i.colorName, i.size, i.qty]));
+  const chave = JSON.stringify(
+    items.map((i) => [i.productId, i.colorName, i.size, i.qty]),
+  );
 
   useEffect(() => {
     try {
@@ -34,13 +43,18 @@ export function FreteNaSacola({ items }: { items: PedidoItem[] }) {
   }, []);
 
   const calcular = () => {
-    const d = cep.replace(/\D/g, '');
+    const d = cep.replace(/\D/g, "");
     try {
       window.localStorage.setItem(CHAVE_CEP, d);
     } catch {
       /* sem localStorage: só não lembra */
     }
-    const enviados = items.map((i) => ({ productId: i.productId, colorName: i.colorName, size: i.size, qty: i.qty }));
+    const enviados = items.map((i) => ({
+      productId: i.productId,
+      colorName: i.colorName,
+      size: i.size,
+      qty: i.qty,
+    }));
     start(async () => setR({ chave, res: await estimarFrete(enviados, d) }));
   };
 
@@ -66,35 +80,46 @@ export function FreteNaSacola({ items }: { items: PedidoItem[] }) {
           onChange={(e) => setCep(mascara(e.target.value))}
           maxLength={9}
         />
-        <button type="submit" disabled={calculando || cep.replace(/\D/g, '').length !== 8}>
-          {calculando ? '…' : 'OK'}
+        <button
+          type="submit"
+          disabled={calculando || cep.replace(/\D/g, "").length !== 8}
+        >
+          {calculando ? "…" : "OK"}
         </button>
       </form>
       {res && (
         <div className="uni-frete-sacola-res" role="status">
           {res.ok ? (
-            <ul>
-              {res.opcoes.map((o) => (
-                <li key={o.nome}>
-                  <span>
-                    {o.nome} <small>· {o.prazo}</small>
-                  </span>
-                  <strong>
-                    {o.preco === 0 ? (
-                      <>
-                        {o.precoOriginal ? <s>{formatPriceBRL(o.precoOriginal)}</s> : null} Grátis
-                      </>
-                    ) : (
-                      formatPriceBRL(o.preco)
-                    )}
-                  </strong>
+            <>
+              <ul>
+                {res.opcoes.map((o) => (
+                  <li key={o.nome}>
+                    <span>
+                      {o.nome} <small>· {o.prazo}</small>
+                    </span>
+                    <strong>
+                      {o.preco === 0 ? (
+                        <>
+                          {o.precoOriginal ? (
+                            <s>{formatPriceBRL(o.precoOriginal)}</s>
+                          ) : null}{" "}
+                          Grátis
+                        </>
+                      ) : (
+                        formatPriceBRL(o.preco)
+                      )}
+                    </strong>
+                  </li>
+                ))}
+                <li>
+                  <span>Retirar na loja (Brás)</span>
+                  <strong>Grátis</strong>
                 </li>
-              ))}
-              <li>
-                <span>Retirar na loja (Brás)</span>
-                <strong>Grátis</strong>
-              </li>
-            </ul>
+              </ul>
+              <p className="uni-frete-sacola-nota">
+                <strong>{POSTAGEM}.</strong> Os prazos acima já contam esse dia.
+              </p>
+            </>
           ) : (
             <p>{res.erro}</p>
           )}

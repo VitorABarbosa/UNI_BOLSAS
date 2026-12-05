@@ -5404,3 +5404,23 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Prazo de postagem em destaque (página da peça e sacola). */
+.uni-postagem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  background: #e7f1ea;
+  border-left: 3px solid #2F6B3E;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-charcoal);
+}
+.uni-postagem strong { color: #2F6B3E; font-size: 14px; }
+.uni-postagem strong::before { content: '⚡ '; }
+.uni-frete-sacola-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--color-stone); }
+.uni-frete-sacola-nota strong { color: #2F6B3E; }
+.uni-hero-facts li.is-destaque strong { color: #2F6B3E; }
