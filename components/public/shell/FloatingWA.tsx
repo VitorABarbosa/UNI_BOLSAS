@@ -1,8 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
-import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { WhatsAppIcon } from '@/components/public/icons';
 import { waGeneral } from '@/lib/whatsapp';
 import { WaLink } from '@/components/public/primitives/WaLink';
@@ -16,7 +14,6 @@ const IDLE_MS = 900;
 const TIP_MS = 5000;
 
 export function FloatingWA() {
-  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [tipShown, setTipShown] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
@@ -80,10 +77,7 @@ export function FloatingWA() {
     };
   }, [visible, tipDismissed]);
 
-  // Com a compra pelo site, o botão só aparece onde ajuda a fechar a compra
-  // (sacola/checkout, conta e pedido). Na vitrine, a dúvida vai pro FAQ.
-  const ondeAjuda = /^\/(finalizar|conta|pedido)(\/|$)/.test(pathname ?? '');
-  if (!visible || (COMPRA_NO_SITE && !ondeAjuda)) return null;
+  if (!visible) return null;
 
   return (
     <div className="uni-float-wa-wrap">
@@ -91,7 +85,7 @@ export function FloatingWA() {
         className={'uni-float-wa-tip ' + (tipShown ? 'is-shown' : '')}
         aria-hidden={!tipShown}
       >
-        Dúvida na compra? <strong>Fale com a gente</strong>
+        Dúvidas? <strong>Fale com a gente</strong>
       </span>
       <WaLink
         href={waGeneral}
