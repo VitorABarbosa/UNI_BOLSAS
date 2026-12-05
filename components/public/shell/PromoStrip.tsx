@@ -20,7 +20,7 @@ export function PromoStrip() {
           <span className="uni-promo-word-optional">Atacado · </span>mín. {PEDIDO_MINIMO} peças
         </span>
         <em>
-          pode misturar modelos<span className="uni-promo-word-optional"> · frete grátis acima de R$ {FRETE_GRATIS_A_PARTIR}</span>
+          pode misturar modelos<span className="uni-promo-word-optional"> · frete grátis acima de R$ {FRETE_GRATIS_A_PARTIR} · postamos em 24h úteis</span>
         </em>
         {/* Some no mobile pra faixa caber em uma linha só. */}
         <Link href="/#atacado" className="uni-promo-strip-link uni-promo-word-optional">

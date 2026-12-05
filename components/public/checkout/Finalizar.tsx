@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { usePedido } from '@/hooks/usePedido';
 import { mudarQuantidade, QTD_MAXIMA, removerDoPedido } from '@/lib/pedido';
 import { formatPriceBRL } from '@/lib/format';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { waGeneral } from '@/lib/whatsapp';
 import { publicImageUrl } from '@/lib/supabase/image-url';
@@ -359,8 +359,8 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   <small>
                     {freteDisponivel
                       ? c.total >= FRETE_GRATIS_A_PARTIR
-                        ? 'Frete grátis neste pedido (opção mais barata), com seguro. Enviamos de São Paulo/SP.'
-                        : `Frete pelo CEP, com seguro. Grátis a partir de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças.`
+                        ? `Frete grátis neste pedido (opção mais barata), com seguro. ${POSTAGEM}.`
+                        : `Frete pelo CEP, com seguro. ${POSTAGEM}. Grátis a partir de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças.`
                       : 'Em breve. Por enquanto, retire na loja.'}
                   </small>
                 </span>

@@ -65,7 +65,7 @@ export function DetalhePedido({ p, andamento, fotos }: { p: Pagamento; andamento
               ? `${m.frete ? `${String(m.frete).split(' · ')[0]} · ` : ''}${quando.format(new Date(andamento.postadoEm))}`
               : andamento?.rastreio?.length
                 ? 'Etiqueta pronta · postamos em breve'
-                : 'Separamos em até 1 dia útil e postamos',
+                : 'Postamos em até 24h úteis',
           },
           {
             feito: !!andamento?.entregueEm,

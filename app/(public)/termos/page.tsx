@@ -92,7 +92,7 @@ export default function TermosPage() {
           <section>
             <h2>5. Separação</h2>
             <p>
-              Separamos o pedido em até <strong>1 dia útil</strong> depois da aprovação do pagamento. Se, por algum
+              Separamos e postamos o pedido em até <strong>24 horas úteis</strong> (1 dia útil) depois da aprovação do pagamento. Se, por algum
               motivo, uma peça paga não estiver disponível, avisamos pelo WhatsApp e você escolhe: trocar por outra de
               mesmo valor ou receber o valor dela de volta.
             </p>

@@ -13,6 +13,14 @@ export const PEDIDO_MINIMO = 3;
  */
 export const FRETE_GRATIS_A_PARTIR = 500;
 
+/**
+ * Prazo de POSTAGEM (não de entrega): saímos com o pedido em até 24h úteis
+ * depois do pagamento aprovado. É o mesmo "1 dia útil" do painel ("Postar
+ * até"). O prazo de entrega é o dos Correios, mostrado no frete, e já conta
+ * esse dia.
+ */
+export const POSTAGEM = 'Postamos em até 24h úteis';
+
 /** "a partir de 3 peças" — pra entrar no meio de uma frase. */
 export const PEDIDO_MINIMO_FRASE = `a partir de ${PEDIDO_MINIMO} peças`;
 

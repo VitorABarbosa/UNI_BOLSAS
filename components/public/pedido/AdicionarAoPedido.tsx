@@ -5,7 +5,7 @@ import { marcarEtapa } from '@/lib/analytics/client';
 import { BagIcon, WhatsAppIcon } from '@/components/public/icons';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { usePedido } from '@/hooks/usePedido';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { adicionarAoPedido, abrirPedido, itemKey, QTD_MAXIMA } from '@/lib/pedido';
 import { productPrice, type ShopeePricing } from '@/lib/product-price';
@@ -121,6 +121,12 @@ export function AdicionarAoPedido({
         )}
       </p>
       {COMPRA_NO_SITE && (
+        <p className="uni-postagem">
+          <strong>{POSTAGEM}</strong>
+          <span>depois do pagamento, com rastreio no seu e-mail</span>
+        </p>
+      )}
+      {COMPRA_NO_SITE && (
         <ul className="uni-confianca" aria-label="Como funciona a compra">
           <li>Pagamento seguro pelo Mercado Pago</li>
           <li>Pix, cartão ou boleto</li>
@@ -140,7 +146,7 @@ export function AdicionarAoPedido({
               Correios é grátis. Ou retire grátis no Brás.
             </dd>
             <dt>Em quanto tempo chega?</dt>
-            <dd>Postamos em até 1 dia útil depois do pagamento. O prazo dos Correios aparece no cálculo do frete.</dd>
+            <dd>{POSTAGEM} depois do pagamento. Depois disso é o prazo dos Correios, que aparece no cálculo do frete (já contando a postagem).</dd>
             <dt>Como pago? É seguro?</dt>
             <dd>Pix, cartão ou boleto pelo Mercado Pago, com nota fiscal. Os dados do cartão não passam pelo nosso site.</dd>
             <dt>E se vier com defeito?</dt>
