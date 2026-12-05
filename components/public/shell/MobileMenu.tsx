@@ -74,9 +74,9 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
             <Link href="/#catalogo" onClick={close} className="uni-hero-buy is-full">
               Comprar agora
             </Link>
-            <WhatsAppButton href={waGeneral} variant="outline" full>
-              Tirar dúvidas
-            </WhatsAppButton>
+            <a href={waGeneral} target="_blank" rel="noopener noreferrer" className="uni-mobile-menu-wa">
+              Precisa falar com a gente? WhatsApp
+            </a>
           </>
         ) : (
           <WhatsAppButton href={waWholesale} variant="dark" full>

@@ -5,7 +5,8 @@ import { marcarEtapa } from '@/lib/analytics/client';
 import { BagIcon, WhatsAppIcon } from '@/components/public/icons';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { usePedido } from '@/hooks/usePedido';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { formatPriceBRL } from '@/lib/format';
 import { adicionarAoPedido, abrirPedido, itemKey, QTD_MAXIMA } from '@/lib/pedido';
 import { productPrice, type ShopeePricing } from '@/lib/product-price';
 import { waProduct } from '@/lib/whatsapp';
@@ -127,14 +128,39 @@ export function AdicionarAoPedido({
           <li>Nota fiscal</li>
         </ul>
       )}
-      <WaLink
-        href={waProduct(product, color, size)}
-        trackPath={`/produtos/${product.slug}`}
-        className="uni-add-ask"
-      >
-        <WhatsAppIcon size={14} />
-        Tirar dúvida sobre esta peça
-      </WaLink>
+      {COMPRA_NO_SITE ? (
+        <details className="uni-add-faq">
+          <summary>Dúvidas rápidas</summary>
+          <dl>
+            <dt>Posso misturar modelos e cores?</dt>
+            <dd>Pode. O mínimo é {PEDIDO_MINIMO} peças no total, de qualquer modelo e cor.</dd>
+            <dt>Quanto fica o frete?</dt>
+            <dd>
+              Calcule pelo CEP na sacola, antes de criar conta. Acima de {formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças, o frete pelos
+              Correios é grátis. Ou retire grátis no Brás.
+            </dd>
+            <dt>Em quanto tempo chega?</dt>
+            <dd>Postamos em até 1 dia útil depois do pagamento. O prazo dos Correios aparece no cálculo do frete.</dd>
+            <dt>Como pago? É seguro?</dt>
+            <dd>Pix, cartão ou boleto pelo Mercado Pago, com nota fiscal. Os dados do cartão não passam pelo nosso site.</dd>
+            <dt>E se vier com defeito?</dt>
+            <dd>Trocamos peça com defeito de fabricação avisada em até 7 dias depois de receber.</dd>
+          </dl>
+          <WaLink href={waProduct(product, color, size)} trackPath={`/produtos/${product.slug}`} className="uni-add-ask">
+            <WhatsAppIcon size={14} />
+            Não achou a resposta? Pergunte no WhatsApp
+          </WaLink>
+        </details>
+      ) : (
+        <WaLink
+          href={waProduct(product, color, size)}
+          trackPath={`/produtos/${product.slug}`}
+          className="uni-add-ask"
+        >
+          <WhatsAppIcon size={14} />
+          Tirar dúvida sobre esta peça
+        </WaLink>
+      )}
     </div>
   );
 }

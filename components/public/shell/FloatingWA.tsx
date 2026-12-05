@@ -85,7 +85,7 @@ export function FloatingWA() {
         className={'uni-float-wa-tip ' + (tipShown ? 'is-shown' : '')}
         aria-hidden={!tipShown}
       >
-        Fale com a gente · <strong>respondemos em até 5min</strong>
+        Dúvidas? <strong>Fale com a gente</strong>
       </span>
       <WaLink
         href={waGeneral}
