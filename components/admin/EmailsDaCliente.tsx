@@ -54,7 +54,7 @@ export async function EmailsDaCliente({ refPedido, emailCliente }: { refPedido: 
                           <ul className="my-2 space-y-0.5">
                             {e.itens.map((i, k) => (
                               <li key={k}>
-                                {i.qtd} × {i.nome}
+                                {i.qtd != null ? `${i.qtd} × ` : ''}{i.nome}
                                 {i.detalhe ? ` · ${i.detalhe}` : ''} — {i.valor}
                               </li>
                             ))}

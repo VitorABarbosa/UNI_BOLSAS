@@ -19,7 +19,7 @@ export type RegistroEmail = {
   paragrafos: string[];
   botao: { texto: string; url: string } | null;
   destaque?: { rotulo: string; valor: string; dica?: string } | null;
-  itens?: { nome: string; detalhe?: string; qtd: number; valor: string }[] | null;
+  itens?: { nome: string; detalhe?: string; qtd: number | null; valor: string }[] | null;
   resumo?: [string, string][] | null;
   /** O Resend aceitou o envio. */
   ok: boolean;
