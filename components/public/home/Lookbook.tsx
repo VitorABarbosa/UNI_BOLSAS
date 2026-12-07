@@ -7,7 +7,7 @@ import { BagIcon } from '@/components/public/icons';
 import { itemDaPeca } from '@/components/public/pedido/AdicionarAoPedido';
 import { adicionarAoPedido } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
-import { nn, tomDo, type LookConfig } from '@/lib/content/lookbook';
+import { fotoDoLook, nn, tomDo, type LookConfig } from '@/lib/content/lookbook';
 import type { ProductWithRelations } from '@/lib/queries/products';
 
 export type LookDaVitrine = { cfg: LookConfig; product: ProductWithRelations };
@@ -229,7 +229,7 @@ export function Lookbook({ looks }: { looks: LookDaVitrine[] }) {
           {ativo &&
             looks.map(({ cfg }, i) => (
               <div key={cfg.look} className="uni-lb-m" data-lb={i} ref={(el) => void (modelos.current[i] = el)}>
-                <img src={`/lookbook/look-${nn(cfg.look)}.webp`} alt="" decoding="async" draggable={false} />
+                <img src={fotoDoLook(cfg)} alt="" decoding="async" draggable={false} />
               </div>
             ))}
         </div>
@@ -309,7 +309,7 @@ export function Lookbook({ looks }: { looks: LookDaVitrine[] }) {
                 aria-pressed={i === atual}
                 style={{ background: tomDo(cfg.look).a }}
               >
-                {ativo && <img src={`/lookbook/look-${nn(cfg.look)}.webp`} alt="" loading="lazy" />}
+                {ativo && <img src={fotoDoLook(cfg)} alt="" loading="lazy" />}
               </button>
             ))}
           </div>
@@ -327,7 +327,7 @@ export function LookbookChamada({ looks }: { looks: LookDaVitrine[] }) {
       <div className="uni-container uni-lb-chamada-in">
         <div className="uni-lb-chamada-fotos" aria-hidden="true">
           {looks.slice(0, 5).map(({ cfg }) => (
-            <img key={cfg.look} src={`/lookbook/look-${nn(cfg.look)}.webp`} alt="" loading="lazy" decoding="async" />
+            <img key={cfg.look} src={fotoDoLook(cfg)} alt="" loading="lazy" decoding="async" />
           ))}
         </div>
         <div className="uni-lb-chamada-texto">
@@ -445,7 +445,7 @@ export function LookbookCelular({ looks }: { looks: LookDaVitrine[] }) {
               </span>
               <span className="uni-lbm-tema">{cfg.tema}</span>
               {perto && (
-                <img className="uni-lbm-modelo" src={`/lookbook/look-${nn(cfg.look)}.webp`} alt="" loading="lazy" decoding="async" draggable={false} />
+                <img className="uni-lbm-modelo" src={fotoDoLook(cfg)} alt="" loading="lazy" decoding="async" draggable={false} />
               )}
               <div className="uni-lbm-vidro">
                 <Link href={`/produtos/${product.slug}`} className="uni-lbm-mini" aria-hidden="true" tabIndex={-1}>
@@ -483,7 +483,7 @@ export function LookbookCelular({ looks }: { looks: LookDaVitrine[] }) {
             style={{ background: tomDo(cfg.look).a }}
             onClick={() => ir(i)}
           >
-            {perto && <img src={`/lookbook/look-${nn(cfg.look)}.webp`} alt="" loading="lazy" />}
+            {perto && <img src={fotoDoLook(cfg)} alt="" loading="lazy" />}
           </button>
         ))}
       </div>
