@@ -70,8 +70,6 @@ export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resu
   if (!(await contasLiberadas())) return FECHADO;
   const p = cadastroSchema.safeParse({
     nome: str(fd, 'nome'),
-    empresa: str(fd, 'empresa'),
-    cnpj: str(fd, 'cnpj'),
     telefone: str(fd, 'telefone'),
     email: str(fd, 'email'),
     senha: str(fd, 'senha'),
@@ -81,7 +79,7 @@ export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resu
   // Robô preencheu o campo escondido: finge que deu certo e não faz nada.
   if (str(fd, 'site')) return { ok: true, mensagem: str(fd, 'email') };
   if (!p.success) return invalido(p.error.issues);
-  const { email, senha, nome, empresa, cnpj, telefone } = p.data;
+  const { email, senha, nome, telefone } = p.data;
 
   const ip = await ipDaRequisicao();
   if (!dentroDoLimite(`cad:ip:${ip}`, 5, 60 * MINUTO) || !dentroDoLimite(`cad:em:${email}`, 3, 60 * MINUTO)) return DEVAGAR;
@@ -91,7 +89,7 @@ export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resu
     email,
     password: senha,
     email_confirm: true,
-    user_metadata: { nome, empresa, cnpj, telefone },
+    user_metadata: { nome, telefone },
   });
 
   if (error) {

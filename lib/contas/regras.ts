@@ -211,7 +211,14 @@ export const perfilSemEnderecoSchema = perfilSchema
   .extend({ ie: ieSchema })
   .transform((p) => (ehCpf(p.cnpj) ? { ...p, ie: '' } : p));
 
-export const cadastroSchema = perfilSchema.extend({
+/**
+ * Cadastro curto: nome, WhatsApp, e-mail e senha. CPF/CNPJ e loja ficam pro
+ * checkout ("falta só o CPF ou CNPJ para a nota fiscal"): pedir documento
+ * antes de a pessoa ver o frete e o total fazia gente desistir no cadastro.
+ */
+export const cadastroSchema = z.object({
+  nome: perfilSchema.shape.nome,
+  telefone: perfilSchema.shape.telefone,
   email,
   senha: senhaSchema,
   aceite: z.literal(true, { message: 'Precisa aceitar para criar a conta' }),

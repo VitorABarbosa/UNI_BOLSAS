@@ -326,7 +326,17 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
               </p>
             ) : (
               <div className="uni-checkout-perfil">
-                <FormPerfil perfil={perfil} semEndereco aoSalvar={() => setEditandoDados(false)} />
+                {!dadosOk && perfil.nome && perfil.telefone && (
+                  <p className="uni-checkout-falta">
+                    <strong>Falta só o CPF ou CNPJ</strong> (vai na nota fiscal). Se for loja, informe também o nome dela.
+                  </p>
+                )}
+                <FormPerfil
+                  perfil={perfil}
+                  semEndereco
+                  textoBotao={dadosOk ? 'Salvar dados' : 'Continuar'}
+                  aoSalvar={() => setEditandoDados(false)}
+                />
               </div>
             )}
           </section>
