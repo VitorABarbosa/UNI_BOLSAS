@@ -116,8 +116,6 @@ export function FormCadastro({ next }: { next?: string }) {
       <input type="hidden" name="next" value={next ?? ''} />
       <div className="uni-conta-grade">
         <Campo nome="nome" rotulo="Seu nome" auto="name" r={r} max={80} />
-        <Campo nome="empresa" rotulo="Loja ou razão social (se tiver)" auto="organization" r={r} max={120} opcional />
-        <Campo nome="cnpj" rotulo="CPF ou CNPJ" modo="numeric" mascara={formatarDocumento} r={r} max={18} />
         <Campo nome="telefone" rotulo="WhatsApp com DDD" tipo="tel" auto="tel-national" modo="tel" mascara={formatarTelefone} r={r} max={16} />
       </div>
       <Campo nome="email" rotulo="E-mail" tipo="email" auto="email" modo="email" r={r} max={254} />
@@ -204,7 +202,17 @@ export function FormNovaSenha() {
   );
 }
 
-export function FormPerfil({ perfil, aoSalvar, semEndereco }: { perfil: Partial<Perfil>; aoSalvar?: () => void; semEndereco?: boolean }) {
+export function FormPerfil({
+  perfil,
+  aoSalvar,
+  semEndereco,
+  textoBotao = 'Salvar dados',
+}: {
+  perfil: Partial<Perfil>;
+  aoSalvar?: () => void;
+  semEndereco?: boolean;
+  textoBotao?: string;
+}) {
   const [r, acao, pendente] = useActionState(async (prev: Resultado | null, fd: FormData) => {
     const res = await salvarPerfil(prev, fd);
     if (res.ok) aoSalvar?.();
@@ -243,7 +251,7 @@ export function FormPerfil({ perfil, aoSalvar, semEndereco }: { perfil: Partial<
       <p className="uni-conta-pequeno" style={{ margin: '-6px 0 2px' }}>
         Com a Inscrição Estadual, a nota sai como compra para revenda. Se a loja não tiver, deixe em branco.
       </p>
-      <Enviar pendente={pendente}>Salvar dados</Enviar>
+      <Enviar pendente={pendente}>{textoBotao}</Enviar>
     </form>
   );
 }

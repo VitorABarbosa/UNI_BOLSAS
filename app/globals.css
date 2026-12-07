@@ -5460,3 +5460,16 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-cookie-decline { min-height: 38px; padding: 0 12px; font-size: 10.5px; letter-spacing: 0.1em; }
   .uni-cookie-details { flex: 1 1 100%; max-height: 40vh; overflow: auto; }
 }
+
+/* Checkout: conta criada pelo cadastro curto, falta o documento da nota. */
+.uni-checkout-falta {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: #fbf3e6;
+  border-left: 3px solid var(--color-caramel);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-charcoal);
+}
+.uni-checkout-falta strong { color: var(--color-ink); }

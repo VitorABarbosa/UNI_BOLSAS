@@ -22,7 +22,7 @@ export const RESEND_API = (process.env.RESEND_API_URL || 'https://api.resend.com
 
 const REMETENTE = process.env.EMAIL_REMETENTE || 'Uni Bolsas <contato@unibolsas.store>';
 
-export type ItemEmail = { nome: string; detalhe?: string; qtd: number; valor: string; foto?: string | null };
+export type ItemEmail = { nome: string; detalhe?: string; /** null: vitrine, sem quantidade. */ qtd: number | null; valor: string; foto?: string | null };
 
 export type Email = {
   para: string | string[];
@@ -41,6 +41,8 @@ export type Email = {
   itens?: ItemEmail[];
   /** Linhas do resumo (a última é o total, em negrito). */
   resumo?: [string, string][];
+  /** Lembretes (sacola, cadastro sem compra): link pra sair da lista. */
+  descadastro?: string;
   /** Pra onde vai a resposta (ex.: o aviso de venda responde direto pra cliente). */
   responderPara?: string;
   /** E-mail pra cliente sobre este pedido (UB-…): fica guardado e aparece no painel. */
@@ -72,7 +74,7 @@ function blocoPassos(passos: NonNullable<Email['passos']>): string {
 function blocoDestaque(d: NonNullable<Email['destaque']>): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px"><tr><td style="background:${COR.osso};border:1px solid ${COR.linha};border-left:3px solid ${COR.caramelo};padding:14px 16px">
 <div style="font:600 10px/1 ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${COR.suave};margin:0 0 8px">${esc(d.rotulo)}</div>
-<div style="font:${d.mono ? `600 17px/1.35 'Courier New',monospace` : `600 16px/1.4 ${SANS}`};color:${COR.tinta};word-break:break-all">${esc(d.valor)}</div>
+<div style="font:${d.mono ? `600 17px/1.35 'Courier New',monospace` : `600 16px/1.4 ${SANS}`};color:${COR.tinta};${d.mono ? 'word-break:break-all' : 'overflow-wrap:break-word'}">${esc(d.valor)}</div>
 ${d.dica ? `<div style="font:12px/1.5 ${SANS};color:${COR.suave};margin-top:6px">${esc(d.dica)}</div>` : ''}
 </td></tr></table>`;
 }
@@ -88,7 +90,7 @@ function blocoItens(itens: ItemEmail[]): string {
       }</td>
 <td valign="top" style="padding:12px 8px 12px 0;border-top:1px solid ${COR.linha};font:14px/1.4 ${SANS};color:${COR.texto}">${esc(i.nome)}${
         i.detalhe ? `<div style="font:12px/1.4 ${SANS};color:${COR.suave};margin-top:2px">${esc(i.detalhe)}</div>` : ''
-      }<div style="font:12px/1.4 ${SANS};color:${COR.suave};margin-top:2px">${i.qtd} ${i.qtd === 1 ? 'peça' : 'peças'}</div></td>
+      }${i.qtd != null ? `<div style="font:12px/1.4 ${SANS};color:${COR.suave};margin-top:2px">${i.qtd} ${i.qtd === 1 ? 'peça' : 'peças'}</div>` : ''}</td>
 <td valign="top" align="right" style="padding:12px 0;border-top:1px solid ${COR.linha};font:600 14px/1.4 ${SANS};color:${COR.tinta};white-space:nowrap">${esc(i.valor)}</td>
 </tr>`,
     )
@@ -113,7 +115,12 @@ function html(e: Email): string {
   const botao = e.botao
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 10px"><tr><td style="background:${COR.tinta}">
 <a href="${esc(e.botao.url)}" style="display:inline-block;padding:16px 30px;font:600 13px/1 ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${COR.fundo};text-decoration:none">${esc(e.botao.texto)}</a></td></tr></table>
-<p style="font:11px/1.5 ${SANS};color:${COR.suave};margin:0 0 4px">Se o botão não abrir: <a href="${esc(e.botao.url)}" style="color:${COR.suave};word-break:break-all">${esc(e.botao.url)}</a></p>`
+${
+        // Link curto: mostra por extenso. Link enorme (ex.: o da sacola) vira só um texto clicável.
+        e.botao.url.length <= 90
+          ? `<p style="font:11px/1.5 ${SANS};color:${COR.suave};margin:0 0 4px">Se o botão não abrir: <a href="${esc(e.botao.url)}" style="color:${COR.suave};word-break:break-all">${esc(e.botao.url)}</a></p>`
+          : `<p style="font:11px/1.5 ${SANS};color:${COR.suave};margin:0 0 4px">Se o botão não abrir, <a href="${esc(e.botao.url)}" style="color:${COR.suave}">toque aqui</a>.</p>`
+      }`
     : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(e.assunto)}</title></head>
 <body style="margin:0;padding:0;background:${COR.fundo}">
@@ -141,6 +148,7 @@ function html(e: Email): string {
   <p style="font:12px/1.6 ${SANS};color:${COR.suave};margin:0">${esc(`${STORE.name} · ${STORE.unit}`)}<br>${esc(`${STORE.street} · ${STORE.district} · ${STORE.city}`)}<br>
   <a href="https://instagram.com/${INSTAGRAM_HANDLE}" style="color:${COR.suave}">@${INSTAGRAM_HANDLE}</a> · <a href="${SITE_URL}" style="color:${COR.suave}">${esc(SITE_URL.replace(/^https?:\/\//, ''))}</a></p>
   <p style="font:10px/1.5 ${SANS};color:#9A9184;margin:10px 0 0">${esc(`${STORE.razaoSocial} · CNPJ ${STORE.cnpj}`)}</p>
+  ${e.descadastro ? `<p style="font:10px/1.5 ${SANS};color:#9A9184;margin:8px 0 0">Não quer receber estes lembretes? <a href="${esc(e.descadastro)}" style="color:#9A9184">Sair da lista</a></p>` : ''}
 </td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -151,13 +159,14 @@ function texto(e: Email): string {
     '',
     ...e.paragrafos,
     ...(e.destaque ? ['', `${e.destaque.rotulo}: ${e.destaque.valor}`, ...(e.destaque.dica ? [e.destaque.dica] : [])] : []),
-    ...(e.itens?.length ? ['', ...e.itens.map((i) => `${i.qtd} × ${i.nome}${i.detalhe ? ` (${i.detalhe})` : ''} — ${i.valor}`)] : []),
+    ...(e.itens?.length ? ['', ...e.itens.map((i) => `${i.qtd != null ? `${i.qtd} × ` : ''}${i.nome}${i.detalhe ? ` (${i.detalhe})` : ''} — ${i.valor}`)] : []),
     ...(e.resumo?.length ? ['', ...e.resumo.map(([r, v]) => `${r}: ${v}`)] : []),
     ...(e.botao ? ['', `${e.botao.texto}: ${e.botao.url}`] : []),
     '',
     e.rodape ?? 'Se não foi você, ignore este e-mail.',
     '',
     `Uni Bolsas · ${STORE.name}, ${STORE.unit} · ${STORE.street}, ${STORE.district} · WhatsApp wa.me/${WHATSAPP_NUMBER}`,
+    ...(e.descadastro ? ['', `Não quer receber estes lembretes? ${e.descadastro}`] : []),
   ].join('\n');
 }
 

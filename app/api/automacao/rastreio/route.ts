@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { checarPedidos } from '@/lib/automacao/pedido';
 import { enviarResumosNaHora } from '@/lib/notificar/resumos';
+import { recuperarVendas } from '@/lib/automacao/recuperacao';
 
 /**
  * Checagem automática dos pedidos, chamada de hora em hora pelo GitHub
@@ -35,7 +36,12 @@ export async function GET(req: NextRequest) {
       console.error('[resumos] falhou:', e instanceof Error ? e.message : e);
       return [] as string[];
     });
-    return NextResponse.json({ ok: true, ...checagem, resumos });
+    // Sacola esquecida e cadastro sem compra: e-mails de recuperação.
+    const recuperacao = await recuperarVendas().catch((e) => {
+      console.error('[recuperacao] falhou:', e instanceof Error ? e.message : e);
+      return { sacolas: 0, cadastros: 0 };
+    });
+    return NextResponse.json({ ok: true, ...checagem, resumos, recuperacao });
   } catch (e) {
     console.error('[checagem] falhou:', e instanceof Error ? e.message : e);
     return NextResponse.json({ ok: false }, { status: 502 });
