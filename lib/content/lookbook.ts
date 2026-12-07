@@ -14,6 +14,8 @@ export type LookConfig = {
   fotoPedido: string;
   /** largura / altura da imagem da modelo */
   proporcao: number;
+  /** Suba quando trocar a foto da modelo: muda o endereço e fura o cache. */
+  versao?: number;
 };
 
 export const LOOKS: LookConfig[] = [
@@ -21,7 +23,7 @@ export const LOOKS: LookConfig[] = [
   { look: 2, tema: 'Passeio elegante', produtoId: 'b77440c0-ec5e-4861-99a0-5fb4345817a4', cor: 'Off White', fotoPedido: 'b77440c0-ec5e-4861-99a0-5fb4345817a4/32382960-9239-4556-9856-35da4ac3b9b8.jpg', proporcao: 0.2936 },
   { look: 3, tema: 'Verão', produtoId: 'f835f55a-682a-4bbb-95fe-d6c3bb92c610', cor: null, fotoPedido: 'f835f55a-682a-4bbb-95fe-d6c3bb92c610/d35638df-9321-455a-b793-feea0c86ea82.jpg', proporcao: 0.4286 },
   { look: 4, tema: 'Trabalho', produtoId: '4f548293-a2ef-467b-8be6-189c6bffd507', cor: 'Caramelo', fotoPedido: '4f548293-a2ef-467b-8be6-189c6bffd507/b3c508e7-8bd1-4413-8313-cb61ad7b337f.jpg', proporcao: 0.3379 },
-  { look: 5, tema: 'Executiva', produtoId: '508d5011-7537-4c70-82ee-b473a4d70e10', cor: 'Vermelho', fotoPedido: '508d5011-7537-4c70-82ee-b473a4d70e10/8cb094f7-7ec1-4102-a4a5-8d57a95b7842.jpg', proporcao: 0.2914 },
+  { look: 5, tema: 'Executiva', produtoId: '508d5011-7537-4c70-82ee-b473a4d70e10', cor: 'Vermelho', fotoPedido: '508d5011-7537-4c70-82ee-b473a4d70e10/8cb094f7-7ec1-4102-a4a5-8d57a95b7842.jpg', proporcao: 0.4186, versao: 2 },
   { look: 6, tema: 'Casual', produtoId: '3e924cb0-927b-427a-bc44-067a468310dd', cor: 'Preto', fotoPedido: '3e924cb0-927b-427a-bc44-067a468310dd/27ec7caa-b766-47c6-935e-11cda6421ead.jpg', proporcao: 0.4543 },
   { look: 7, tema: 'Viagem', produtoId: '8799efc4-2bed-48d1-bf4f-6c9c946a5ff5', cor: 'Roxo', fotoPedido: '8799efc4-2bed-48d1-bf4f-6c9c946a5ff5/2e7ec8d8-ed51-41cb-bef1-d299b9af81bc.jpg', proporcao: 0.5336 },
   { look: 8, tema: 'Academia', produtoId: '608c07b9-7da3-4f46-96a6-7e6e2a8dee3d', cor: 'Vermelho', fotoPedido: '608c07b9-7da3-4f46-96a6-7e6e2a8dee3d/6560477b-b739-47f7-8607-a02c38877ed1.jpg', proporcao: 0.3407 },
@@ -33,6 +35,10 @@ export const LOOKS: LookConfig[] = [
 ];
 
 export const nn = (n: number) => String(n).padStart(2, '0');
+
+/** Endereço da foto da modelo do look (com a versão, pra trocar sem cache velho). */
+export const fotoDoLook = (cfg: Pick<LookConfig, 'look' | 'versao'>) =>
+  `/lookbook/look-${nn(cfg.look)}.webp${cfg.versao ? `?v=${cfg.versao}` : ''}`;
 
 /**
  * Tom de cada look: as duas cores do fundo (claras, pra modelo saltar) e a
