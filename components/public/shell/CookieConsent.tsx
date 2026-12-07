@@ -79,6 +79,8 @@ export function CookieConsent() {
         <p className="uni-cookie-title">
           Um cafezinho? Não temos. <em>Cookies</em>, sim.
         </p>
+        {/* No celular o aviso vira uma faixa baixa: não pode tapar a vitrine de quem acabou de chegar. */}
+        <p className="uni-cookie-curto">Usamos cookies só para contar visitas. Sem nome, sem anúncio.</p>
         <p className="uni-cookie-text">
           Contamos quantas pessoas visitam o site e quais bolsas despertam
           mais interesse — por conta própria e pelo Google Analytics. Sem

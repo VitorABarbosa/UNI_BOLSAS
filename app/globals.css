@@ -5424,3 +5424,39 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-frete-sacola-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--color-stone); }
 .uni-frete-sacola-nota strong { color: #2F6B3E; }
 .uni-hero-facts li.is-destaque strong { color: #2F6B3E; }
+
+/* Topo só com o filme: sem o bloco de texto, menos respiro em volta. */
+.uni-hero.is-so-imagem { padding: 24px 0 8px; }
+.uni-hero.is-so-imagem .uni-hero-image-frame { margin-bottom: 0; }
+@media (max-width: 768px) {
+  .uni-hero.is-so-imagem { padding: 0 0 4px; }
+}
+@media (min-width: 1024px) {
+  .uni-hero.is-so-imagem .uni-hero-image-frame { margin-top: 0; }
+}
+
+/* Aviso de cookies no celular: faixa baixa no rodapé da tela, não um cartão
+   cobrindo metade da vitrine (era a primeira coisa que quem vinha do
+   anúncio via). */
+.uni-cookie-curto { display: none; }
+@media (max-width: 768px) {
+  .uni-cookie { right: 12px; }
+  .uni-cookie-inner { padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .uni-cookie-title,
+  .uni-cookie-text,
+  .uni-cookie-foot { display: none; }
+  .uni-cookie-curto {
+    display: block;
+    flex: 1 1 100%;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--color-charcoal);
+  }
+  .uni-cookie-more { margin: 0; font-size: 11.5px; }
+  .uni-cookie-actions { margin-left: auto; gap: 6px; }
+  .uni-cookie-accept,
+  .uni-cookie-decline { min-height: 38px; padding: 0 12px; font-size: 10.5px; letter-spacing: 0.1em; }
+  .uni-cookie-details { flex: 1 1 100%; max-height: 40vh; overflow: auto; }
+}
