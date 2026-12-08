@@ -13,7 +13,7 @@ import { CancelarNota } from '@/components/admin/CancelarNota';
 import { CancelarPedido } from '@/components/admin/CancelarPedido';
 import { formaDePagamento, pagamentosDoPedido, pecasDoPagamento, statusEmPortugues, type Pagamento } from '@/lib/checkout/mercadopago';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
-import { fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
+import { fotoDaPeca, fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
 import { atualizarRastreio, lerEstado } from '@/lib/automacao/pedido';
 import { linkDeRastreio } from '@/lib/automacao/rastreio-link';
 import { erroDeConfiguracao, FILAS, filaDo, whatsDaCliente } from '@/lib/admin/pedidos';
@@ -149,7 +149,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
             <ul className="divide-y">
               {pecas.map((i, k) => {
                 const [nome, ...resto] = i.title.split(' · ');
-                const foto = fotos.get(String(i.id ?? ''));
+                const foto = fotoDaPeca(fotos, i);
                 return (
                   <li key={k} className="flex items-center gap-3 py-2">
                     <span className="hidden h-5 w-5 shrink-0 border-2 border-stone-500 print:inline-block" aria-hidden="true" />

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { formaDePagamento, pecasDoPagamento, statusEmPortugues } from '@/lib/checkout/mercadopago';
-import type { ResumoPedido } from '@/lib/checkout/meus-pedidos';
+import { fotoDaPeca, type ResumoPedido } from '@/lib/checkout/meus-pedidos';
 import type { EstadoPedido } from '@/lib/automacao/pedido';
 import { formatPriceBRL } from '@/lib/format';
 import { publicImageUrl } from '@/lib/supabase/image-url';
@@ -50,7 +50,7 @@ export function ListaPedidos({
               <div className="uni-historico-meio">
                 <div className="uni-historico-fotos" aria-hidden="true">
                   {pecas.slice(0, 4).map((i, k) => {
-                    const f = fotos.get(String(i.id ?? ''));
+                    const f = fotoDaPeca(fotos, i);
                     return <span key={k}>{f ? <Image src={publicImageUrl(f)} alt="" fill sizes="56px" /> : null}</span>;
                   })}
                   {pecas.length > 4 && <span className="is-mais">+{pecas.length - 4}</span>}
