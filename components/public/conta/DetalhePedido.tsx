@@ -1,4 +1,5 @@
 import { rotuloDocumento } from '@/lib/contas/regras';
+import { fotoDaPeca } from '@/lib/checkout/meus-pedidos';
 import Image from 'next/image';
 import Link from 'next/link';
 import { formaDePagamento, pecasDoPagamento, type Pagamento } from '@/lib/checkout/mercadopago';
@@ -112,7 +113,7 @@ export function DetalhePedido({ p, andamento, fotos }: { p: Pagamento; andamento
       <ul className="uni-detalhe-pecas">
         {pecas.map((i, k) => {
           const { nome, variacao } = partes(i.title);
-          const foto = fotos.get(String(i.id ?? ''));
+          const foto = fotoDaPeca(fotos, i);
           return (
             <li key={k}>
               <span className="uni-detalhe-foto">{foto && <Image src={publicImageUrl(foto)} alt="" fill sizes="64px" />}</span>

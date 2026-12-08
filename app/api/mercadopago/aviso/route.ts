@@ -3,7 +3,7 @@ import { after, NextResponse, type NextRequest } from 'next/server';
 import { processarPedido } from '@/lib/automacao/pedido';
 import { assinaturaValida, buscarPagamento, entregaEmTexto, formaDePagamento, pecasDoPagamento, type Pagamento } from '@/lib/checkout/mercadopago';
 import { enviarEmail, passosDoPedido, type ItemEmail } from '@/lib/contas/email';
-import { fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
+import { fotoDaPeca, fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { avisarNoCelular } from '@/lib/notificar/celular';
 import { formatPriceBRL } from '@/lib/format';
@@ -149,7 +149,7 @@ async function itensDoEmail(p: Pagamento): Promise<ItemEmail[]> {
   const fotos = await fotosDosPedidos([p]).catch(() => new Map<string, string>());
   return pecasDoPagamento(p).map((i) => {
     const [nome, ...resto] = String(i.title).split(' · ');
-    const caminho = fotos.get(String(i.id ?? ''));
+    const caminho = fotoDaPeca(fotos, i);
     let foto: string | null = null;
     try {
       foto = caminho ? publicImageUrl(caminho) : null;

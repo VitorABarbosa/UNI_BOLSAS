@@ -70,11 +70,30 @@ export async function fotosDosPedidos(pagamentos: Pagamento[]): Promise<Map<stri
     for (const prod of await listProductsForCheckout(ids)) {
       const foto = cardCoverImage(prod, null) ?? (prod.images[0] ? { storage_path: prod.images[0].storage_path } : null);
       if (foto) fotos.set(prod.id, foto.storage_path);
+      // A foto de cada cor: na hora de separar, a peça certa aparece na cor pedida.
+      for (const cor of prod.colors) {
+        const daCor = cardCoverImage(prod, cor);
+        if (daCor) fotos.set(chaveDaCor(prod.id, cor.name), daCor.storage_path);
+      }
     }
   } catch {
     // Sem fotos não é motivo pra não mostrar os pedidos.
   }
   return fotos;
+}
+
+const chaveDaCor = (productId: string, cor: string) => `${productId}|${cor.trim().toLowerCase()}`;
+
+/** A cor da peça pelo título do pagamento ("Nome · Cor · Tam. X"). */
+export function corDoTitulo(titulo: string): string | null {
+  return String(titulo ?? '').split(' · ').slice(1).find((p) => p && !p.startsWith('Tam.')) ?? null;
+}
+
+/** Foto da peça na cor comprada (ou a capa do produto, se a cor não tiver foto). */
+export function fotoDaPeca(fotos: Map<string, string>, item: { id?: string | number | null; title: string }): string | undefined {
+  const id = String(item.id ?? '');
+  const cor = corDoTitulo(item.title);
+  return (cor ? fotos.get(chaveDaCor(id, cor)) : undefined) ?? fotos.get(id);
 }
 
 /** Andamento (nota, etiqueta, rastreio) dos pedidos pagos. */
