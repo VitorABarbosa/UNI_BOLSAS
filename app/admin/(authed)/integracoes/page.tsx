@@ -10,7 +10,9 @@ import { NotificacoesCelular } from '@/components/admin/NotificacoesCelular';
 import { ResumoAgora } from '@/components/admin/ResumoAgora';
 import { aparelhos } from '@/lib/notificar/celular';
 import { AgenciasPostagem } from '@/components/admin/AgenciasPostagem';
-import { transportadorasComAgencias, type Transportadora } from '@/lib/automacao/agencias';
+import { agenciasDosCorreios, MAPA_CORREIOS, transportadorasComAgencias, type OpcaoAgencia, type Transportadora } from '@/lib/automacao/agencias';
+import { CorreiosPerto } from '@/components/admin/CorreiosPerto';
+import { STORE } from '@/lib/content/store';
 import { melhorEnvioConfigurado } from '@/lib/frete/melhorenvio';
 
 export const metadata = { title: 'Integrações · Uni Bolsas Admin' };
@@ -26,13 +28,16 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
   const comEnvio = melhorEnvioConfigurado();
   let transportadoras: Transportadora[] = [];
   let erroAgencias = false;
+  let correios: { pertoDaLoja: OpcaoAgencia[]; pertoDeCasa: OpcaoAgencia[] } = { pertoDaLoja: [], pertoDeCasa: [] };
   if (comEnvio) {
-    try {
-      transportadoras = await transportadorasComAgencias();
-    } catch (e) {
+    const [t, c] = await Promise.allSettled([transportadorasComAgencias(), agenciasDosCorreios()]);
+    if (t.status === 'fulfilled') transportadoras = t.value;
+    else {
       erroAgencias = true;
-      console.error('[integracoes] agências:', e instanceof Error ? e.message : e);
+      console.error('[integracoes] agências:', t.reason instanceof Error ? t.reason.message : t.reason);
     }
+    if (c.status === 'fulfilled') correios = c.value;
+    else console.error('[integracoes] agências dos Correios:', c.reason instanceof Error ? c.reason.message : c.reason);
   }
   const bling = blingConfigurado() ? await blingConectado().catch(() => ({ conectado: false })) : null;
 
@@ -62,6 +67,26 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
             </li>
           ))}
         </ul>
+
+        {comEnvio && (
+          <section id="correios" className="space-y-3 rounded-lg border-2 border-amber-300 bg-amber-50/40 p-4 text-sm">
+            <div>
+              <h2 className="text-base font-semibold">📦 Onde postar os pedidos · Correios</h2>
+              <p className="mt-1 text-stone-600">
+                A etiqueta dos Correios vale em <strong>qualquer agência</strong>: é só escolher a mais prática no dia. Entregue a caixa no
+                balcão, peça o comprovante e pronto, o rastreio chega sozinho para a cliente.
+              </p>
+            </div>
+            <CorreiosPerto
+              pertoDaLoja={correios.pertoDaLoja}
+              pertoDeCasa={correios.pertoDeCasa}
+              mapaLoja={MAPA_CORREIOS.loja}
+              mapaCasa={MAPA_CORREIOS.casa}
+              enderecoLoja={`${STORE.name} · ${STORE.district}`}
+              enderecoCasa={`${STORE.coleta.bairro}`}
+            />
+          </section>
+        )}
 
         <section className="space-y-3 rounded-lg border bg-white p-4 text-sm">
           <h2 className="font-medium">Notificações e resumos</h2>
@@ -100,9 +125,9 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
         </section>
 
         {comEnvio && (
-          <section id="agencias" className="rounded-lg border bg-white p-4 text-sm">
-            <div className="font-medium">Onde postar (Jadlog e outras transportadoras)</div>
-            <p className="mt-1 mb-3 text-stone-600">
+          <details id="agencias" className="rounded-lg border bg-white p-4 text-sm">
+            <summary className="cursor-pointer font-medium">Outras transportadoras (Jadlog e outras · não aparecem no site hoje)</summary>
+            <p className="mt-2 mb-3 text-stone-600">
               Os Correios aceitam a caixa em qualquer agência. As outras transportadoras pedem, na compra da etiqueta, a agência onde a
               loja vai deixar a caixa. Escolha a de cada uma: vale para os próximos pedidos e aparece no pedido como &ldquo;Levar a caixa
               em&rdquo;.
@@ -114,7 +139,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
             ) : (
               <p className="text-stone-500">Nenhuma transportadora com agência em São Paulo no Melhor Envio.</p>
             )}
-          </section>
+          </details>
         )}
 
         {focusConfigurada() && (

@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import { lerJson, gravarJson } from '@/lib/automacao/armazem';
 import { ErroAutomacao } from '@/lib/automacao/bling';
 import { soDigitos } from '@/lib/contas/regras';
@@ -19,10 +20,26 @@ export type Agencia = {
   id: number;
   name: string;
   status?: string;
-  address?: { address?: string; number?: string | null; district?: string; postal_code?: string; city?: { city?: string } };
+  address?: {
+    address?: string;
+    number?: string | null;
+    district?: string;
+    postal_code?: string;
+    city?: { city?: string };
+    latitude?: string | number | null;
+    longitude?: string | number | null;
+  };
 };
 
-export type OpcaoAgencia = { id: number; nome: string; endereco: string };
+export type OpcaoAgencia = {
+  id: number;
+  nome: string;
+  endereco: string;
+  /** Busca da agência no Google Maps. */
+  mapa: string;
+  /** Distância aproximada, em km (null enquanto o endereço não foi localizado). */
+  km?: number | null;
+};
 export type Transportadora = {
   id: number;
   nome: string;
@@ -45,6 +62,21 @@ export const textoDaAgencia = (a: Agencia) => {
 const enderecoDaAgencia = (a: Agencia) => {
   const e = a.address ?? {};
   return [[e.address, e.number].filter(Boolean).join(', '), e.district].filter(Boolean).join(' · ');
+};
+
+const mapaDaAgencia = (a: Agencia) => {
+  const e = a.address ?? {};
+  const q = [a.name, [e.address, e.number].filter(Boolean).join(' '), e.district, e.city?.city ?? STORE.coleta.municipio].filter(Boolean).join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+};
+
+/** Google Maps com todas as agências dos Correios perto de um endereço (vale mesmo sem a lista do Melhor Envio). */
+const mapaCorreiosPerto = (endereco: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`agência dos Correios perto de ${endereco}`)}`;
+
+export const MAPA_CORREIOS = {
+  loja: mapaCorreiosPerto(`${STORE.street}, ${STORE.district}, São Paulo`),
+  casa: mapaCorreiosPerto(`${STORE.coleta.rua}, ${STORE.coleta.bairro}, São Paulo`),
 };
 
 export async function lerAgenciasPreferidas(): Promise<Record<string, number>> {
@@ -105,7 +137,7 @@ export async function transportadorasComAgencias(): Promise<Transportadora[]> {
     if (s.company?.id && s.company.id !== 1) empresas.set(s.company.id, s.company.name ?? `Transportadora ${s.company.id}`);
   }
   const escolhidas = await lerAgenciasPreferidas().catch(() => ({}) as Record<string, number>);
-  const opcao = (a: Agencia): OpcaoAgencia => ({ id: a.id, nome: a.name, endereco: enderecoDaAgencia(a) });
+  const opcao = (a: Agencia): OpcaoAgencia => ({ id: a.id, nome: a.name, endereco: enderecoDaAgencia(a), mapa: mapaDaAgencia(a) });
   const lista = await Promise.all(
     [...empresas].map(async ([id, nome]) => {
       const agencias = await agenciasDa(id).catch(() => []);
@@ -120,4 +152,111 @@ export async function transportadorasComAgencias(): Promise<Transportadora[]> {
     }),
   );
   return lista.filter((t): t is Transportadora => !!t).sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
+// --- distância ----------------------------------------------------------------
+// Localiza endereços no OpenStreetMap (Nominatim, gratuito) e guarda o
+// resultado pra sempre (`config/geo.json`): cada endereço é procurado uma vez.
+// O Nominatim pede no máximo 1 consulta por segundo, então cada abertura do
+// painel localiza só alguns endereços novos; os outros entram nas próximas.
+
+type Ponto = { lat: number; lng: number };
+const ARQ_GEO = 'config/geo.json';
+const NOMINATIM = () => (process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/+$/, '');
+/** Quantos endereços novos localizar por abertura do painel (~1 por segundo). */
+const NOVOS_POR_VEZ = 6;
+
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function localizar(q: string): Promise<Ponto | null> {
+  const u = `${NOMINATIM()}/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(q)}`;
+  const r = await fetch(u, {
+    headers: { 'User-Agent': 'UniBolsas-painel/1.0 (unibolsas.store)', 'Accept-Language': 'pt-BR' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!r.ok) return null;
+  const [p] = (await r.json()) as { lat?: string; lon?: string }[];
+  const lat = Number(p?.lat), lng = Number(p?.lon);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+
+/** Linha reta entre dois pontos, em km. */
+function kmEntre(a: Ponto, b: Ponto): number {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+const consultaDaAgencia = (a: Agencia) => {
+  const e = a.address ?? {};
+  return [[e.address, e.number].filter(Boolean).join(', '), e.district, e.city?.city ?? 'São Paulo', 'SP'].filter(Boolean).join(', ');
+};
+
+const pontoDoME = (a: Agencia): Ponto | null => {
+  const lat = Number(a.address?.latitude), lng = Number(a.address?.longitude);
+  return a.address?.latitude != null && Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 ? { lat, lng } : null;
+};
+
+/**
+ * Pro painel: as agências dos Correios mais perto da loja (Brás) e de casa,
+ * em ordem de distância (km aproximado). A etiqueta dos Correios vale em
+ * qualquer uma; a lista é só pra achar a mais prática. Vem do Melhor Envio
+ * (id 1 = Correios).
+ */
+export async function agenciasDosCorreios(): Promise<{ pertoDaLoja: OpcaoAgencia[]; pertoDeCasa: OpcaoAgencia[] }> {
+  const todas = await agenciasDa(1);
+  const geo = (await lerJson<Record<string, Ponto | null>>(ARQ_GEO).catch(() => null)) ?? {};
+  let novos = 0;
+  let mudou = false;
+  const pendentes: string[] = [];
+  const ponto = async (q: string): Promise<Ponto | null> => {
+    if (q in geo) return geo[q] ?? null;
+    if (novos >= NOVOS_POR_VEZ) {
+      pendentes.push(q);
+      return null;
+    }
+    if (novos > 0) await espera(1100);
+    novos++;
+    const p = await localizar(q).catch(() => null);
+    geo[q] = p;
+    mudou = true;
+    return p;
+  };
+
+  const origens = {
+    loja: await ponto(`${STORE.street}, ${STORE.district}, São Paulo, SP`),
+    casa: await ponto(`${STORE.coleta.rua}, ${STORE.coleta.bairro}, São Paulo, SP`),
+  };
+
+  // Candidatas: as mais perto pelo CEP de cada ponto (o resto está longe demais pra importar).
+  const candidatas = [...new Map([...maisPerto(todas, STORE.cep, 20), ...maisPerto(todas, STORE.coleta.cep, 20)].map((a) => [a.id, a])).values()];
+  const pontos = new Map<number, Ponto | null>();
+  for (const a of candidatas) pontos.set(a.id, pontoDoME(a) ?? (await ponto(consultaDaAgencia(a))));
+  if (mudou) await gravarJson(ARQ_GEO, geo).catch(() => undefined);
+  // O que não deu tempo de localizar agora continua depois da página pronta (1 por segundo).
+  if (pendentes.length) {
+    after(async () => {
+      for (const q of pendentes.slice(0, 40)) {
+        await espera(1100);
+        geo[q] = await localizar(q).catch(() => null);
+      }
+      await gravarJson(ARQ_GEO, geo).catch(() => undefined);
+    });
+  }
+
+  const lista = (origem: Ponto | null, cep: string): OpcaoAgencia[] => {
+    const porCep = maisPerto(candidatas, cep, 20);
+    const comKm = porCep.map((a, ordemCep) => {
+      const p = pontos.get(a.id);
+      const km = origem && p ? Math.round(kmEntre(origem, p) * 10) / 10 : null;
+      return { a, km, ordemCep };
+    });
+    // Com distância primeiro (da menor pra maior); as ainda sem, depois, pela ordem do CEP.
+    comKm.sort((x, y) => (x.km ?? Infinity) - (y.km ?? Infinity) || x.ordemCep - y.ordemCep);
+    return comKm.slice(0, 10).map(({ a, km }) => ({ id: a.id, nome: a.name, endereco: enderecoDaAgencia(a), mapa: mapaDaAgencia(a), km }));
+  };
+
+  return { pertoDaLoja: lista(origens.loja, STORE.cep), pertoDeCasa: lista(origens.casa, STORE.coleta.cep) };
 }
