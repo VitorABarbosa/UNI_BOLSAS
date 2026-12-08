@@ -22,7 +22,7 @@ export type Agencia = {
   address?: { address?: string; number?: string | null; district?: string; postal_code?: string; city?: { city?: string } };
 };
 
-export type OpcaoAgencia = { id: number; nome: string; endereco: string };
+export type OpcaoAgencia = { id: number; nome: string; endereco: string; /** Busca da agência no Google Maps. */ mapa: string };
 export type Transportadora = {
   id: number;
   nome: string;
@@ -45,6 +45,21 @@ export const textoDaAgencia = (a: Agencia) => {
 const enderecoDaAgencia = (a: Agencia) => {
   const e = a.address ?? {};
   return [[e.address, e.number].filter(Boolean).join(', '), e.district].filter(Boolean).join(' · ');
+};
+
+const mapaDaAgencia = (a: Agencia) => {
+  const e = a.address ?? {};
+  const q = [a.name, [e.address, e.number].filter(Boolean).join(' '), e.district, e.city?.city ?? STORE.coleta.municipio].filter(Boolean).join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+};
+
+/** Google Maps com todas as agências dos Correios perto de um endereço (vale mesmo sem a lista do Melhor Envio). */
+const mapaCorreiosPerto = (endereco: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`agência dos Correios perto de ${endereco}`)}`;
+
+export const MAPA_CORREIOS = {
+  loja: mapaCorreiosPerto(`${STORE.street}, ${STORE.district}, São Paulo`),
+  casa: mapaCorreiosPerto(`${STORE.coleta.rua}, ${STORE.coleta.bairro}, São Paulo`),
 };
 
 export async function lerAgenciasPreferidas(): Promise<Record<string, number>> {
@@ -105,7 +120,7 @@ export async function transportadorasComAgencias(): Promise<Transportadora[]> {
     if (s.company?.id && s.company.id !== 1) empresas.set(s.company.id, s.company.name ?? `Transportadora ${s.company.id}`);
   }
   const escolhidas = await lerAgenciasPreferidas().catch(() => ({}) as Record<string, number>);
-  const opcao = (a: Agencia): OpcaoAgencia => ({ id: a.id, nome: a.name, endereco: enderecoDaAgencia(a) });
+  const opcao = (a: Agencia): OpcaoAgencia => ({ id: a.id, nome: a.name, endereco: enderecoDaAgencia(a), mapa: mapaDaAgencia(a) });
   const lista = await Promise.all(
     [...empresas].map(async ([id, nome]) => {
       const agencias = await agenciasDa(id).catch(() => []);
@@ -120,4 +135,18 @@ export async function transportadorasComAgencias(): Promise<Transportadora[]> {
     }),
   );
   return lista.filter((t): t is Transportadora => !!t).sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
+/**
+ * Pro painel: as agências dos Correios mais perto da loja (Brás) e de casa.
+ * A etiqueta dos Correios vale em qualquer uma; a lista é só pra achar a mais
+ * prática. Vem do Melhor Envio (id 1 = Correios).
+ */
+export async function agenciasDosCorreios(): Promise<{ pertoDaLoja: OpcaoAgencia[]; pertoDeCasa: OpcaoAgencia[] }> {
+  const todas = await agenciasDa(1);
+  const opcao = (a: Agencia): OpcaoAgencia => ({ id: a.id, nome: a.name, endereco: enderecoDaAgencia(a), mapa: mapaDaAgencia(a) });
+  return {
+    pertoDaLoja: maisPerto(todas, STORE.cep, 6).map(opcao),
+    pertoDeCasa: maisPerto(todas, STORE.coleta.cep, 6).map(opcao),
+  };
 }
