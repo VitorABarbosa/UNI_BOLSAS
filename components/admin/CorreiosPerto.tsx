@@ -5,6 +5,15 @@ import type { OpcaoAgencia } from '@/lib/automacao/agencias';
 
 type Onde = 'loja' | 'casa';
 
+const fmtKm = (km: number) => (km < 1 ? `${Math.round(km * 1000 / 50) * 50} m` : `${km.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`);
+
+/** Tempo estimado: a pé até ~1,5 km, de carro acima (linha reta × 1,3 pelas ruas). */
+function tempo(km: number): string {
+  const ruas = km * 1.3;
+  if (km <= 1.5) return `~${Math.max(5, Math.round((ruas * 12) / 5) * 5)} min a pé`;
+  return `~${Math.max(5, Math.round((ruas * 3 + 3) / 5) * 5)} min de carro`;
+}
+
 /**
  * Onde levar os pedidos dos Correios: a etiqueta vale em qualquer agência,
  * então é só escolher a mais prática. Filtro entre "perto da loja" (Brás) e
@@ -59,7 +68,15 @@ export function CorreiosPerto({
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-medium leading-snug">{a.nome}</span>
+                <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <span className="font-medium leading-snug">{a.nome}</span>
+                  {a.km != null ? (
+                    <span className="whitespace-nowrap rounded-full bg-stone-900 px-2 py-0.5 text-[11px] font-semibold text-white">≈ {fmtKm(a.km)}</span>
+                  ) : (
+                    <span className="whitespace-nowrap text-[11px] text-stone-400">calculando distância…</span>
+                  )}
+                </span>
+                {a.km != null && <span className="block text-xs font-medium text-amber-800">{tempo(a.km)}</span>}
                 <span className="block text-xs text-stone-500">{a.endereco || 'Endereço não informado'}</span>
                 <a href={a.mapa} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-xs font-medium text-stone-900 underline">
                   Abrir no mapa ↗
@@ -83,7 +100,8 @@ export function CorreiosPerto({
         Ver todas as agências {onde === 'loja' ? 'perto da loja' : 'perto de casa'} no Google Maps ↗
       </a>
       <p className="text-xs text-stone-500">
-        Ordem aproximada pela proximidade do CEP. Confira o horário no mapa antes de ir: algumas agências fecham cedo ou não abrem sábado.
+        Da mais perto para a mais longe. Distância em linha reta e tempo estimado, só para comparar: o caminho real aparece no mapa. Confira
+        o horário antes de ir, porque algumas agências fecham cedo ou não abrem sábado.
       </p>
     </div>
   );
