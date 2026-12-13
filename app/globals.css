@@ -5498,7 +5498,7 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-fav-card:active { transform: scale(0.9); }
 .uni-fav-card.is-salva { color: #B3261E; }
 .uni-fav-topo { color: #B3261E; }
-.uni-pdp-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+.uni-pdp-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
 .uni-pdp-acao {
   display: inline-flex;
   align-items: center;
