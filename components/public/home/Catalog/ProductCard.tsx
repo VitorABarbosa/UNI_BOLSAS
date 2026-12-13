@@ -12,6 +12,7 @@ import { usePedido } from '@/hooks/usePedido';
 import { adicionarAoPedido } from '@/lib/pedido';
 import { itemDaPeca } from '@/components/public/pedido/AdicionarAoPedido';
 import { PEDIDO_MINIMO_CURTO } from '@/lib/content/atacado';
+import { CoracaoDoCard } from '@/components/public/favoritos/BotaoFavorito';
 
 type ProductCardProps = {
   product: ProductWithRelations;
@@ -143,6 +144,9 @@ export function ProductCard({
         ) : (
           isNew && <div className="uni-card-badge is-new">Novidade</div>
         )}
+        <CoracaoDoCard
+          peca={{ productId: product.id, slug: product.slug, name: product.name, image: cardCoverImage(product, selected)?.storage_path ?? null }}
+        />
         {hasAnyImage &&
           layers.map(({ key, img }, i) =>
             img ? (

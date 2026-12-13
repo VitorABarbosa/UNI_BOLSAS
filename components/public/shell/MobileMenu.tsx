@@ -59,6 +59,9 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
         <Link href="/#visite" onClick={close} className="uni-mobile-menu-link">
           V<em>i</em>site a loja
         </Link>
+        <Link href="/favoritos" onClick={close} className="uni-mobile-menu-link">
+          Fav<em>o</em>ritos
+        </Link>
         {contas && (
           <Link href="/conta" onClick={close} className="uni-mobile-menu-link">
             Minha c<em>o</em>nta

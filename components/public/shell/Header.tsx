@@ -11,6 +11,7 @@ import { waGeneral } from '@/lib/whatsapp';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { PedidoBotao } from '@/components/public/pedido/PedidoDrawer';
 import { ContaBotao } from '@/components/public/conta/ContaBotao';
+import { FavoritosBotao } from '@/components/public/favoritos/FavoritosBotao';
 
 /**
  * As seções do menu. Os endereços começam em `/` de propósito: `#catalogo`
@@ -97,6 +98,7 @@ export function Header() {
           </nav>
           <div className="uni-header-right">
             <ContaBotao />
+            <FavoritosBotao />
             <PedidoBotao />
             {/* Com a compra pelo site, o topo não leva ao WhatsApp: a sacola ao lado já é o caminho. */}
             {!COMPRA_NO_SITE && (
