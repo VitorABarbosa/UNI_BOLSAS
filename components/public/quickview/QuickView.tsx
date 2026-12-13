@@ -11,6 +11,9 @@ import { cardCoverImage, galleryImages } from '@/lib/product-images';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { productPrice } from '@/lib/product-price';
 import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { SITE_URL } from '@/lib/seo';
+import { BotaoFavoritar } from '@/components/public/favoritos/BotaoFavorito';
+import { Compartilhar } from '@/components/public/favoritos/Compartilhar';
 
 type QuickViewProps = {
   product: ProductWithRelations;
@@ -208,6 +211,16 @@ export function QuickView({
               Atacado ·{' '}
               {product.price_wholesale ?? `pedido mínimo de ${PEDIDO_MINIMO} peças`}
             </span>
+          </div>
+          <div className="uni-pdp-acoes">
+            <BotaoFavoritar
+              peca={{ productId: product.id, slug: product.slug, name: product.name, image: cardCoverImage(product, color)?.storage_path ?? null }}
+            />
+            <Compartilhar
+              url={`${SITE_URL}/produtos/${product.slug}`}
+              titulo={product.name}
+              texto={`${product.name} · ${price.currentLabel} cada no atacado (mínimo ${PEDIDO_MINIMO} peças, pode misturar modelos)`}
+            />
           </div>
           {/* Peça sem cor cadastrada (comum nas importadas) não mostra "Cor: —". */}
           {product.colors.length > 0 && (
