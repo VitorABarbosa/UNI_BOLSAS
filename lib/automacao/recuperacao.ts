@@ -85,6 +85,11 @@ export async function descadastrar(clienteId: string): Promise<void> {
   await gravarJson(caminhoEstado(clienteId), e);
 }
 
+/** Pediu pra sair da lista (vale pros lembretes e pras novidades). */
+export async function saiuDaLista(clienteId: string): Promise<boolean> {
+  return Boolean((await lerJson<Estado>(caminhoEstado(clienteId)).catch(() => null))?.descadastrado);
+}
+
 // --- montagem dos e-mails -------------------------------------------------------
 
 const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? '';

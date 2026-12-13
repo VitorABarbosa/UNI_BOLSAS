@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { checarPedidos } from '@/lib/automacao/pedido';
 import { enviarResumosNaHora } from '@/lib/notificar/resumos';
 import { recuperarVendas } from '@/lib/automacao/recuperacao';
+import { novidadesNaHora } from '@/lib/automacao/novidades-email';
 
 /**
  * Checagem automática dos pedidos, chamada de hora em hora pelo GitHub
@@ -12,7 +13,8 @@ import { recuperarVendas } from '@/lib/automacao/recuperacao';
  * Atualiza rastreio/postagem/entrega dos pedidos enviados (e manda os
  * e-mails de atualização) e tenta de novo nota/etiqueta que tinham falhado.
  * Também manda o resumo do dia (a partir das 20h) e o da semana (segunda,
- * a partir das 8h), no celular e por e-mail.
+ * a partir das 8h), no celular e por e-mail, os lembretes de sacola e o
+ * e-mail de novidades quando uma bolsa nova entra no ar.
  * É seguro chamar quantas vezes for: cada passo e cada e-mail roda uma vez.
  */
 export const dynamic = 'force-dynamic';
@@ -41,7 +43,12 @@ export async function GET(req: NextRequest) {
       console.error('[recuperacao] falhou:', e instanceof Error ? e.message : e);
       return { sacolas: 0, cadastros: 0 };
     });
-    return NextResponse.json({ ok: true, ...checagem, resumos, recuperacao });
+    // Bolsa nova no ar: e-mail de novidades pras clientes.
+    const novidades = await novidadesNaHora().catch((e) => {
+      console.error('[novidades] falhou:', e instanceof Error ? e.message : e);
+      return { enviados: 0, pecas: 0 };
+    });
+    return NextResponse.json({ ok: true, ...checagem, resumos, recuperacao, novidades });
   } catch (e) {
     console.error('[checagem] falhou:', e instanceof Error ? e.message : e);
     return NextResponse.json({ ok: false }, { status: 502 });

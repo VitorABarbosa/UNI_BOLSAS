@@ -41,6 +41,8 @@ export type Email = {
   itens?: ItemEmail[];
   /** Linhas do resumo (a última é o total, em negrito). */
   resumo?: [string, string][];
+  /** Peças em destaque, com foto grande e link (e-mail de novidades). */
+  vitrine?: { nome: string; preco: string; de?: string | null; foto: string | null; url: string }[];
   /** Lembretes (sacola, cadastro sem compra): link pra sair da lista. */
   descadastro?: string;
   /** Pra onde vai a resposta (ex.: o aviso de venda responde direto pra cliente). */
@@ -98,6 +100,19 @@ function blocoItens(itens: ItemEmail[]): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 0">${linhas}</table>`;
 }
 
+function blocoVitrine(pecas: NonNullable<Email['vitrine']>): string {
+  return pecas
+    .map(
+      (p) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0"><tr><td>
+${p.foto ? `<a href="${esc(p.url)}" style="text-decoration:none"><img src="${esc(p.foto)}" width="498" alt="${esc(p.nome)}" style="display:block;width:100%;max-width:498px;height:auto;border:1px solid ${COR.linha}"></a>` : ''}
+<p style="font:400 19px/1.3 ${SERIFA};color:${COR.tinta};margin:14px 0 6px"><a href="${esc(p.url)}" style="color:${COR.tinta};text-decoration:none">${esc(p.nome)}</a></p>
+<p style="font:600 15px/1.4 ${SANS};color:${COR.tinta};margin:0 0 8px">${p.de ? `<span style="font-weight:400;color:${COR.suave};text-decoration:line-through">${esc(p.de)}</span> ` : ''}${esc(p.preco)} <span style="font-weight:400;font-size:12px;color:${COR.suave}">cada, no atacado</span></p>
+<a href="${esc(p.url)}" style="font:600 12px/1 ${SANS};letter-spacing:.12em;text-transform:uppercase;color:${COR.couro};text-decoration:none">Ver o modelo →</a>
+</td></tr></table>`,
+    )
+    .join('');
+}
+
 function blocoResumo(resumo: [string, string][]): string {
   const linhas = resumo
     .map(([rotulo, valor], k) => {
@@ -139,6 +154,7 @@ ${
   ${e.paragrafos.map((p) => `<p style="font:15px/1.6 ${SANS};color:${COR.texto};margin:0 0 12px">${esc(p)}</p>`).join('')}
   ${e.destaque ? blocoDestaque(e.destaque) : ''}
   ${e.itens?.length ? blocoItens(e.itens) : ''}
+  ${e.vitrine?.length ? blocoVitrine(e.vitrine) : ''}
   ${e.resumo?.length ? blocoResumo(e.resumo) : ''}
   ${botao}
   <p style="font:12px/1.5 ${SANS};color:${COR.suave};margin:24px 0 0;padding-top:16px;border-top:1px solid ${COR.linha}">${esc(e.rodape ?? 'Se não foi você, pode ignorar este e-mail: nada muda na sua conta.')}</p>
@@ -148,7 +164,7 @@ ${
   <p style="font:12px/1.6 ${SANS};color:${COR.suave};margin:0">${esc(`${STORE.name} · ${STORE.unit}`)}<br>${esc(`${STORE.street} · ${STORE.district} · ${STORE.city}`)}<br>
   <a href="https://instagram.com/${INSTAGRAM_HANDLE}" style="color:${COR.suave}">@${INSTAGRAM_HANDLE}</a> · <a href="${SITE_URL}" style="color:${COR.suave}">${esc(SITE_URL.replace(/^https?:\/\//, ''))}</a></p>
   <p style="font:10px/1.5 ${SANS};color:#9A9184;margin:10px 0 0">${esc(`${STORE.razaoSocial} · CNPJ ${STORE.cnpj}`)}</p>
-  ${e.descadastro ? `<p style="font:10px/1.5 ${SANS};color:#9A9184;margin:8px 0 0">Não quer receber estes lembretes? <a href="${esc(e.descadastro)}" style="color:#9A9184">Sair da lista</a></p>` : ''}
+  ${e.descadastro ? `<p style="font:10px/1.5 ${SANS};color:#9A9184;margin:8px 0 0">Não quer receber estes e-mails? <a href="${esc(e.descadastro)}" style="color:#9A9184">Sair da lista</a></p>` : ''}
 </td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -160,13 +176,14 @@ function texto(e: Email): string {
     ...e.paragrafos,
     ...(e.destaque ? ['', `${e.destaque.rotulo}: ${e.destaque.valor}`, ...(e.destaque.dica ? [e.destaque.dica] : [])] : []),
     ...(e.itens?.length ? ['', ...e.itens.map((i) => `${i.qtd != null ? `${i.qtd} × ` : ''}${i.nome}${i.detalhe ? ` (${i.detalhe})` : ''} — ${i.valor}`)] : []),
+    ...(e.vitrine?.length ? ['', ...e.vitrine.map((p) => `${p.nome} — ${p.preco} cada: ${p.url}`)] : []),
     ...(e.resumo?.length ? ['', ...e.resumo.map(([r, v]) => `${r}: ${v}`)] : []),
     ...(e.botao ? ['', `${e.botao.texto}: ${e.botao.url}`] : []),
     '',
     e.rodape ?? 'Se não foi você, ignore este e-mail.',
     '',
     `Uni Bolsas · ${STORE.name}, ${STORE.unit} · ${STORE.street}, ${STORE.district} · WhatsApp wa.me/${WHATSAPP_NUMBER}`,
-    ...(e.descadastro ? ['', `Não quer receber estes lembretes? ${e.descadastro}`] : []),
+    ...(e.descadastro ? ['', `Não quer receber estes e-mails? ${e.descadastro}`] : []),
   ].join('\n');
 }
 
@@ -192,6 +209,8 @@ export async function enviarEmail(e: Email): Promise<boolean> {
         html: html(e),
         text: texto(e),
         ...(e.responderPara ? { reply_to: e.responderPara } : {}),
+        // "Cancelar inscrição" do próprio Gmail/Outlook, com um clique.
+        ...(e.descadastro ? { headers: { 'List-Unsubscribe': `<${e.descadastro}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
       }),
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),

@@ -5,6 +5,8 @@ import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { listarClientes, type ClienteAdmin } from '@/lib/admin/clientes';
 import { carregarPedidos, whatsDaCliente } from '@/lib/admin/pedidos';
 import { formatPriceBRL } from '@/lib/format';
+import { NovidadesEmail } from '@/components/admin/NovidadesEmail';
+import { painelNovidades, type PainelNovidades } from '@/lib/automacao/novidades-email';
 
 export const metadata = { title: 'Clientes · Uni Bolsas Admin' };
 export const dynamic = 'force-dynamic';
@@ -42,6 +44,13 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
     compras.set(id, c);
   }
 
+  let novidades: PainelNovidades | null = null;
+  try {
+    novidades = await painelNovidades();
+  } catch (e) {
+    console.error('[admin/novidades]', e instanceof Error ? e.message : e);
+  }
+
   const termo = q.trim().toLowerCase();
   const digitos = termo.replace(/\D/g, '');
   const visiveis = clientes
@@ -62,6 +71,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           <Numero rotulo="Já compraram" valor={String(compradoras)} />
           <Numero rotulo="Sem confirmar e-mail" valor={String(clientes.filter((c) => !c.confirmado).length)} />
         </div>
+
+        {novidades && <NovidadesEmail painel={novidades} />}
 
         <form className="flex flex-wrap gap-2" action="/admin/clientes">
           <input
