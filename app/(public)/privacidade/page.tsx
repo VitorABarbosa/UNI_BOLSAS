@@ -149,6 +149,12 @@ export default function PrivacidadePage() {
                 frete, emitir a nota fiscal e atender trocas — e mandar os
                 e-mails da conta (confirmação, nova senha, pedido).
               </li>
+              <li>
+                com o e-mail de quem tem conta: avisar quando chegam bolsas
+                novas e lembrar das peças deixadas na sacola. Todo e-mail
+                desses tem o link &ldquo;Sair da lista&rdquo; no rodapé, e um
+                clique basta para parar (os e-mails do pedido continuam).
+              </li>
             </ul>
             <p>
               Não usamos esses dados para publicidade dirigida, não montamos

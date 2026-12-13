@@ -2,7 +2,7 @@ import { type NextRequest } from 'next/server';
 import { assinaturaValida, descadastrar } from '@/lib/automacao/recuperacao';
 import { SITE_URL } from '@/lib/seo';
 
-/** "Sair da lista" dos e-mails de lembrete (sacola esquecida, cadastro sem compra). */
+/** "Sair da lista" dos e-mails de lembrete e de novidades (sacola esquecida, cadastro sem compra, peças novas). */
 export const dynamic = 'force-dynamic';
 
 const pagina = (titulo: string, texto: string, status = 200) =>
@@ -17,6 +17,19 @@ const pagina = (titulo: string, texto: string, status = 200) =>
 </div></body></html>`,
     { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
   );
+
+/** "Cancelar inscrição" de um clique do Gmail/Outlook (cabeçalho List-Unsubscribe-Post). */
+export async function POST(req: NextRequest) {
+  const u = req.nextUrl.searchParams.get('u') ?? '';
+  const t = req.nextUrl.searchParams.get('t') ?? '';
+  if (!/^[0-9a-f-]{36}$/i.test(u) || !assinaturaValida(u, t)) return new Response(null, { status: 400 });
+  try {
+    await descadastrar(u);
+    return new Response(null, { status: 200 });
+  } catch {
+    return new Response(null, { status: 500 });
+  }
+}
 
 export async function GET(req: NextRequest) {
   const u = req.nextUrl.searchParams.get('u') ?? '';
