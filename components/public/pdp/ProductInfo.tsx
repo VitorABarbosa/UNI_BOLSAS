@@ -8,6 +8,9 @@ import { AdicionarAoPedido } from '@/components/public/pedido/AdicionarAoPedido'
 import { cardCoverImage } from '@/lib/product-images';
 import { productPrice } from '@/lib/product-price';
 import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { SITE_URL } from '@/lib/seo';
+import { BotaoFavoritar } from '@/components/public/favoritos/BotaoFavorito';
+import { Compartilhar } from '@/components/public/favoritos/Compartilhar';
 
 type ProductInfoProps = {
   product: ProductWithRelations;
@@ -53,6 +56,16 @@ export function ProductInfo({
           Atacado ·{' '}
           {product.price_wholesale ?? `pedido mínimo de ${PEDIDO_MINIMO} peças`}
         </span>
+      </div>
+      <div className="uni-pdp-acoes">
+        <BotaoFavoritar
+          peca={{ productId: product.id, slug: product.slug, name: product.name, image: cardCoverImage(product, color)?.storage_path ?? null }}
+        />
+        <Compartilhar
+          url={`${SITE_URL}/produtos/${product.slug}`}
+          titulo={product.name}
+          texto={`${product.name} · ${price.currentLabel} cada no atacado (mínimo ${PEDIDO_MINIMO} peças, pode misturar modelos)`}
+        />
       </div>
       <FichaPeca ficha={product} />
       {/* Peça sem cor cadastrada (comum nas importadas) não mostra "Cor: —". */}

@@ -274,18 +274,20 @@ export function SingleBagIcon({
   );
 }
 
+/** Coração; `cheio` quando a peça está nos favoritos. */
 export function HeartIcon({
   size = 14,
   color = 'currentColor',
   className,
   style,
-}: IconProps) {
+  cheio = false,
+}: IconProps & { cheio?: boolean }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={cheio ? color : 'none'}
       stroke={color}
       strokeWidth="1.6"
       strokeLinecap="round"
@@ -425,6 +427,17 @@ export function UserIcon({
     >
       <circle cx="12" cy="8" r="3.6" />
       <path d="M4.8 20c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6" />
+    </svg>
+  );
+}
+
+/** Compartilhar: caixa com seta pra cima. */
+export function ShareIcon({ size = 18, color = 'currentColor', className, style }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden="true">
+      <path d="M12 3v12" />
+      <path d="m7.5 7.5 4.5-4.5 4.5 4.5" />
+      <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
     </svg>
   );
 }

@@ -8,6 +8,7 @@ import { CookieConsent } from '@/components/public/shell/CookieConsent';
 import { GoogleAnalytics } from '@/components/public/shell/GoogleAnalytics';
 import { PedidoDrawer } from '@/components/public/pedido/PedidoDrawer';
 import { SincronizarSacola } from '@/components/public/pedido/SincronizarSacola';
+import { SincronizarFavoritos } from '@/components/public/favoritos/SincronizarFavoritos';
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
@@ -19,6 +20,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <FloatingWA />
       <PedidoDrawer />
       <SincronizarSacola />
+      <SincronizarFavoritos />
       <SiteAnalytics />
       <CookieConsent />
       <GoogleAnalytics />

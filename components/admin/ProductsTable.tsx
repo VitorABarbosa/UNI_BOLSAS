@@ -12,6 +12,7 @@ import {
   ChevronsUp,
   EyeOff,
   GripVertical,
+  Link2,
   ListOrdered,
   MoreHorizontal,
   Plus,
@@ -54,6 +55,7 @@ import {
   reorderProducts,
 } from '@/app/admin/_actions/products';
 import { publicImageUrl } from '@/lib/supabase/image-url';
+import { SITE_URL } from '@/lib/seo';
 import { MAX_FEATURED } from '@/lib/catalog/featured';
 
 export type ProductListRow = {
@@ -486,6 +488,26 @@ export function ProductsTable({
   };
 
 
+  /** Link da bolsa pra mandar à cliente: no celular abre o compartilhar (WhatsApp…), no computador copia. */
+  const enviarLink = async (row: ProductListRow) => {
+    const url = `${SITE_URL}/produtos/${row.slug}`;
+    if (!row.active) toast.warning('Esta peça está fora do site: ative antes de mandar o link.');
+    if (typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: row.name, url });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Link copiado. É só colar no WhatsApp da cliente.');
+    } catch {
+      window.prompt('Copie o link:', url);
+    }
+  };
+
   const menuDe = (row: ProductListRow) => (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -500,6 +522,9 @@ export function ProductsTable({
           onClick={() => router.push(`/admin/produtos/${row.id}`)}
         >
           Editar
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void enviarLink(row)}>
+          <Link2 className="mr-2 h-4 w-4" /> Enviar link da bolsa
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => moveParaOTopo(row.id)}
