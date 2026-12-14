@@ -4,6 +4,7 @@ import { createAnonClient } from '@/lib/supabase/anon';
 import type { CampaignPricing } from '@/lib/product-price';
 import type { Database } from '@/types/db';
 import { readFeaturedIds } from '@/lib/catalog/featured-store';
+import { lerEsgotadas } from '@/lib/catalog/esgotadas-store';
 
 type ProductRow = Database['public']['Tables']['products']['Row'];
 type CategoryRow = Database['public']['Tables']['categories']['Row'];
@@ -22,7 +23,24 @@ export type ProductWithRelations = ProductRow & {
   shopee?: { price: number | null; original_price: number | null } | null;
   /** Campanhas do painel às quais o produto pertence. */
   campaigns?: { campaign: CampaignPricing | null }[] | null;
+  /** Ids das cores marcadas como esgotadas no painel (elas vão pro fim da lista). */
+  esgotadas?: string[];
 };
+
+/**
+ * Marca as cores esgotadas e põe as disponíveis primeiro: a cor que abre
+ * selecionada no card e na página é sempre uma que dá pra comprar.
+ */
+async function comEsgotadas<T extends ProductWithRelations>(lista: T[]): Promise<T[]> {
+  const esgotadas = await lerEsgotadas();
+  if (esgotadas.size === 0) return lista;
+  return lista.map((p) => {
+    const delas = p.colors.filter((c) => esgotadas.has(c.id)).map((c) => c.id);
+    if (delas.length === 0) return p;
+    const colors = [...p.colors.filter((c) => !esgotadas.has(c.id)), ...p.colors.filter((c) => esgotadas.has(c.id))];
+    return { ...p, colors, esgotadas: delas };
+  });
+}
 
 /**
  * Trechos OPCIONAIS do select — cada um depende de uma tabela que pode não
@@ -114,7 +132,7 @@ export async function listActiveProducts(): Promise<ProductWithRelations[]> {
     LIST_SELECT,
     'listActiveProducts',
   );
-  return (data ?? []).map(sortRelations);
+  return comEsgotadas((data ?? []).map(sortRelations));
 }
 
 /**
@@ -150,7 +168,7 @@ export async function listFeaturedProducts(): Promise<ProductWithRelations[]> {
     );
     return [];
   }
-  return (data ?? []).map(sortRelations);
+  return comEsgotadas((data ?? []).map(sortRelations));
 }
 
 export async function getProductBySlug(
@@ -168,7 +186,7 @@ export async function getProductBySlug(
     PDP_SELECT,
     'getProductBySlug',
   );
-  return data ? sortRelations(data) : null;
+  return data ? (await comEsgotadas([sortRelations(data)]))[0]! : null;
 }
 
 export async function listRelatedProducts(
@@ -191,7 +209,7 @@ export async function listRelatedProducts(
     LIST_SELECT,
     'listRelatedProducts',
   );
-  return (data ?? []).map(sortRelations);
+  return comEsgotadas((data ?? []).map(sortRelations));
 }
 
 export type ProductSlugRow = Pick<ProductRow, 'slug' | 'updated_at'>;
@@ -235,5 +253,5 @@ export async function listProductsForCheckout(ids: string[]): Promise<ProductWit
     `${LIST_SELECT.trimEnd()},\n  weight, dimensions\n`,
     'listProductsForCheckout',
   );
-  return (data ?? []).map(sortRelations);
+  return comEsgotadas((data ?? []).map(sortRelations));
 }

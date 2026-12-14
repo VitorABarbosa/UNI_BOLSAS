@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { usePedido } from '@/hooks/usePedido';
 import { mudarQuantidade, QTD_MAXIMA, removerDoPedido } from '@/lib/pedido';
 import { formatPriceBRL } from '@/lib/format';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
+import { DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { waGeneral } from '@/lib/whatsapp';
 import { publicImageUrl } from '@/lib/supabase/image-url';
@@ -47,6 +47,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   const [cotacao, setCotacao] = useState<{ chave: string; c: Cotacao } | null>(null);
   const [erroCotacao, setErroCotacao] = useState<string | null>(null);
   const [modo, setModo] = useState<'retirada' | 'enviar'>('retirada');
+  const [forma, setForma] = useState<'pix' | 'cartao'>(DESCONTO_PIX > 0 ? 'pix' : 'cartao');
   const [servico, setServico] = useState<number | null>(null);
   const [fretes, setFretes] = useState<{ cep: string; chave: string; opcoes: OpcaoFrete[] } | null>(null);
   const [freteMsg, setFreteMsg] = useState<string | null>(null);
@@ -139,7 +140,12 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   const fretesValidos = fretes && fretes.cep === soDigitos(end.cep) && fretes.chave === chave ? fretes : null;
   const opcaoSel = fretesValidos && servico != null ? (fretesValidos.opcoes.find((o) => o.id === servico) ?? null) : null;
   const freteEscolhido = modo === 'retirada' || !!opcaoSel;
-  const totalAgora = c.total + (modo === 'enviar' && opcaoSel ? opcaoSel.preco : 0);
+  const fretePreco = modo === 'enviar' && opcaoSel ? opcaoSel.preco : 0;
+  const noPix = forma === 'pix' && DESCONTO_PIX > 0;
+  const descontoPix = Math.round((c.total - c.totalPix) * 100) / 100;
+  const totalPix = c.totalPix + fretePreco;
+  const totalCartao = c.total + fretePreco;
+  const totalAgora = noPix ? totalPix : totalCartao;
 
   const calcularFrete = (cepDigitado = end.cep) => {
     setFreteMsg(null);
@@ -194,6 +200,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
         entrega: modo === 'retirada' ? 'retirada' : 'envio',
         endereco: mostraEndereco ? end : undefined,
         servicoFrete: modo === 'enviar' && opcaoSel ? opcaoSel.id : undefined,
+        forma,
       });
       if (!r.ok) {
         setErro({ msg: r.erro, campos: r.campos });
@@ -456,6 +463,29 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
             ))}
             {c.linhas.length > 6 && <li className="is-mais">+{c.linhas.length - 6}</li>}
           </ul>
+          {DESCONTO_PIX > 0 && (
+            <fieldset className="uni-checkout-forma">
+              <legend>Como quer pagar</legend>
+              <label className={noPix ? 'is-sel' : ''}>
+                <input type="radio" name="forma" checked={noPix} onChange={() => setForma('pix')} />
+                <span>
+                  <strong>
+                    Pix <em>{DESCONTO_PIX}% off</em>
+                  </strong>
+                  <small>Aprovado na hora</small>
+                </span>
+                <b>{formatPriceBRL(totalPix)}</b>
+              </label>
+              <label className={!noPix ? 'is-sel' : ''}>
+                <input type="radio" name="forma" checked={!noPix} onChange={() => setForma('cartao')} />
+                <span>
+                  <strong>Cartão ou boleto</strong>
+                  <small>Crédito, débito ou boleto, sem desconto</small>
+                </span>
+                <b>{formatPriceBRL(totalCartao)}</b>
+              </label>
+            </fieldset>
+          )}
           <div className="uni-checkout-total">
             <div>
               <span>
@@ -463,6 +493,12 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
               </span>
               <span>{formatPriceBRL(c.total)}</span>
             </div>
+            {noPix && descontoPix > 0 && (
+              <div className="is-desconto">
+                <span>Desconto no Pix ({DESCONTO_PIX}%)</span>
+                <span>− {formatPriceBRL(descontoPix)}</span>
+              </div>
+            )}
             <div>
               <span>Frete{modo === 'enviar' && opcaoSel ? ` · ${opcaoSel.transportadora} ${opcaoSel.nome}` : ''}</span>
               <span>{modo === 'retirada' ? 'Grátis' : opcaoSel ? precoFrete(opcaoSel) : 'Calcule pelo CEP'}</span>
@@ -493,11 +529,13 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                 ? 'Abrindo o Mercado Pago…'
                 : !freteEscolhido
                   ? 'Calcule o frete para continuar'
-                  : `Pagar ${formatPriceBRL(totalAgora)} com Mercado Pago`}
+                  : `Pagar ${formatPriceBRL(totalAgora)} ${noPix ? 'no Pix' : DESCONTO_PIX > 0 ? 'no cartão ou boleto' : 'com Mercado Pago'}`}
             </button>
           )}
           <p className="uni-conta-pequeno uni-checkout-nota">
-            Pix, cartão ou boleto na tela segura do Mercado Pago. Os dados do cartão não passam pelo nosso site.
+            {DESCONTO_PIX > 0
+              ? `O pagamento é na tela segura do Mercado Pago${noPix ? ', com o QR code do Pix' : ''}. Os dados do cartão não passam pelo nosso site.`
+              : 'Pix, cartão ou boleto na tela segura do Mercado Pago. Os dados do cartão não passam pelo nosso site.'}
             <br />
             Ao pagar, você concorda com os <Link href="/termos" target="_blank">Termos de compra</Link> e a{' '}
             <Link href="/trocas" target="_blank">Política de trocas</Link>.

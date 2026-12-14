@@ -40,6 +40,8 @@ export type Cotacao = {
   removidas: string[];
   pecas: number;
   total: number;
+  /** Total das peças pagando no Pix (com o desconto). */
+  totalPix: number;
 };
 
 /** retirada na loja · envio com frete calculado (Melhor Envio) · envio com frete a combinar */

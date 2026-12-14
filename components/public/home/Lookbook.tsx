@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BagIcon } from '@/components/public/icons';
 import { itemDaPeca } from '@/components/public/pedido/AdicionarAoPedido';
 import { adicionarAoPedido } from '@/lib/pedido';
+import { corEsgotada } from '@/lib/esgotadas';
 import { productPrice } from '@/lib/product-price';
 import { fotoDoLook, nn, tomDo, type LookConfig } from '@/lib/content/lookbook';
 import type { ProductWithRelations } from '@/lib/queries/products';
@@ -279,6 +280,10 @@ export function Lookbook({ looks }: { looks: LookDaVitrine[] }) {
               type="button"
               className="uni-lb-painel-btn is-cheio"
               onClick={() => {
+                if (corEsgotada(produto, cor)) {
+                  window.location.assign(`/produtos/${produto.slug}`);
+                  return;
+                }
                 adicionarAoPedido(itemDaPeca(produto, cor, undefined, atualLook.cfg.fotoPedido));
                 setAdicionado(atualLook.cfg.look);
               }}
@@ -459,6 +464,10 @@ export function LookbookCelular({ looks }: { looks: LookDaVitrine[] }) {
                   type="button"
                   className={'uni-lbm-comprar' + (adicionado === cfg.look ? ' is-feito' : '')}
                   onClick={() => {
+                    if (corEsgotada(product, cor)) {
+                      window.location.assign(`/produtos/${product.slug}`);
+                      return;
+                    }
                     adicionarAoPedido(itemDaPeca(product, cor, undefined, cfg.fotoPedido));
                     setAdicionado(cfg.look);
                   }}

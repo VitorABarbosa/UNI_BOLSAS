@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
+import { ultimaChecagem } from '@/lib/automacao/checagem';
 import { formaDePagamento, pecasDoPagamento, statusEmPortugues } from '@/lib/checkout/mercadopago';
 import { formatPriceBRL } from '@/lib/format';
 import { diaCurto, prazosDoPedido, situacaoDespacho } from '@/lib/admin/prazos';
@@ -32,7 +33,7 @@ type Aba = 'fazer' | Fila | 'todos';
 export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string; bling?: string }> }) {
   const { user } = await requireAdmin();
   const { aba: abaBruta, q = '', bling } = await searchParams;
-  const { pedidos, erro } = await carregarPedidos();
+  const [{ pedidos, erro }, checagem] = await Promise.all([carregarPedidos(), ultimaChecagem()]);
 
   const contagem = (f: Fila) => pedidos.filter((p) => p.fila === f).length;
   const aFazer = pedidos.filter((p) => A_FAZER.includes(p.fila)).length;
@@ -110,6 +111,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
             </li>
           ))}
         </ul>
+        <UltimaChecagemInfo c={checagem} />
       </div>
     </AdminShell>
   );
@@ -162,5 +164,23 @@ function PrazoChip({ p }: { p: PedidoAdmin }) {
       {sit === 'atrasado' ? 'Atrasado · ' : sit === 'hoje' ? 'Hoje · ' : ''}
       {verbo} {diaCurto(despacharAte)}
     </span>
+  );
+}
+
+const horaCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+
+/** Quando o site conferiu os pedidos pela última vez (rastreio, e-mails, notas). */
+function UltimaChecagemInfo({ c }: { c: Awaited<ReturnType<typeof ultimaChecagem>> }) {
+  if (!c) return <p className="text-xs text-stone-500">A checagem automática ainda não rodou desde a última atualização do site.</p>;
+  // eslint-disable-next-line react-hooks/purity -- página dinâmica: a hora de agora é a da requisição
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(c.inicio)) / 60000));
+  const quando = min < 1 ? 'agora há pouco' : min < 60 ? `há ${min} min` : horaCurta.format(new Date(c.inicio));
+  const atrasada = min > 90;
+  return (
+    <p className={`text-xs ${c.ok === false || atrasada ? 'text-amber-800' : 'text-stone-500'}`} data-checagem={c.origem}>
+      Checagem automática (rastreio, e-mails, notas): {quando}
+      {c.ok === false ? ' · deu erro, tenta de novo na próxima hora' : c.fim ? ' ✓' : ' · rodando…'}
+      {atrasada && ' · atrasada: o site pode ter reiniciado, ela volta sozinha'}. Roda de hora em hora.
+    </p>
   );
 }

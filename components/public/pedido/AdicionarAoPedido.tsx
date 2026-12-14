@@ -5,7 +5,7 @@ import { marcarEtapa } from '@/lib/analytics/client';
 import { BagIcon, WhatsAppIcon } from '@/components/public/icons';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { usePedido } from '@/hooks/usePedido';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM, DESCONTO_PIX } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { adicionarAoPedido, abrirPedido, itemKey, QTD_MAXIMA } from '@/lib/pedido';
 import { productPrice, type ShopeePricing } from '@/lib/product-price';
@@ -18,6 +18,8 @@ type ColorRow = Database['public']['Tables']['product_colors']['Row'];
 
 export type PecaDoPedido = Pick<ProductRow, 'id' | 'slug' | 'name' | 'price_retail'> & {
   shopee?: ShopeePricing;
+  /** Ids das cores esgotadas (marcadas no painel). */
+  esgotadas?: string[];
 };
 
 /** Os dados que entram no pedido, a partir da peça e da escolha na tela. */
@@ -49,12 +51,15 @@ export function AdicionarAoPedido({
   size,
   image,
   className,
+  esgotada = false,
 }: {
   product: PecaDoPedido;
   color: Pick<ColorRow, 'name'> | null;
   size?: string;
   image: string | null;
   className?: string;
+  /** A cor escolhida esgotou: o botão fica desligado. */
+  esgotada?: boolean;
 }) {
   // Abriu os detalhes de uma peça (janela ou página): etapa do caminho de compra.
   useEffect(() => marcarEtapa('detalhe'), []);
@@ -98,14 +103,22 @@ export function AdicionarAoPedido({
         <button
           type="button"
           className="uni-add-btn"
+          disabled={esgotada}
           onClick={() => {
+            if (esgotada) return;
             adicionarAoPedido(itemDaPeca(product, color, size, image), qty);
             setQty(1);
           }}
         >
-          <BagIcon size={17} />
-          {COMPRA_NO_SITE ? 'Comprar' : 'Adicionar ao pedido'}
-          <span className="uni-add-btn-preco"> · {price.currentLabel}</span>
+          {esgotada ? (
+            'Cor esgotada · escolha outra'
+          ) : (
+            <>
+              <BagIcon size={17} />
+              {COMPRA_NO_SITE ? 'Comprar' : 'Adicionar ao pedido'}
+              <span className="uni-add-btn-preco"> · {price.currentLabel}</span>
+            </>
+          )}
         </button>
       </div>
       <p className="uni-add-note">
@@ -129,7 +142,7 @@ export function AdicionarAoPedido({
       {COMPRA_NO_SITE && (
         <ul className="uni-confianca" aria-label="Como funciona a compra">
           <li>Pagamento seguro pelo Mercado Pago</li>
-          <li>Pix, cartão ou boleto</li>
+          <li>{DESCONTO_PIX > 0 ? `Pix com ${DESCONTO_PIX}% off, cartão ou boleto` : 'Pix, cartão ou boleto'}</li>
           <li>Envio para todo o Brasil</li>
           <li>Nota fiscal</li>
         </ul>

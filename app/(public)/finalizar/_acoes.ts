@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { clienteAtual } from '@/lib/contas/sessao';
 import { dentroDoLimite, ipDaRequisicao, MINUTO } from '@/lib/contas/limite';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, precoNoPix } from '@/lib/content/atacado';
 import { SITE_URL } from '@/lib/seo';
 import { cotarPedido } from '@/lib/checkout/cotacao';
 import { criarPreferencia, mercadoPagoConfigurado } from '@/lib/checkout/mercadopago';
@@ -136,6 +136,8 @@ export async function iniciarPagamento(entrada: {
   endereco?: unknown;
   /** id do serviço do Melhor Envio escolhido (só com entrega 'envio'). */
   servicoFrete?: number;
+  /** Pix (com desconto) ou cartão/boleto. */
+  forma?: 'pix' | 'cartao';
 }): Promise<ResultadoPagamento> {
   if (!(await contasLiberadas())) return { ok: false, erro: 'Compra pelo site ainda não está disponível.' };
   if (!mercadoPagoConfigurado()) {
@@ -220,6 +222,12 @@ export async function iniciarPagamento(entrada: {
     }
   }
 
+  // Pix com desconto só quando o desconto está ligado; o preço com desconto é
+  // calculado aqui, peça por peça (é o que vai pro Mercado Pago e pra nota).
+  const forma: 'pix' | 'cartao' = entrada.forma === 'pix' && DESCONTO_PIX > 0 ? 'pix' : 'cartao';
+  const precoDaPeca = (v: number) => (forma === 'pix' ? precoNoPix(v) : v);
+  const descontoPix = forma === 'pix' ? Math.round((cotacao.total - cotacao.totalPix) * 100) / 100 : 0;
+
   const ref = `UB-${Date.now().toString(36).toUpperCase()}${randomBytes(2).toString('hex').toUpperCase()}`;
   try {
     const { url } = await criarPreferencia({
@@ -228,7 +236,7 @@ export async function iniciarPagamento(entrada: {
         id: l.productId,
         title: [l.nome, l.cor, l.tamanho && `Tam. ${l.tamanho}`].filter(Boolean).join(' · ').slice(0, 250),
         quantity: l.qty,
-        unit_price: l.unitPrice,
+        unit_price: precoDaPeca(l.unitPrice),
       })).concat(
         frete && frete.opcao.preco > 0
           ? [{
@@ -264,6 +272,9 @@ export async function iniciarPagamento(entrada: {
         nf_cidade: enderecoNota.cidade,
         nf_uf: enderecoNota.uf,
         nf_ie: perfil.ie ?? '',
+        forma_escolhida: forma,
+        desconto_pix: forma === 'pix' ? DESCONTO_PIX : 0,
+        desconto_pix_valor: descontoPix,
         ent_cep: entregaEm?.cep ?? '',
         ent_rua: entregaEm?.rua ?? '',
         ent_numero: entregaEm?.numero ?? '',
@@ -274,6 +285,7 @@ export async function iniciarPagamento(entrada: {
       },
       urlRetorno: `${SITE_URL}/pedido/${ref}`,
       urlAviso: `${SITE_URL}/api/mercadopago/aviso`,
+      forma,
     });
     const destino = new URL(url);
     const teste = !!process.env.MERCADOPAGO_API_URL;

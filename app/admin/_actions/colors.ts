@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { ColorSchema, type ColorInput } from '@/lib/validators/color';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { removeStorageObjects } from '@/lib/storage';
+import { marcarCorEsgotada } from '@/lib/catalog/esgotadas-store';
 
 type ActionResult<T = void> =
   | { ok: true; data: T }
@@ -121,5 +122,26 @@ export async function reorderColors(
   revalidatePath('/');
   if (slug) revalidatePath(`/produtos/${slug}`);
 
+  return { ok: true, data: undefined };
+}
+
+/** Marca (ou desmarca) uma cor como esgotada: a bolsa segue no site, só essa cor não pode ser comprada. */
+export async function alternarCorEsgotada(productId: string, colorId: string, esgotada: boolean): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const ids = z.object({ productId: z.string().uuid(), colorId: z.string().min(1).max(100) }).safeParse({ productId, colorId });
+  if (!ids.success) return { ok: false, error: 'Cor inválida.' };
+  const { data: produto } = await supabase.from('products').select('id, colors:product_colors(id)').eq('id', productId).maybeSingle();
+  const cores = ((produto as { colors?: { id: string }[] } | null)?.colors ?? []).map((c) => c.id);
+  if (!cores.includes(colorId)) return { ok: false, error: 'Essa cor não é deste produto.' };
+  try {
+    await marcarCorEsgotada(colorId, Boolean(esgotada));
+  } catch (e) {
+    console.error('[esgotada] não salvei:', e instanceof Error ? e.message : e);
+    return { ok: false, error: 'Não deu para salvar agora. Tente de novo.' };
+  }
+  const slug = await getProductSlug(supabase, productId);
+  revalidatePath('/');
+  revalidatePath('/catalogo');
+  if (slug) revalidatePath(`/produtos/${slug}`);
   return { ok: true, data: undefined };
 }

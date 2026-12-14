@@ -28,6 +28,7 @@ import {
   upsertColor,
   deleteColor,
   reorderColors,
+  alternarCorEsgotada,
 } from '@/app/admin/_actions/colors';
 
 export type ColorRow = {
@@ -37,6 +38,8 @@ export type ColorRow = {
   accent_hex: string | null;
   sort_order: number;
   image_count: number;
+  /** Marcada como esgotada: segue no site, mas não dá pra comprar essa cor. */
+  esgotada?: boolean;
 };
 
 export function ColorsEditor({
@@ -172,6 +175,18 @@ export function ColorsEditor({
                 row={row}
                 onPersist={persist}
                 onDelete={(r) => setConfirmDelete(r)}
+                onEsgotada={(r, v) => {
+                  setColors((prev) => prev.map((c) => (c.id === r.id ? { ...c, esgotada: v } : c)));
+                  startTransition(async () => {
+                    const res = await alternarCorEsgotada(productId, r.id, v);
+                    if (!res.ok) {
+                      toast.error(res.error);
+                      setColors((prev) => prev.map((c) => (c.id === r.id ? { ...c, esgotada: !v } : c)));
+                      return;
+                    }
+                    toast.success(v ? `${r.name}: esgotada. Some da compra no site.` : `${r.name}: disponível de novo.`);
+                  });
+                }}
                 disabled={pending}
               />
             ))}
@@ -247,9 +262,11 @@ function ColorRowItem({
   row,
   onPersist,
   onDelete,
+  onEsgotada,
   disabled,
 }: {
   row: ColorRow;
+  onEsgotada: (row: ColorRow, esgotada: boolean) => void;
   onPersist: (
     row: ColorRow,
     field: 'name' | 'hex' | 'accent_hex',
@@ -320,6 +337,15 @@ function ColorRowItem({
           aria-label="Hex accent"
         />
       )}
+      <label
+        className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${
+          row.esgotada ? 'border-red-300 bg-red-50 text-red-800' : 'border-whisper text-stone'
+        }`}
+        title="Esgotada: a bolsa continua no site, mas essa cor não pode ser comprada"
+      >
+        <input type="checkbox" checked={!!row.esgotada} onChange={(e) => onEsgotada(row, e.target.checked)} disabled={disabled} />
+        Esgotada
+      </label>
       <span className="ml-auto text-xs text-stone">
         {row.image_count} img{row.image_count === 1 ? '' : 's'}
       </span>
