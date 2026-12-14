@@ -7,10 +7,12 @@ import { CloseIcon } from '@/components/public/icons';
 import { AdicionarAoPedido } from '@/components/public/pedido/AdicionarAoPedido';
 import { FichaPeca, type Ficha } from '@/components/public/pdp/FichaPeca';
 import type { ProductWithRelations } from '@/lib/queries/products';
+import { corEsgotada } from '@/lib/esgotadas';
 import { cardCoverImage, galleryImages } from '@/lib/product-images';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { productPrice } from '@/lib/product-price';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { DESCONTO_PIX, PEDIDO_MINIMO, precoNoPix } from '@/lib/content/atacado';
+import { formatPriceBRL } from '@/lib/format';
 import { SITE_URL } from '@/lib/seo';
 import { BotaoFavoritar } from '@/components/public/favoritos/BotaoFavorito';
 import { Compartilhar } from '@/components/public/favoritos/Compartilhar';
@@ -207,7 +209,12 @@ export function QuickView({
                 <span className="uni-qv-price-off">-{price.discountPct}%</span>
               </>
             )}
-            <span className="uni-qv-price-w">
+            {DESCONTO_PIX > 0 && (
+              <span className="uni-qv-price-pix">
+                ou <strong>{formatPriceBRL(precoNoPix(price.current))}</strong> no Pix ({DESCONTO_PIX}% off)
+              </span>
+          )}
+          <span className="uni-qv-price-w">
               Atacado ·{' '}
               {product.price_wholesale ?? `pedido mínimo de ${PEDIDO_MINIMO} peças`}
             </span>
@@ -227,13 +234,14 @@ export function QuickView({
             <div className="uni-qv-color-section">
               <div className="uni-qv-section-label">
                 Cor: <strong>{color?.name ?? '—'}</strong>
+{corEsgotada(product, color) && <span className="uni-cor-esgotada"> · Esgotada</span>}
               </div>
               <div className="uni-qv-swatch-row">
                 {product.colors.map((c, i) => (
                   <button
                     key={c.id}
                     className={
-                      'uni-swatch ' + (colorIdx === i ? 'is-selected' : '')
+                      'uni-swatch ' + (colorIdx === i ? 'is-selected' : '') + (product.esgotadas?.includes(c.id) ? ' is-esgotada' : '')
                     }
                     style={{
                       width: 26,
@@ -243,8 +251,8 @@ export function QuickView({
                         : c.hex,
                     }}
                     onClick={() => setColorIdx(i)}
-                    aria-label={`Cor ${c.name}`}
-                    title={c.name}
+                    aria-label={`Cor ${c.name}${product.esgotadas?.includes(c.id) ? ' (esgotada)' : ''}`}
+                    title={product.esgotadas?.includes(c.id) ? `${c.name} · esgotada` : c.name}
                   />
                 ))}
               </div>
@@ -276,6 +284,7 @@ export function QuickView({
             size={sizeForWa}
             image={cardCoverImage(product, color)?.storage_path ?? null}
             className="uni-qv-cta"
+            esgotada={corEsgotada(product, color)}
           />
           {/* Descrição depois do botão de compra: a das peças importadas é uma
               lista longa e empurrava o "Adicionar" para fora da tela. A ficha

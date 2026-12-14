@@ -11,8 +11,10 @@ import { productPrice } from '@/lib/product-price';
 import { usePedido } from '@/hooks/usePedido';
 import { adicionarAoPedido } from '@/lib/pedido';
 import { itemDaPeca } from '@/components/public/pedido/AdicionarAoPedido';
-import { PEDIDO_MINIMO_CURTO } from '@/lib/content/atacado';
+import { DESCONTO_PIX, PEDIDO_MINIMO_CURTO, precoNoPix } from '@/lib/content/atacado';
+import { formatPriceBRL } from '@/lib/format';
 import { CoracaoDoCard } from '@/components/public/favoritos/BotaoFavorito';
+import { corEsgotada, todasEsgotadas } from '@/lib/esgotadas';
 
 type ProductCardProps = {
   product: ProductWithRelations;
@@ -144,6 +146,9 @@ export function ProductCard({
         ) : (
           isNew && <div className="uni-card-badge is-new">Novidade</div>
         )}
+        {(todasEsgotadas(product) || corEsgotada(product, activeColor)) && (
+          <div className="uni-card-esgotada">{todasEsgotadas(product) ? 'Esgotado' : `${activeColor?.name ?? 'Cor'} esgotada`}</div>
+        )}
         <CoracaoDoCard
           peca={{ productId: product.id, slug: product.slug, name: product.name, image: cardCoverImage(product, selected)?.storage_path ?? null }}
         />
@@ -261,6 +266,9 @@ export function ProductCard({
           </div>
           {/* Toda peça diz a regra: quem não leu o topo da página lê aqui,
               antes de abrir o WhatsApp atrás de uma bolsa só. */}
+          {DESCONTO_PIX > 0 && (
+            <div className="uni-card-price-pix">{formatPriceBRL(precoNoPix(price.current))} no Pix</div>
+          )}
           <div className="uni-card-price-wholesale">
             Atacado · {product.price_wholesale ?? PEDIDO_MINIMO_CURTO.toLowerCase()}
           </div>
@@ -324,7 +332,8 @@ export function ProductCard({
             type="button"
             className="uni-card-cta-wa"
             onClick={() => {
-              if (needsSize) {
+              // Com tamanho pra escolher ou cor esgotada, abre os detalhes.
+              if (needsSize || corEsgotada(product, selected)) {
                 onOpenQuickView(product, selectedColorIdx);
                 return;
               }

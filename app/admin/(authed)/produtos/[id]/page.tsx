@@ -1,3 +1,4 @@
+import { lerEsgotadas } from '@/lib/catalog/esgotadas-store';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth/require-admin';
@@ -62,6 +63,7 @@ export default async function EditarProdutoPage({
   const colorRecords: ColorRecord[] = (product.colors ?? []) as ColorRecord[];
   const imageRecords: ImageRecord[] = (product.images ?? []) as ImageRecord[];
 
+  const esgotadas = await lerEsgotadas();
   const initialColors: ColorRow[] = colorRecords.map((c) => ({
     id: c.id,
     name: c.name,
@@ -69,6 +71,7 @@ export default async function EditarProdutoPage({
     accent_hex: c.accent_hex,
     sort_order: c.sort_order,
     image_count: imageRecords.filter((img) => img.color_id === c.id).length,
+    esgotada: esgotadas.has(c.id),
   }));
 
   const initialImages: ImageRow[] = imageRecords.map((img) => ({

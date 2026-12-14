@@ -8,15 +8,17 @@ type ColorSwatchesProps = {
   colors: ColorRow[];
   activeIdx: number;
   onChange: (idx: number) => void;
+  /** Ids das cores esgotadas: aparecem riscadas (dá pra ver, não dá pra comprar). */
+  esgotadas?: string[];
 };
 
-export function ColorSwatches({ colors, activeIdx, onChange }: ColorSwatchesProps) {
+export function ColorSwatches({ colors, activeIdx, onChange, esgotadas }: ColorSwatchesProps) {
   return (
     <div className="uni-qv-swatch-row">
       {colors.map((c, i) => (
         <button
           key={c.id}
-          className={'uni-swatch ' + (activeIdx === i ? 'is-selected' : '')}
+          className={'uni-swatch ' + (activeIdx === i ? 'is-selected' : '') + (esgotadas?.includes(c.id) ? ' is-esgotada' : '')}
           style={{
             width: 30,
             height: 30,
@@ -25,8 +27,8 @@ export function ColorSwatches({ colors, activeIdx, onChange }: ColorSwatchesProp
               : c.hex,
           }}
           onClick={() => onChange(i)}
-          aria-label={`Cor ${c.name}`}
-          title={c.name}
+          aria-label={`Cor ${c.name}${esgotadas?.includes(c.id) ? ' (esgotada)' : ''}`}
+          title={esgotadas?.includes(c.id) ? `${c.name} · esgotada` : c.name}
         />
       ))}
     </div>

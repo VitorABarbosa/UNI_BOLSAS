@@ -5,9 +5,11 @@ import { ColorSwatches } from './ColorSwatches';
 import { SizePicker } from './SizePicker';
 import { FichaPeca } from './FichaPeca';
 import { AdicionarAoPedido } from '@/components/public/pedido/AdicionarAoPedido';
+import { corEsgotada } from '@/lib/esgotadas';
 import { cardCoverImage } from '@/lib/product-images';
 import { productPrice } from '@/lib/product-price';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { DESCONTO_PIX, PEDIDO_MINIMO, precoNoPix } from '@/lib/content/atacado';
+import { formatPriceBRL } from '@/lib/format';
 import { SITE_URL } from '@/lib/seo';
 import { BotaoFavoritar } from '@/components/public/favoritos/BotaoFavorito';
 import { Compartilhar } from '@/components/public/favoritos/Compartilhar';
@@ -52,6 +54,11 @@ export function ProductInfo({
         {price.campaignName && (
           <span className="uni-qv-price-campaign">{price.campaignName}</span>
         )}
+        {DESCONTO_PIX > 0 && (
+            <span className="uni-qv-price-pix">
+              ou <strong>{formatPriceBRL(precoNoPix(price.current))}</strong> no Pix ({DESCONTO_PIX}% off)
+            </span>
+        )}
         <span className="uni-qv-price-w">
           Atacado ·{' '}
           {product.price_wholesale ?? `pedido mínimo de ${PEDIDO_MINIMO} peças`}
@@ -73,11 +80,13 @@ export function ProductInfo({
         <div className="uni-qv-color-section">
           <div className="uni-qv-section-label">
             Cor: <strong>{color?.name ?? '—'}</strong>
+{corEsgotada(product, color) && <span className="uni-cor-esgotada"> · Esgotada</span>}
           </div>
           <ColorSwatches
             colors={product.colors}
             activeIdx={colorIdx}
             onChange={onColorChange}
+            esgotadas={product.esgotadas}
           />
         </div>
       )}
@@ -98,6 +107,7 @@ export function ProductInfo({
         color={color}
         size={sizeForWa}
         image={cardCoverImage(product, color)?.storage_path ?? null}
+        esgotada={corEsgotada(product, color)}
       />
     </div>
   );

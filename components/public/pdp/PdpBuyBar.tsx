@@ -10,13 +10,14 @@ import { usePedido } from '@/hooks/usePedido';
 import { PEDIDO_MINIMO_CURTO } from '@/lib/content/atacado';
 import { abrirPedido, adicionarAoPedido, resumoPedido } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
+import { corEsgotada } from '@/lib/esgotadas';
 import type { Database } from '@/types/db';
 
 type ColorRow = Database['public']['Tables']['product_colors']['Row'];
 
 type PdpBuyBarProps = {
   product: PecaDoPedido;
-  color: Pick<ColorRow, 'name'> | null;
+  color: Pick<ColorRow, 'name' | 'id'> | null;
   size?: string;
   image: string | null;
 };
@@ -31,6 +32,7 @@ type PdpBuyBarProps = {
 export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
   const price = productPrice(product);
   const { pecas } = resumoPedido(usePedido());
+  const esgotada = corEsgotada(product, color);
   return (
     <div className="uni-pdp-buybar">
       <div className="uni-pdp-buybar-price">
@@ -57,10 +59,17 @@ export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
       <button
         type="button"
         className="uni-pdp-buybar-cta"
-        onClick={() => adicionarAoPedido(itemDaPeca(product, color, size, image))}
+        disabled={esgotada}
+        onClick={() => !esgotada && adicionarAoPedido(itemDaPeca(product, color, size, image))}
       >
-        <BagIcon size={16} />
-        {COMPRA_NO_SITE ? 'Comprar' : 'Adicionar'}
+        {esgotada ? (
+          'Cor esgotada'
+        ) : (
+          <>
+            <BagIcon size={16} />
+            {COMPRA_NO_SITE ? 'Comprar' : 'Adicionar'}
+          </>
+        )}
       </button>
     </div>
   );

@@ -21,6 +21,18 @@ export const FRETE_GRATIS_A_PARTIR = 500;
  */
 export const POSTAGEM = 'Postamos em até 24h úteis';
 
+/**
+ * Desconto pagando no Pix, em % sobre as peças (o frete não entra). Na tela de
+ * pagar a cliente escolhe: Pix com desconto ou cartão/boleto pelo preço cheio.
+ * 0 desliga o desconto em todo o site.
+ */
+export const DESCONTO_PIX = 5;
+
+/** Preço de uma peça no Pix, arredondado no centavo (é o que vai pro Mercado Pago e pra nota). */
+export function precoNoPix(valor: number): number {
+  return Math.round(Math.round(valor * 100) * (100 - DESCONTO_PIX) / 100) / 100;
+}
+
 /** "a partir de 3 peças" — pra entrar no meio de uma frase. */
 export const PEDIDO_MINIMO_FRASE = `a partir de ${PEDIDO_MINIMO} peças`;
 

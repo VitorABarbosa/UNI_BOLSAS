@@ -72,6 +72,11 @@ export type MetadataPedido = {
   nf_bairro?: string;
   nf_cidade?: string;
   nf_uf?: string;
+  /** Como a cliente escolheu pagar no site: Pix (com desconto) ou cartão/boleto. */
+  forma_escolhida?: 'pix' | 'cartao';
+  /** Desconto do Pix em % e em reais (já aplicado no preço das peças). */
+  desconto_pix?: number;
+  desconto_pix_valor?: number;
   /** Inscrição Estadual da cliente (números ou ISENTO), se ela informou. */
   nf_ie?: string;
   ent_cep?: string;
@@ -108,7 +113,18 @@ export async function criarPreferencia(p: {
   metadata: MetadataPedido;
   urlRetorno: string;
   urlAviso: string;
+  /** 'pix': só Pix (as peças já vêm com o desconto); 'cartao': cartão ou boleto, sem Pix. */
+  forma?: 'pix' | 'cartao';
 }): Promise<{ id: string; url: string }> {
+  const meios =
+    p.forma === 'pix'
+      ? {
+          excluded_payment_types: ['credit_card', 'debit_card', 'prepaid_card', 'ticket', 'atm'].map((id) => ({ id })),
+          default_payment_method_id: 'pix',
+        }
+      : p.forma === 'cartao'
+        ? { excluded_payment_types: [{ id: 'bank_transfer' }] }
+        : undefined;
   const corpo = {
     items: p.itens.map((i) => ({ ...i, currency_id: 'BRL' })),
     // Sem `payer` de propósito. No ambiente de teste do Mercado Pago, um
@@ -121,6 +137,7 @@ export async function criarPreferencia(p: {
     auto_return: 'approved',
     notification_url: p.urlAviso,
     statement_descriptor: 'UNIBOLSAS',
+    ...(meios ? { payment_methods: meios } : {}),
     // Pix e boleto liberam o pedido depois; o link de pagamento vale 3 dias.
     expires: true,
     expiration_date_to: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),

@@ -168,9 +168,15 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
             </ul>
             <div className="mt-3 space-y-1 border-t pt-3">
               <div className="flex justify-between">
-                <span>Peças</span>
+                <span>Peças{Number(m.desconto_pix) > 0 ? ` (já com ${m.desconto_pix}% do Pix)` : ''}</span>
                 <span>{formatPriceBRL(subtotal)}</span>
               </div>
+              {Number(m.desconto_pix_valor) > 0 && (
+                <div className="flex justify-between text-green-800">
+                  <span>Desconto no Pix ({m.desconto_pix}%)</span>
+                  <span>− {formatPriceBRL(Number(m.desconto_pix_valor))}</span>
+                </div>
+              )}
               {Number(m.frete_valor) > 0 && (
                 <div className="flex justify-between">
                   <span>Frete · {m.frete}</span>

@@ -1,4 +1,5 @@
 import 'server-only';
+import { precoNoPix } from '@/lib/content/atacado';
 import { listProductsForCheckout } from '@/lib/queries/products';
 import { productPrice } from '@/lib/product-price';
 import { itemKey } from '@/lib/pedido';
@@ -36,6 +37,13 @@ export async function cotarPedido(itens: ItemEnviado[]): Promise<Cotacao> {
     if (item.colorName && !cores.includes(item.colorName)) {
       removidas.push(`${p.name} · ${item.colorName} (essa cor acabou)`);
       continue;
+    }
+    if (item.colorName && p.esgotadas?.length) {
+      const id = p.colors.find((c) => c.name === item.colorName)?.id;
+      if (id && p.esgotadas.includes(id)) {
+        removidas.push(`${p.name} · ${item.colorName} (essa cor esgotou)`);
+        continue;
+      }
     }
     const cor = item.colorName;
     // Tamanho: a MESMA regra do site (card, visualização rápida e página da
@@ -85,5 +93,6 @@ export async function cotarPedido(itens: ItemEnviado[]): Promise<Cotacao> {
     removidas,
     pecas: lista.reduce((s, l) => s + l.qty, 0),
     total: lista.reduce((s, l) => s + centavos(l.unitPrice) * l.qty, 0) / 100,
+    totalPix: lista.reduce((s, l) => s + centavos(precoNoPix(l.unitPrice)) * l.qty, 0) / 100,
   };
 }
