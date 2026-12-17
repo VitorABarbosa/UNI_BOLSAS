@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { BagIcon } from '@/components/public/icons';
 import {
@@ -33,8 +34,18 @@ export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
   const price = productPrice(product);
   const { pecas } = resumoPedido(usePedido());
   const esgotada = corEsgotada(product, color);
+  // Some enquadrando o botão "Comprar" da própria página: dois "Comprar" na
+  // mesma tela, um em cima do outro, confundiam. Volta quando ele sai de vista.
+  const [botaoNaTela, setBotaoNaTela] = useState(false);
+  useEffect(() => {
+    const alvo = document.querySelector('.uni-pdp .uni-add-row');
+    if (!alvo || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(([e]) => setBotaoNaTela(Boolean(e?.isIntersecting)), { threshold: 0.2 });
+    obs.observe(alvo);
+    return () => obs.disconnect();
+  }, []);
   return (
-    <div className="uni-pdp-buybar">
+    <div className={'uni-pdp-buybar' + (botaoNaTela ? ' is-escondida' : '')} inert={botaoNaTela}>
       <div className="uni-pdp-buybar-price">
         <span className="uni-pdp-buybar-label">
           {price.isPromo

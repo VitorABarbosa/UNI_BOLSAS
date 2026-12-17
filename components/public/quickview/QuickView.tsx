@@ -171,6 +171,7 @@ export function QuickView({
                   alt={img.alt}
                   sizes={QV_SIZES}
                   priority={i === 0}
+                  enquadre={img.enquadre}
                 />
               </div>
             ))}

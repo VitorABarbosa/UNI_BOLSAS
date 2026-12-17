@@ -4,12 +4,14 @@ import { novidadesNaHora } from '@/lib/automacao/novidades-email';
 import { checarPedidos } from '@/lib/automacao/pedido';
 import { recuperarVendas } from '@/lib/automacao/recuperacao';
 import { enviarResumosNaHora } from '@/lib/notificar/resumos';
+import { enquadrarFotosNovas } from '@/lib/catalog/enquadramento-store';
+import { listActiveProducts } from '@/lib/queries/products';
 
 /**
  * A checagem automática: rastreio/postagem/entrega (e os e-mails), nova
- * tentativa de nota/etiqueta, resumos do dia e da semana, lembretes de sacola
- * e e-mail de novidades. Segura de repetir: cada passo e cada e-mail roda uma
- * vez só.
+ * tentativa de nota/etiqueta, resumos do dia e da semana, lembretes de sacola,
+ * e-mail de novidades e o enquadramento das fotos novas. Segura de repetir:
+ * cada passo e cada e-mail roda uma vez só.
  *
  * Quem chama:
  *  - o próprio site, de hora em hora (`instrumentation.ts`);
@@ -44,8 +46,15 @@ export async function rodarChecagem(origem: UltimaChecagem['origem']) {
       console.error('[novidades] falhou:', e instanceof Error ? e.message : e);
       return { enviados: 0, pecas: 0 };
     });
+    // Fotos novas no painel: enquadramento automático no quadro.
+    const enquadramento = await listActiveProducts()
+      .then((ps) => enquadrarFotosNovas(ps.flatMap((p) => p.images.map((i) => i.storage_path))))
+      .catch((e) => {
+        console.error('[enquadramento] falhou:', e instanceof Error ? e.message : e);
+        return { novas: 0, falhas: 0 };
+      });
     await gravarJson(CAMINHO, { ...registro, fim: new Date().toISOString(), ok: true }).catch(() => {});
-    return { ...checagem, resumos, recuperacao, novidades };
+    return { ...checagem, resumos, recuperacao, novidades, enquadramento };
   } catch (e) {
     await gravarJson(CAMINHO, { ...registro, fim: new Date().toISOString(), ok: false, erro: e instanceof Error ? e.message.slice(0, 200) : 'erro' }).catch(() => {});
     throw e;
