@@ -1,7 +1,9 @@
 import type { Database } from '@/types/db';
+import type { Enquadre } from '@/lib/catalog/enquadrar';
 
 type ColorRow = Database['public']['Tables']['product_colors']['Row'];
-type ImageRow = Database['public']['Tables']['product_images']['Row'];
+/** A foto do banco; `enquadre` vem preenchido pelas consultas (veja enquadramento-store). */
+type ImageRow = Database['public']['Tables']['product_images']['Row'] & { enquadre?: Enquadre | null };
 type ProductRow = Database['public']['Tables']['products']['Row'];
 
 export type ProductLike = Pick<ProductRow, 'name'> & {
@@ -12,6 +14,8 @@ export type ProductLike = Pick<ProductRow, 'name'> & {
 export type GalleryImage = {
   storage_path: string;
   alt: string;
+  /** Enquadramento automático no quadro quadrado (null/ausente: a foto como veio). */
+  enquadre?: Enquadre | null;
 };
 
 function defaultAlt(productName: string, colorName: string): string {
@@ -26,6 +30,7 @@ function imageToGallery(
   return {
     storage_path: img.storage_path,
     alt: img.alt && img.alt.trim() ? img.alt : defaultAlt(productName, colorName),
+    enquadre: img.enquadre ?? null,
   };
 }
 

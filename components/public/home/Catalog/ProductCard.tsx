@@ -171,6 +171,7 @@ export function ProductCard({
                   // O catálogo nunca é a primeira dobra: tudo entra sob demanda.
                   loading="lazy"
                   fetchPriority={i === activeColorIdx ? 'auto' : 'low'}
+                  enquadre={img.enquadre}
                 />
               </div>
             ) : null,

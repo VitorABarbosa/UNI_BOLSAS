@@ -5,6 +5,8 @@ import type { CampaignPricing } from '@/lib/product-price';
 import type { Database } from '@/types/db';
 import { readFeaturedIds } from '@/lib/catalog/featured-store';
 import { lerEsgotadas } from '@/lib/catalog/esgotadas-store';
+import { lerEnquadramentos } from '@/lib/catalog/enquadramento-store';
+import type { Enquadre } from '@/lib/catalog/enquadrar';
 
 type ProductRow = Database['public']['Tables']['products']['Row'];
 type CategoryRow = Database['public']['Tables']['categories']['Row'];
@@ -14,7 +16,8 @@ type ImageRow = Database['public']['Tables']['product_images']['Row'];
 export type ProductWithRelations = ProductRow & {
   category: Pick<CategoryRow, 'slug' | 'label'>;
   colors: ColorRow[];
-  images: ImageRow[];
+  /** `enquadre`: enquadramento automático da foto, quando já analisada. */
+  images: (ImageRow & { enquadre?: Enquadre | null })[];
   /**
    * Espelho do anúncio na Shopee, de onde sai o "de/por". Ausente quando o
    * produto não está vinculado — ou quando o espelho não pôde ser lido, caso
@@ -32,13 +35,16 @@ export type ProductWithRelations = ProductRow & {
  * selecionada no card e na página é sempre uma que dá pra comprar.
  */
 async function comEsgotadas<T extends ProductWithRelations>(lista: T[]): Promise<T[]> {
-  const esgotadas = await lerEsgotadas();
-  if (esgotadas.size === 0) return lista;
+  const [esgotadas, enquadres] = await Promise.all([lerEsgotadas(), lerEnquadramentos()]);
   return lista.map((p) => {
+    // Enquadramento automático de cada foto (lib/catalog/enquadrar).
+    const comFotos = enquadres.size
+      ? { ...p, images: p.images.map((i) => ({ ...i, enquadre: enquadres.get(i.storage_path) ?? null })) }
+      : p;
     const delas = p.colors.filter((c) => esgotadas.has(c.id)).map((c) => c.id);
-    if (delas.length === 0) return p;
+    if (delas.length === 0) return comFotos;
     const colors = [...p.colors.filter((c) => !esgotadas.has(c.id)), ...p.colors.filter((c) => esgotadas.has(c.id))];
-    return { ...p, colors, esgotadas: delas };
+    return { ...comFotos, colors, esgotadas: delas };
   });
 }
 

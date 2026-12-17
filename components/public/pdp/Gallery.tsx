@@ -113,6 +113,7 @@ export function Gallery({ images, productName }: GalleryProps) {
                 alt={img.alt}
                 sizes={PDP_SIZES}
                 priority={i === 0}
+                enquadre={img.enquadre}
               />
             </div>
           ))}

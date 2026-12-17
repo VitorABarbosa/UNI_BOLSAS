@@ -5612,3 +5612,40 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 }
 .uni-add-btn:disabled,
 .uni-pdp-buybar-cta:disabled { background: var(--color-whisper); border-color: var(--color-whisper); color: var(--color-stone); cursor: not-allowed; }
+
+/* ---- Enquadramento automático das fotos ----
+   lib/catalog/enquadrar decide, foto a foto: recorte em volta da peça (tira
+   as faixas brancas e dá zoom quando ela é pequena) ou a foto inteira sobre a
+   cor lisa do fundo dela. O quadro de fora corta o que sobra. */
+.uni-card-photo-layer,
+.uni-pdp-slide,
+.uni-qv-slide { overflow: hidden; }
+.uni-photo-recorte { position: absolute; pointer-events: none; }
+.uni-photo.is-recorte { object-fit: cover; }
+.uni-photo-fundo { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---- Página da bolsa: ordem e respiro ----
+   Nome, preço, cor e "Comprar" primeiro; a descrição (longa, nas peças da
+   Shopee) vem depois, recolhida. A barra fixa do celular some enquanto o
+   "Comprar" da própria página está na tela. */
+.uni-pdp-descricao { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--color-whisper); }
+.uni-pdp-descricao-titulo {
+  margin: 0 0 14px;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--color-ink);
+}
+.uni-pdp-buybar { transition: transform 0.25s ease, opacity 0.25s ease; }
+.uni-pdp-buybar.is-escondida { transform: translateY(110%); opacity: 0; pointer-events: none; }
+@media (max-width: 768px) {
+  .uni-pdp-name { font-size: 25px; line-height: 1.2; letter-spacing: -0.01em; margin-bottom: 10px; }
+  .uni-pdp .uni-qv-price-row { gap: 6px 12px; margin-bottom: 14px; }
+  .uni-pdp .uni-qv-price-pix { font-size: 13.5px; }
+  .uni-pdp-acoes { margin: 4px 0 18px; }
+  .uni-pdp-acao { min-height: 40px; padding: 0 12px; font-size: 12.5px; }
+  .uni-pdp-descricao { margin-top: 24px; padding-top: 20px; }
+  .uni-pdp-descricao-titulo { font-size: 20px; }
+  .uni-pdp-descricao .uni-qv-desc { font-size: 14.5px; line-height: 1.6; }
+}
+@media (prefers-reduced-motion: reduce) { .uni-pdp-buybar { transition: none; } }

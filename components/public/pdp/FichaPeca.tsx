@@ -16,10 +16,10 @@ export type Ficha = {
 const RESUMO_CHARS = 160;
 const RESUMO_LINHAS = 3;
 
-function resumo(texto: string) {
+function resumo(texto: string, chars = RESUMO_CHARS, maxLinhas = RESUMO_LINHAS) {
   const linhas = texto.split('\n').filter((l) => l.trim() !== '');
-  let curto = linhas.slice(0, RESUMO_LINHAS).join('\n');
-  if (curto.length > RESUMO_CHARS) curto = curto.slice(0, RESUMO_CHARS).replace(/\s+\S*$/, '');
+  let curto = linhas.slice(0, maxLinhas).join('\n');
+  if (curto.length > chars) curto = curto.slice(0, chars).replace(/\s+\S*$/, '');
   return curto.length < texto.trim().length ? curto.replace(/[\s,;:.\-–]+$/, '') + '…' : null;
 }
 
@@ -41,10 +41,13 @@ const preenchido = (v: string | null | undefined): v is string =>
 export function FichaPeca({
   ficha,
   resumida = false,
+  limite,
 }: {
   ficha: Ficha;
   /** Na janela de detalhes a descrição longa começa recolhida. */
   resumida?: boolean;
+  /** Quanto mostrar antes do "Ler mais" (padrão: 160 caracteres / 3 linhas). */
+  limite?: { chars: number; linhas: number };
 }) {
   const [aberta, setAberta] = useState(false);
   const texto = preenchido(ficha.description)
@@ -52,7 +55,7 @@ export function FichaPeca({
     : preenchido(ficha.tagline)
       ? ficha.tagline.trim()
       : '';
-  const curto = resumida ? resumo(texto) : null;
+  const curto = resumida ? resumo(texto, limite?.chars, limite?.linhas) : null;
   const longa = curto !== null;
   const visivel = longa && !aberta ? curto : texto;
   const paragrafos = visivel

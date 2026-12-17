@@ -55,9 +55,9 @@ export function ProductInfo({
           <span className="uni-qv-price-campaign">{price.campaignName}</span>
         )}
         {DESCONTO_PIX > 0 && (
-            <span className="uni-qv-price-pix">
-              ou <strong>{formatPriceBRL(precoNoPix(price.current))}</strong> no Pix ({DESCONTO_PIX}% off)
-            </span>
+          <span className="uni-qv-price-pix">
+            ou <strong>{formatPriceBRL(precoNoPix(price.current))}</strong> no Pix ({DESCONTO_PIX}% off)
+          </span>
         )}
         <span className="uni-qv-price-w">
           Atacado ·{' '}
@@ -74,7 +74,6 @@ export function ProductInfo({
           texto={`${product.name} · ${price.currentLabel} cada no atacado (mínimo ${PEDIDO_MINIMO} peças, pode misturar modelos)`}
         />
       </div>
-      <FichaPeca ficha={product} />
       {/* Peça sem cor cadastrada (comum nas importadas) não mostra "Cor: —". */}
       {product.colors.length > 0 && (
         <div className="uni-qv-color-section">
@@ -109,6 +108,14 @@ export function ProductInfo({
         image={cardCoverImage(product, color)?.storage_path ?? null}
         esgotada={corEsgotada(product, color)}
       />
+      {/* Descrição DEPOIS da cor e do botão: as da Shopee são longas e, no
+          celular, empurravam a escolha da cor e o "Comprar" pra muito longe. */}
+      {[product.description, product.tagline, product.dimensions, product.weight, product.material].some((v) => v?.trim()) && (
+        <section className="uni-pdp-descricao" aria-label="Descrição da peça">
+          <h2 className="uni-pdp-descricao-titulo">Sobre a peça</h2>
+          <FichaPeca ficha={product} resumida limite={{ chars: 320, linhas: 6 }} />
+        </section>
+      )}
     </div>
   );
 }
