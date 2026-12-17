@@ -14,7 +14,7 @@ import { formatPriceBRL } from '@/lib/format';
 import { STORE } from '@/lib/content/store';
 import { waLink } from '@/lib/whatsapp';
 import { DetalhePedido } from '@/components/public/conta/DetalhePedido';
-import { fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
+import { fotosDosPedidos, linkPagarNoCartao } from '@/lib/checkout/meus-pedidos';
 
 export const metadata: Metadata = {
   title: 'Seu pedido · Uni Bolsas',
@@ -108,6 +108,8 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
   }
 
   if (status === 'pending' || status === 'in_process') {
+    // Pix pendente: a cliente pode desistir dele e pagar no cartão.
+    const linkCartao = pagamento?.payment_type_id === 'bank_transfer' ? await linkPagarNoCartao(pagamento) : null;
     return (
       <Caixa largo rotulo={`Pedido ${ref}`} titulo={<>Aguardando pagamento</>} sub={pagamento ? `${formaDePagamento(pagamento)} · ${formatPriceBRL(pagamento.transaction_amount)}` : undefined}>
         <LimparSacola />
@@ -117,6 +119,14 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
               ? 'Assim que o boleto compensar (até 2 dias úteis), seu pedido entra em separação.'
               : 'Assim que o pagamento for confirmado, seu pedido entra em separação. Avisamos por e-mail.'}
           </p>
+          {linkCartao && (
+            <p className="uni-trocar-forma">
+              Não vai pagar o Pix?{' '}
+              {/* <a> e não <Link>: a página precisa carregar do zero pra sacola ler o link do pedido. */}
+              <a href={linkCartao}>Prefiro pagar com cartão</a>
+              <small>As mesmas peças voltam pra sacola, com o preço do cartão. O Pix pendente não é cobrado e expira sozinho.</small>
+            </p>
+          )}
           <Link className="uni-conta-btn is-linha" href="/#catalogo">Voltar ao catálogo</Link>
           <p className="uni-conta-pequeno">Dúvidas? <a href={ajuda} target="_blank" rel="noopener noreferrer">Fale com a gente no WhatsApp</a></p>
         </div>
