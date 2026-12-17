@@ -1,5 +1,5 @@
 import { FAQ } from '@/lib/content/faq';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { codigoPeca } from '@/lib/pedido';
 import { galleryImages } from '@/lib/product-images';
@@ -23,6 +23,8 @@ function politicaDeTroca() {
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: 7,
     returnMethod: 'https://schema.org/ReturnByMail',
+    // Arrependimento em 7 dias (CDC art. 49): devolução sem custo pra cliente.
+    returnFees: 'https://schema.org/FreeReturn',
     itemDefectReturnFees: 'https://schema.org/FreeReturn',
     merchantReturnLink: `${SITE_URL}/trocas`,
   };
@@ -40,20 +42,20 @@ function politicaDeTroca() {
 
 const LOJA_ID = `${SITE_URL}/#loja`;
 
-/** A loja física. `WholesaleStore` é o tipo de "loja de atacado" do schema.org. */
+/** A loja: varejo (`Store`) e atacado (`WholesaleStore`, a "loja de atacado" do schema.org). */
 export function dadosLoja() {
   return {
     '@context': 'https://schema.org',
-    // Loja física de atacado e, com a compra pelo site, também loja online.
-    '@type': COMPRA_NO_SITE ? ['WholesaleStore', 'OnlineStore'] : 'WholesaleStore',
+    // Loja física de varejo e atacado e, com a compra pelo site, também loja online.
+    '@type': COMPRA_NO_SITE ? ['Store', 'WholesaleStore', 'OnlineStore'] : ['Store', 'WholesaleStore'],
     '@id': LOJA_ID,
     name: SITE_NAME,
     legalName: STORE.razaoSocial,
     taxID: STORE.cnpj,
     vatID: STORE.cnpj,
     description: COMPRA_NO_SITE
-      ? `Loja online de bolsas, mochilas e malas no atacado, a partir de ${PEDIDO_MINIMO} peças. Compra pelo site com Pix, cartão ou boleto, envio para todo o Brasil com nota fiscal, e stand no ${STORE.name}, Brás, São Paulo.`
-      : `Bolsas, mochilas e malas no atacado, a partir de ${PEDIDO_MINIMO} peças, direto do nosso stand no ${STORE.name}, Brás, São Paulo.`,
+      ? `Loja online de bolsas, mochilas e malas no varejo e atacado, com preço de atacado ${PEDIDO_MINIMO_FRASE}. Compra pelo site com Pix, cartão ou boleto, envio para todo o Brasil com nota fiscal, e stand no ${STORE.name}, Brás, São Paulo.`
+      : `Bolsas, mochilas e malas no varejo e atacado, ${PEDIDO_MINIMO_FRASE}, direto do nosso stand no ${STORE.name}, Brás, São Paulo.`,
     ...(COMPRA_NO_SITE
       ? {
           paymentAccepted: 'Pix, Cartão de crédito, Cartão de débito, Boleto',
@@ -127,7 +129,7 @@ export function dadosPeca(product: ProductWithRelations) {
   const descricao =
     product.description?.trim() ||
     product.tagline?.trim() ||
-    `${product.name} no atacado, a partir de ${PEDIDO_MINIMO} peças.`;
+    `${product.name} com preço de atacado, ${PEDIDO_MINIMO_FRASE}. Varejo e atacado.`;
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -152,9 +154,8 @@ export function dadosPeca(product: ProductWithRelations) {
       seller: { '@type': 'Organization', '@id': LOJA_ID, name: SITE_NAME },
       ...(COMPRA_NO_SITE
         ? {
-            // Venda para lojistas (atacado), comprável direto no site.
+            // Varejo e atacado: qualquer cliente compra direto no site.
             businessFunction: 'https://purl.org/goodrelations/v1#Sell',
-            eligibleCustomerType: 'https://purl.org/goodrelations/v1#Business',
             hasMerchantReturnPolicy: politicaDeTroca(),
           }
         : {}),

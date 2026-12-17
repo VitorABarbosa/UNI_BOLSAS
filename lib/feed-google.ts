@@ -1,4 +1,4 @@
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { codigoPeca } from '@/lib/pedido';
 import { galleryImages } from '@/lib/product-images';
 import { productPrice } from '@/lib/product-price';
@@ -43,7 +43,7 @@ function item(p: ProductWithRelations): string | null {
   const categoria = p.category?.label ?? 'Bolsas';
   const descricao =
     `${(p.description?.trim() || p.tagline?.trim() || p.name).slice(0, 4500)}\n\n` +
-    `Venda no atacado: pedido mínimo de ${PEDIDO_MINIMO} peças, podendo misturar modelos e cores. ` +
+    `Varejo e atacado, com preço de atacado ${PEDIDO_MINIMO_FRASE}; lojistas compram em qualquer quantidade. ` +
     'Compra pelo site com Pix, cartão ou boleto e envio para todo o Brasil com nota fiscal.';
   const cores = p.colors.map((c) => c.name).slice(0, 3);
   const campos: [string, string][] = [
@@ -76,9 +76,9 @@ export function feedGoogle(produtos: ProductWithRelations[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title>${esc(SITE_NAME)} — bolsas no atacado</title>
+    <title>${esc(SITE_NAME)} — bolsas no varejo e atacado</title>
     <link>${esc(SITE_URL)}</link>
-    <description>Bolsas, mochilas e malas no atacado, direto do Brás.</description>
+    <description>Bolsas, mochilas e malas no varejo e atacado, com preço de atacado direto do Brás.</description>
 ${itens}
   </channel>
 </rss>

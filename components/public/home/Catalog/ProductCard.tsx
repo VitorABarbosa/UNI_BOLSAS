@@ -11,7 +11,7 @@ import { productPrice } from '@/lib/product-price';
 import { usePedido } from '@/hooks/usePedido';
 import { adicionarAoPedido } from '@/lib/pedido';
 import { itemDaPeca } from '@/components/public/pedido/AdicionarAoPedido';
-import { DESCONTO_PIX, PEDIDO_MINIMO_CURTO, precoNoPix } from '@/lib/content/atacado';
+import { DESCONTO_PIX, precoNoPix } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { CoracaoDoCard } from '@/components/public/favoritos/BotaoFavorito';
 import { corEsgotada, todasEsgotadas } from '@/lib/esgotadas';
@@ -271,7 +271,7 @@ export function ProductCard({
             <div className="uni-card-price-pix">{formatPriceBRL(precoNoPix(price.current))} no Pix</div>
           )}
           <div className="uni-card-price-wholesale">
-            Atacado · {product.price_wholesale ?? PEDIDO_MINIMO_CURTO.toLowerCase()}
+            {product.price_wholesale ? `Atacado · ${product.price_wholesale}` : 'Preço de atacado'}
           </div>
         </div>
         {product.tagline && (

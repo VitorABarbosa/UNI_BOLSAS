@@ -38,13 +38,13 @@ export function waProduct(
   const link = `${SITE_URL}/p/${product.id.replace(/-/g, '').slice(0, 8)}`;
   // *asteriscos* viram negrito no WhatsApp — o nome da peça salta da mensagem.
   return waLink(
-    `Olá! Quero pedir no atacado. Tenho interesse na *${product.name}*${colorPart}${sizePart}${priceMsg}. Está disponível?` +
+    `Olá! Tenho interesse na *${product.name}*${colorPart}${sizePart}${priceMsg}. Está disponível?` +
       `\n\n${link}`,
   );
 }
 
 export const waGeneral = waLink(
-  'Olá! Vim pelo catálogo Uni Bolsas e quero comprar no atacado.',
+  'Olá! Vim pelo site da Uni Bolsas e quero comprar.',
 );
 
 export const waWholesale = waLink(
@@ -54,6 +54,6 @@ export const waWholesale = waLink(
 export function waNewsletter(phone: string): string {
   const phonePart = phone ? ` Meu WhatsApp é ${phone}.` : '';
   return waLink(
-    `Olá! Quero receber os lançamentos do atacado da Uni Bolsas.${phonePart}`,
+    `Olá! Quero receber os lançamentos da Uni Bolsas.${phonePart}`,
   );
 }

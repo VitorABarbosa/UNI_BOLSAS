@@ -101,7 +101,7 @@ export function FormEntrar({ next }: { next?: string }) {
       <Enviar pendente={pendente}>Entrar</Enviar>
       <p className="uni-conta-rodape">
         Ainda não tem conta?{' '}
-        <Link href={next ? `/conta/cadastro?next=${encodeURIComponent(next)}` : '/conta/cadastro'}>Criar conta de atacado</Link>
+        <Link href={next ? `/conta/cadastro?next=${encodeURIComponent(next)}` : '/conta/cadastro'}>Criar conta</Link>
       </p>
     </form>
   );

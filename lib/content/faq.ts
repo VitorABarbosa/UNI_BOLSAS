@@ -1,14 +1,14 @@
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, PEDIDO_MINIMO_FRASE } from './atacado';
+import { DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO_FRASE } from './atacado';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 
 const FAQ_WHATS = [
   {
     q: 'Vocês vendem no varejo?',
-    a: `Não. A Uni Bolsas vende só no atacado, ${PEDIDO_MINIMO_FRASE} por pedido. Não vendemos peça avulsa.`,
+    a: `Sim. Vendemos no varejo e no atacado, ${PEDIDO_MINIMO_FRASE}, e o preço é o mesmo: o de atacado vale pra todo mundo.`,
   },
   {
-    q: 'Qual o pedido mínimo?',
-    a: `${PEDIDO_MINIMO} peças por pedido. A tabela completa de atacado é enviada pelo WhatsApp.`,
+    q: 'Sou lojista. Como compro no atacado?',
+    a: 'Do mesmo jeito, em qualquer quantidade, misturando modelos e cores. A tabela completa de atacado é enviada pelo WhatsApp.',
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
@@ -24,7 +24,7 @@ const FAQ_WHATS = [
   },
   {
     q: 'Tem política de troca?',
-    a: 'Defeito de fabricação é trocado mediante envio de foto pelo WhatsApp em até 30 dias.',
+    a: 'Defeito de fabricação é trocado mediante envio de foto pelo WhatsApp (até 90 dias depois de receber, se comprou para uso próprio). Comprou para você? Pode desistir em até 7 dias depois de receber.',
   },
   {
     q: 'Vocês atendem por telefone ou só WhatsApp?',
@@ -40,15 +40,15 @@ const FAQ_WHATS = [
 const FAQ_SITE = [
   {
     q: 'Vocês vendem no varejo?',
-    a: `Não. A Uni Bolsas vende só no atacado, ${PEDIDO_MINIMO_FRASE} por pedido. Não vendemos peça avulsa.`,
+    a: `Sim! Vendemos no varejo e no atacado, ${PEDIDO_MINIMO_FRASE}. E o preço é o mesmo pra todo mundo: o preço de atacado, direto do Brás.`,
   },
   {
     q: 'Como eu compro?',
-    a: `Aqui no site: coloque no mínimo ${PEDIDO_MINIMO} peças na sacola, crie sua conta (com CPF ou CNPJ) e pague com Pix, cartão ou boleto pelo Mercado Pago. Você acompanha o pedido na sua conta.`,
+    a: `Aqui no site: coloque as peças na sacola (${PEDIDO_MINIMO_FRASE}), crie sua conta (com CPF ou CNPJ) e pague com Pix (${DESCONTO_PIX}% de desconto), cartão ou boleto pelo Mercado Pago. Você acompanha o pedido na sua conta.`,
   },
   {
-    q: 'Qual o pedido mínimo?',
-    a: `${PEDIDO_MINIMO} peças por pedido, podendo misturar modelos e cores. Os preços de atacado já aparecem no site.`,
+    q: 'Sou lojista. Posso comprar no atacado para revender?',
+    a: `Pode, e é o mesmo caminho: compre em qualquer quantidade, misturando modelos e cores, com nota fiscal (CPF ou CNPJ). Os preços do site já são os de atacado, e pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} têm frete grátis.`,
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
@@ -72,7 +72,7 @@ const FAQ_SITE = [
   },
   {
     q: 'Tem política de troca?',
-    a: 'Peça com defeito de fabricação é trocada: avise em até 7 dias depois de receber, pelo WhatsApp, com o número do pedido e fotos. Os detalhes estão na página Trocas, no rodapé.',
+    a: 'Sim. Peça com defeito de fabricação é trocada: avise pelo WhatsApp, com o número do pedido e fotos (até 90 dias depois de receber, se comprou para uso próprio). E, se comprou para você, pode desistir em até 7 dias depois de receber. Os detalhes estão na página Trocas, no rodapé.',
   },
   {
     q: 'Vocês têm catálogo em PDF?',

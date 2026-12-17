@@ -106,7 +106,7 @@ function blocoVitrine(pecas: NonNullable<Email['vitrine']>): string {
       (p) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0"><tr><td>
 ${p.foto ? `<a href="${esc(p.url)}" style="text-decoration:none"><img src="${esc(p.foto)}" width="498" alt="${esc(p.nome)}" style="display:block;width:100%;max-width:498px;height:auto;border:1px solid ${COR.linha}"></a>` : ''}
 <p style="font:400 19px/1.3 ${SERIFA};color:${COR.tinta};margin:14px 0 6px"><a href="${esc(p.url)}" style="color:${COR.tinta};text-decoration:none">${esc(p.nome)}</a></p>
-<p style="font:600 15px/1.4 ${SANS};color:${COR.tinta};margin:0 0 8px">${p.de ? `<span style="font-weight:400;color:${COR.suave};text-decoration:line-through">${esc(p.de)}</span> ` : ''}${esc(p.preco)} <span style="font-weight:400;font-size:12px;color:${COR.suave}">cada, no atacado</span></p>
+<p style="font:600 15px/1.4 ${SANS};color:${COR.tinta};margin:0 0 8px">${p.de ? `<span style="font-weight:400;color:${COR.suave};text-decoration:line-through">${esc(p.de)}</span> ` : ''}${esc(p.preco)} <span style="font-weight:400;font-size:12px;color:${COR.suave}">preço de atacado</span></p>
 <a href="${esc(p.url)}" style="font:600 12px/1 ${SANS};letter-spacing:.12em;text-transform:uppercase;color:${COR.couro};text-decoration:none">Ver o modelo →</a>
 </td></tr></table>`,
     )
@@ -145,7 +145,7 @@ ${
 <tr><td style="padding:0 4px 16px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
     <td valign="middle"><a href="${SITE_URL}" style="text-decoration:none"><img src="${LOGO}" width="30" height="30" alt="" style="display:inline-block;vertical-align:middle;border:0"> <span style="font:italic 24px/1 ${SERIFA};color:${COR.tinta};vertical-align:middle">Uni Bolsas</span></a></td>
-    <td valign="middle" align="right" style="font:600 10px/1 ${SANS};letter-spacing:.18em;color:${COR.couro};text-transform:uppercase">Atacado · Brás</td>
+    <td valign="middle" align="right" style="font:600 10px/1 ${SANS};letter-spacing:.18em;color:${COR.couro};text-transform:uppercase">Varejo e atacado · Brás</td>
   </tr></table>
 </td></tr>
 <tr><td style="background:${COR.papel};border:1px solid ${COR.linha};border-top:3px solid ${COR.tinta};padding:34px 30px 30px">
@@ -176,7 +176,7 @@ function texto(e: Email): string {
     ...e.paragrafos,
     ...(e.destaque ? ['', `${e.destaque.rotulo}: ${e.destaque.valor}`, ...(e.destaque.dica ? [e.destaque.dica] : [])] : []),
     ...(e.itens?.length ? ['', ...e.itens.map((i) => `${i.qtd != null ? `${i.qtd} × ` : ''}${i.nome}${i.detalhe ? ` (${i.detalhe})` : ''} — ${i.valor}`)] : []),
-    ...(e.vitrine?.length ? ['', ...e.vitrine.map((p) => `${p.nome} — ${p.preco} cada: ${p.url}`)] : []),
+    ...(e.vitrine?.length ? ['', ...e.vitrine.map((p) => `${p.nome} — ${p.preco}: ${p.url}`)] : []),
     ...(e.resumo?.length ? ['', ...e.resumo.map(([r, v]) => `${r}: ${v}`)] : []),
     ...(e.botao ? ['', `${e.botao.texto}: ${e.botao.url}`] : []),
     '',
@@ -273,7 +273,7 @@ export const emails = {
     para,
     assunto: 'Confirme seu e-mail · Uni Bolsas',
     titulo: `Olá, ${nome.split(' ')[0]}!`,
-    paragrafos: ['Falta só um passo para ativar sua conta de atacado na Uni Bolsas.', 'O link só funciona uma vez.'],
+    paragrafos: ['Falta só um passo para ativar sua conta na Uni Bolsas.', 'O link só funciona uma vez.'],
     botao: { texto: 'Confirmar meu e-mail', url },
     rodape: 'Se você não criou conta na Uni Bolsas, ignore este e-mail: sem a confirmação, a conta não é ativada.',
   }),
@@ -282,7 +282,7 @@ export const emails = {
     assunto: 'Sua conta na Uni Bolsas está pronta',
     titulo: `Olá, ${nome.split(' ')[0]}!`,
     paragrafos: [
-      'Sua conta de atacado na Uni Bolsas foi criada. Seus dados ficam salvos para os próximos pedidos.',
+      'Sua conta na Uni Bolsas foi criada. Seus dados ficam salvos para os próximos pedidos.',
       'Pedido mínimo de 3 peças, podendo misturar modelos e cores. Qualquer dúvida, é só chamar no WhatsApp.',
     ],
     botao: { texto: 'Ver o catálogo', url: new URL('/#catalogo', SITE_URL).toString() },

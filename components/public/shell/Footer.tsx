@@ -3,7 +3,7 @@ import Link from 'next/link';
 import QRCode from 'qrcode';
 import { ClockIcon, InstagramIcon, PinIcon, WhatsAppIcon } from '@/components/public/icons';
 import { STORE } from '@/lib/content/store';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { INSTAGRAM_HANDLE, WHATSAPP_NUMBER } from '@/lib/tokens';
 import { waGeneral } from '@/lib/whatsapp';
@@ -44,12 +44,12 @@ export async function Footer() {
               <span className="uni-cv-moldura" aria-hidden="true" />
               <Image src="/LOGO_UNI_BOLSAS_PNG.png" alt="" width={56} height={56} className="uni-cv-logo" />
               <p className="uni-cv-nome">Uni Bolsas</p>
-              <p className="uni-cv-ramo">Atacado de bolsas</p>
+              <p className="uni-cv-ramo">Bolsas · varejo e atacado</p>
               <p className="uni-cv-desde">Há mais de 25 anos no Brás</p>
             </div>
 
             <div className="uni-cv-verso">
-              <p className="uni-cv-ey">Atacado · a partir de {PEDIDO_MINIMO} peças</p>
+              <p className="uni-cv-ey">Preço de atacado · {PEDIDO_MINIMO_FRASE}</p>
               <ul className="uni-cv-dados">
                 <li>
                   <PinIcon size={15} />

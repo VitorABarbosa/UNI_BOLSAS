@@ -2,7 +2,7 @@ import 'server-only';
 import { gravarJson, lerJson, listarJson } from '@/lib/automacao/armazem';
 import { linkDescadastro, saiuDaLista } from '@/lib/automacao/recuperacao';
 import { enviarEmail } from '@/lib/contas/email';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, POSTAGEM, PRECO_DE_ATACADO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { productPrice } from '@/lib/product-price';
 import { listActiveProducts, type ProductWithRelations } from '@/lib/queries/products';
@@ -146,7 +146,7 @@ function montarEmail(pecas: ProductWithRelations[], cliente: { id: string; email
     assunto: uma ? `Chegou: ${nomeCurto(primeira.name)} · Uni Bolsas` : `Chegaram ${pecas.length} novidades · Uni Bolsas`,
     titulo: uma ? (nome ? `${nome}, chegou novidade` : 'Chegou novidade') : nome ? `${nome}, chegaram novidades` : 'Chegaram novidades',
     previa: uma
-      ? `${nomeCurto(primeira.name)} já está no site, a partir de ${PEDIDO_MINIMO} peças.`
+      ? `${nomeCurto(primeira.name)} já está no site, com preço de atacado a partir de 1 peça.`
       : `${pecas.map((p) => nomeCurto(p.name)).slice(0, 2).join(', ')} e mais. Já no site.`,
     paragrafos: [
       uma
@@ -155,8 +155,8 @@ function montarEmail(pecas: ProductWithRelations[], cliente: { id: string; email
     ],
     vitrine,
     destaque: {
-      rotulo: 'Como funciona o atacado',
-      valor: `Mínimo de ${PEDIDO_MINIMO} peças, pode misturar modelos e cores`,
+      rotulo: 'Varejo e atacado',
+      valor: `${PRECO_DE_ATACADO}, lojista leva quantas quiser`,
       dica: `${POSTAGEM} · frete grátis acima de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)} · Pix, cartão ou boleto, com nota fiscal`,
     },
     botao: uma

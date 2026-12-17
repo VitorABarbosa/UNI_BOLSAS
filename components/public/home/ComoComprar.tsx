@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Reveal } from '@/components/public/primitives/Reveal';
 import { WaLink } from '@/components/public/primitives/WaLink';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { PARA_LOJISTA, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { waGeneral, waWholesale } from '@/lib/whatsapp';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { ComoComprarPassos, type Passo } from '@/components/public/home/ComoComprarPassos';
@@ -10,17 +10,15 @@ import { WhatsAppIcon } from '@/components/public/icons';
 const PASSOS_ALL = () => (COMPRA_NO_SITE ? PASSOS_SITE : PASSOS_WHATS);
 
 /**
- * Como se compra na Uni Bolsas — e só existe um jeito: atacado.
- *
- * Antes esta seção eram dois cartões lado a lado, atacado e varejo, cada um
- * com o seu botão. Com a venda só no atacado, o que a pessoa precisa aqui não
- * é escolher um caminho, é entender o caminho: por isso virou uma sequência
- * de três passos (numerada porque É uma sequência) com as condições ao lado.
+ * Como se compra na Uni Bolsas: varejo e atacado, pelo mesmo caminho e com o
+ * mesmo preço — a partir de 1 peça. A seção explica o caminho em três passos
+ * (numerada porque É uma sequência), com as condições logo abaixo e um recado
+ * pra quem é lojista.
  */
 const PASSOS_SITE = [
   {
     titulo: 'Escolha as peças',
-    texto: `No mínimo ${PEDIDO_MINIMO} peças, misturando modelos e cores. O preço de atacado já está no site.`,
+    texto: `Compre ${PEDIDO_MINIMO_FRASE}, misturando modelos e cores. O preço do site já é o de atacado.`,
     icone: 'sacola',
   },
   {
@@ -38,7 +36,7 @@ const PASSOS_SITE = [
 ] satisfies Passo[];
 
 const CONDICOES_SITE = [
-  ['Pedido mínimo', `${PEDIDO_MINIMO} peças`],
+  ['Quantidade', 'A partir de 1 peça'],
   ['Compra', 'Pelo site, com CPF ou CNPJ'],
   ['Pagamento', 'Pix, cartão ou boleto'],
   ['Entrega', 'Envio ou retirada no Brás'],
@@ -48,7 +46,7 @@ const CONDICOES_SITE = [
 const PASSOS_WHATS = [
   {
     titulo: 'Escolha as peças',
-    texto: `Monte o pedido no catálogo, com no mínimo ${PEDIDO_MINIMO} peças.`,
+    texto: `Monte o pedido no catálogo, ${PEDIDO_MINIMO_FRASE}.`,
     icone: 'sacola',
   },
   {
@@ -66,7 +64,7 @@ const PASSOS_WHATS = [
 ] satisfies Passo[];
 
 const CONDICOES_WHATS = [
-  ['Pedido mínimo', `${PEDIDO_MINIMO} peças`],
+  ['Quantidade', 'A partir de 1 peça'],
   ['Tabela de preço', 'Enviada pelo WhatsApp'],
   ['Pagamento', 'Pix, cartão ou boleto'],
   ['Entrega', 'Correios ou retirada no Brás'],
@@ -82,8 +80,9 @@ export function ComoComprar() {
           <div>
             <p className="uni-como-ey">Como comprar</p>
             <h2 className="uni-como-h">
-              Só atacado, <em>a partir de {PEDIDO_MINIMO} peças.</em>
+              Varejo e atacado, <em>preço de atacado {PEDIDO_MINIMO_FRASE}.</em>
             </h2>
+            <p className="uni-como-lojista">{PARA_LOJISTA}: leve quantas quiser, misturando modelos.</p>
           </div>
           <div className="uni-como-ctas">
             {COMPRA_NO_SITE ? (

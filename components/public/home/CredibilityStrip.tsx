@@ -2,7 +2,6 @@
 
 import { Reveal } from '@/components/public/primitives/Reveal';
 import { CountUp } from '@/components/public/primitives/CountUp';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
 
 export function CredibilityStrip() {
   return (
@@ -24,10 +23,10 @@ export function CredibilityStrip() {
           </Reveal>
           <Reveal className="uni-cred-cell" delay={240}>
             <div className="uni-cred-num">
-              {PEDIDO_MINIMO}
-              <span className="mono-suffix">peças</span>
+              1
+              <span className="mono-suffix">peça</span>
             </div>
-            <div className="uni-cred-label">Pedido mínimo no atacado</div>
+            <div className="uni-cred-label">Já tem preço de atacado</div>
           </Reveal>
         </div>
       </div>

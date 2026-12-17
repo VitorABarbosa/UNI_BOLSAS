@@ -5,7 +5,7 @@ import { marcarEtapa } from '@/lib/analytics/client';
 import { BagIcon, WhatsAppIcon } from '@/components/public/icons';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { usePedido } from '@/hooks/usePedido';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM, DESCONTO_PIX } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, PEDIDO_MINIMO_FRASE, POSTAGEM, DESCONTO_PIX, PRECO_DE_ATACADO, TEM_MINIMO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { adicionarAoPedido, abrirPedido, itemKey, QTD_MAXIMA } from '@/lib/pedido';
 import { productPrice, type ShopeePricing } from '@/lib/product-price';
@@ -130,7 +130,7 @@ export function AdicionarAoPedido({
             </button>
           </>
         ) : (
-          <>Pedido mínimo de {PEDIDO_MINIMO} peças, somando todos os modelos.</>
+          <>{TEM_MINIMO ? `Pedido mínimo de ${PEDIDO_MINIMO} peças, somando todos os modelos.` : `${PRECO_DE_ATACADO}. Lojista? Leve quantas quiser.`}</>
         )}
       </p>
       {COMPRA_NO_SITE && (
@@ -151,8 +151,10 @@ export function AdicionarAoPedido({
         <details className="uni-add-faq">
           <summary>Dúvidas rápidas</summary>
           <dl>
-            <dt>Posso misturar modelos e cores?</dt>
-            <dd>Pode. O mínimo é {PEDIDO_MINIMO} peças no total, de qualquer modelo e cor.</dd>
+            <dt>Posso comprar só uma?</dt>
+            <dd>Pode. Vendemos no varejo e no atacado, {PEDIDO_MINIMO_FRASE}, e o preço é o mesmo: o de atacado.</dd>
+            <dt>Sou lojista. Posso comprar para revender?</dt>
+            <dd>Pode. Compre em qualquer quantidade, misturando modelos e cores, com nota fiscal.</dd>
             <dt>Quanto fica o frete?</dt>
             <dd>
               Calcule pelo CEP na sacola, antes de criar conta. Acima de {formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças, o frete pelos

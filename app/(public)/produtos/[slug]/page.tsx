@@ -8,7 +8,6 @@ import { PdpContent } from '@/components/public/pdp/PdpContent';
 import { RelatedProducts } from '@/components/public/pdp/RelatedProducts';
 import { truncate } from '@/lib/format';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
 import { JsonLd } from '@/components/public/primitives/JsonLd';
 import { descricaoPecaPadrao, tituloPeca } from '@/lib/content/vitrine';
 import { dadosCaminho, dadosPeca } from '@/lib/dados-estruturados';
@@ -33,7 +32,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) return {};
-  // "no atacado" no título: é a palavra que a lojista digita no Google.
+  // "varejo e atacado" no título: quem compra pra si e a lojista que procura "atacado".
   const title = product.seo_title ?? tituloPeca(product.name);
   const description =
     product.seo_description ??

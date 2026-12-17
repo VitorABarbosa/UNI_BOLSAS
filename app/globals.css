@@ -5649,3 +5649,6 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-pdp-descricao .uni-qv-desc { font-size: 14.5px; line-height: 1.6; }
 }
 @media (prefers-reduced-motion: reduce) { .uni-pdp-buybar { transition: none; } }
+
+/* ---- Varejo e atacado ---- recado pro lojista na seção "Como comprar". */
+.uni-como-lojista { margin: 12px 0 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; color: var(--color-stone); max-width: 520px; }

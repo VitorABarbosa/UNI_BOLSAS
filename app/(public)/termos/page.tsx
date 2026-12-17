@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { STORE } from '@/lib/content/store';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { waGeneral } from '@/lib/whatsapp';
 
 export const metadata: Metadata = {
   title: 'Termos de compra · Uni Bolsas',
-  description: 'Como funciona a compra no atacado pelo site da Uni Bolsas: pedido mínimo, pagamento, separação, retirada e envio.',
+  description: 'Como funciona comprar pelo site da Uni Bolsas, no varejo e no atacado: pagamento, separação, retirada e envio.',
   alternates: { canonical: '/termos' },
 };
 
 /** Atualize junto com qualquer mudança na forma de vender. */
-const ATUALIZADO_EM = '24 de novembro de 2026';
+const ATUALIZADO_EM = '17 de dezembro de 2026';
 
 /**
  * Termos de compra. Escritos a partir do que o checkout realmente faz
@@ -24,12 +24,12 @@ export default function TermosPage() {
     <div className="uni-legal uni-section">
       <div className="uni-container">
         <div className="uni-legal-head">
-          <div className="uni-eyebrow uni-eyebrow-wide">Compra no atacado</div>
+          <div className="uni-eyebrow uni-eyebrow-wide">Varejo e atacado</div>
           <h1 className="uni-h1">
             Termos de <em>compra.</em>
           </h1>
           <p className="uni-legal-lede">
-            Como funciona comprar no atacado pelo nosso site, do pedido até as peças chegarem na sua loja.
+            Como funciona comprar pelo nosso site, no varejo ou no atacado, do pedido até as peças chegarem até você.
           </p>
           <p className="uni-legal-date">Atualizados em {ATUALIZADO_EM}</p>
         </div>
@@ -48,10 +48,11 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2>2. Venda só no atacado</h2>
+            <h2>2. Varejo e atacado</h2>
             <ul>
               <li>
-                O pedido mínimo é de <strong>{PEDIDO_MINIMO} peças</strong>, que podem ser de modelos e cores diferentes.
+                Vendemos no varejo e no atacado, <strong>{PEDIDO_MINIMO_FRASE}</strong>, com o mesmo preço. Lojistas
+                podem comprar em qualquer quantidade, misturando modelos e cores.
               </li>
               <li>
                 Para comprar pelo site é preciso ter uma conta com seus dados (nome, CPF ou CNPJ, WhatsApp e, se tiver loja, a razão social).

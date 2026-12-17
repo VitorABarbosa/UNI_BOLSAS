@@ -19,7 +19,7 @@ export default async function FinalizarPage() {
   // (que já entra na conta), com o link "Já tem conta? Entrar".
   if (!cliente) redirect('/conta/cadastro?next=/finalizar');
   return (
-    <Caixa largo checkout rotulo="Compra no atacado" titulo={<>Finalizar compra</>}>
+    <Caixa largo checkout rotulo="Compra segura" titulo={<>Finalizar compra</>}>
       <ol className="uni-etapas" aria-label="Etapas da compra">
         <li className="is-feita">Sacola</li>
         <li className="is-atual" aria-current="step">Dados e entrega</li>
