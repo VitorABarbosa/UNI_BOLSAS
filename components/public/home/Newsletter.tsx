@@ -21,7 +21,7 @@ export function Newsletter() {
               Receba <em>lançamentos</em> antes.
             </h2>
             <p className="uni-news-sub">
-              Avisamos pelo WhatsApp quando o mix do atacado vira — sem flood,
+              Avisamos pelo WhatsApp quando chegam novidades — sem flood,
               sem corrente, sem lista de transmissão.
             </p>
           </div>

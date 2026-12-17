@@ -16,7 +16,7 @@ export function Hero() {
       <div className="uni-hero-bg" />
       <div className="uni-container">
         <h1 id="uni-hero-titulo" className="sr-only">
-          Bolsas no atacado, direto do Brás — Uni Bolsas
+          Bolsas no varejo e atacado, com preço de atacado direto do Brás — Uni Bolsas
         </h1>
         <div className="uni-hero-inner">
           <div className="uni-hero-image-frame">

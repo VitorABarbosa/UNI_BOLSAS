@@ -8,7 +8,6 @@ import {
   type PecaDoPedido,
 } from '@/components/public/pedido/AdicionarAoPedido';
 import { usePedido } from '@/hooks/usePedido';
-import { PEDIDO_MINIMO_CURTO } from '@/lib/content/atacado';
 import { abrirPedido, adicionarAoPedido, resumoPedido } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
 import { corEsgotada } from '@/lib/esgotadas';
@@ -50,7 +49,7 @@ export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
         <span className="uni-pdp-buybar-label">
           {price.isPromo
             ? `${price.originalLabel} · -${price.discountPct}%`
-            : PEDIDO_MINIMO_CURTO}
+            : 'Preço de atacado'}
         </span>
         <strong className={price.isPromo ? 'is-promo' : undefined}>
           {price.currentLabel}

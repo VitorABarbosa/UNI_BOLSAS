@@ -70,7 +70,7 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
       </div>
       <div className="uni-mobile-menu-foot">
         <p className="uni-mobile-menu-note">
-          {COMPRA_NO_SITE ? `Compra pelo site, ${PEDIDO_MINIMO_FRASE}.` : `Venda só no atacado, ${PEDIDO_MINIMO_FRASE}.`}
+          {COMPRA_NO_SITE ? `Varejo e atacado, preço de atacado ${PEDIDO_MINIMO_FRASE}.` : `Varejo e atacado, ${PEDIDO_MINIMO_FRASE}.`}
         </p>
         {COMPRA_NO_SITE ? (
           <>
@@ -83,7 +83,7 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
           </>
         ) : (
           <WhatsAppButton href={waWholesale} variant="dark" full>
-            Pedir no atacado
+            Comprar pelo WhatsApp
           </WhatsAppButton>
         )}
       </div>

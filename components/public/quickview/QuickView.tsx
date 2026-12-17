@@ -11,7 +11,7 @@ import { corEsgotada } from '@/lib/esgotadas';
 import { cardCoverImage, galleryImages } from '@/lib/product-images';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { productPrice } from '@/lib/product-price';
-import { DESCONTO_PIX, PEDIDO_MINIMO, precoNoPix } from '@/lib/content/atacado';
+import { DESCONTO_PIX, PEDIDO_MINIMO_FRASE, PRECO_DE_ATACADO, precoNoPix } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { SITE_URL } from '@/lib/seo';
 import { BotaoFavoritar } from '@/components/public/favoritos/BotaoFavorito';
@@ -216,8 +216,7 @@ export function QuickView({
               </span>
           )}
           <span className="uni-qv-price-w">
-              Atacado ·{' '}
-              {product.price_wholesale ?? `pedido mínimo de ${PEDIDO_MINIMO} peças`}
+              {product.price_wholesale ? `Atacado · ${product.price_wholesale}` : `${PRECO_DE_ATACADO} · varejo e atacado`}
             </span>
           </div>
           <div className="uni-pdp-acoes">
@@ -227,7 +226,7 @@ export function QuickView({
             <Compartilhar
               url={`${SITE_URL}/produtos/${product.slug}`}
               titulo={product.name}
-              texto={`${product.name} · ${price.currentLabel} cada no atacado (mínimo ${PEDIDO_MINIMO} peças, pode misturar modelos)`}
+              texto={`${product.name} · ${price.currentLabel}, preço de atacado ${PEDIDO_MINIMO_FRASE} (varejo e atacado)`}
             />
           </div>
           {/* Peça sem cor cadastrada (comum nas importadas) não mostra "Cor: —". */}

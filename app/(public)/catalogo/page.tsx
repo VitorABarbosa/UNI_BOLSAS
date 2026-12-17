@@ -7,7 +7,7 @@ import { cardCoverImage } from '@/lib/product-images';
 import { productPrice } from '@/lib/product-price';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { codigoPeca } from '@/lib/pedido';
-import { PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { PEDIDO_MINIMO_CURTO, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { WHATSAPP_NUMBER } from '@/lib/tokens';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
@@ -44,7 +44,7 @@ export async function generateMetadata({
   const { precos } = await searchParams;
   return {
     title: `Catálogo de atacado — ${SITE_NAME}`,
-    description: `Todas as bolsas, mochilas e malas da ${SITE_NAME} numa página só, com preço de atacado. Compre pelo site a partir de ${PEDIDO_MINIMO} peças ou salve em PDF.`,
+    description: `Todas as bolsas, mochilas e malas da ${SITE_NAME} numa página só, com preço de atacado. Varejo e atacado, compre pelo site ${PEDIDO_MINIMO_FRASE} ou salve em PDF.`,
     alternates: { canonical: `${SITE_URL}/catalogo` },
     // A versão sem preços é da lojista pras clientes dela: não é página pra
     // aparecer no Google.
@@ -111,7 +111,7 @@ export default async function CatalogoPage({
   const titulo = `${recorte ? recorte.label : 'Catálogo'}${comPrecos ? ' de atacado' : ''}`;
   const subtitulo = `${totalPecas} ${totalPecas === 1 ? 'modelo' : 'modelos'} · atualizado em ${hoje}`;
   const dominio = SITE_URL.replace(/^https?:\/\//, '');
-  const rodape = `Venda só no atacado, a partir de ${PEDIDO_MINIMO} peças. Pedidos pelo WhatsApp ${telefoneLegivel(WHATSAPP_NUMBER)} ou em ${dominio}. Preços sujeitos a alteração; disponibilidade confirmada no pedido.`;
+  const rodape = `Varejo e atacado, preço de atacado ${PEDIDO_MINIMO_FRASE}. Pedidos pelo WhatsApp ${telefoneLegivel(WHATSAPP_NUMBER)} ou em ${dominio}. Preços sujeitos a alteração; disponibilidade confirmada no pedido.`;
 
   /*
    * O mesmo conteúdo da página, no formato do PDF gerado no aparelho. Sai
@@ -123,14 +123,14 @@ export default async function CatalogoPage({
     subtitulo,
     dados: comPrecos
       ? [
-          ['Pedido mínimo', `${PEDIDO_MINIMO} peças`],
+          ['Quantidade', PEDIDO_MINIMO_CURTO],
           ['WhatsApp', telefoneLegivel(WHATSAPP_NUMBER)],
           ['Loja', `${STORE.name}, ${STORE.unitText} · ${STORE.street}, ${STORE.district}`],
         ]
       : null,
     rodape: comPrecos ? rodape : null,
     contato: comPrecos
-      ? `Atacado a partir de ${PEDIDO_MINIMO} peças · WhatsApp ${telefoneLegivel(WHATSAPP_NUMBER)} · ${dominio}`
+      ? `Varejo e atacado, ${PEDIDO_MINIMO_FRASE} · WhatsApp ${telefoneLegivel(WHATSAPP_NUMBER)} · ${dominio}`
       : null,
     capa: '/hero/slide-1.jpg',
     grupos: [...grupos]
@@ -189,8 +189,8 @@ export default async function CatalogoPage({
           {comPrecos && (
             <dl className="uni-cat-doc-dados">
               <div>
-                <dt>Pedido mínimo</dt>
-                <dd>{PEDIDO_MINIMO} peças</dd>
+                <dt>Quantidade</dt>
+                <dd>{PEDIDO_MINIMO_CURTO}</dd>
               </div>
               <div>
                 <dt>WhatsApp</dt>

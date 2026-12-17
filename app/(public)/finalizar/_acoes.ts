@@ -204,7 +204,7 @@ export async function iniciarPagamento(entrada: {
     return { ok: false, erro: 'Algumas peças mudaram de disponibilidade. Recarregue a página para ver o pedido atualizado.' };
   }
   if (cotacao.pecas < PEDIDO_MINIMO) {
-    return { ok: false, erro: `O pedido mínimo é de ${PEDIDO_MINIMO} peças.` };
+    return { ok: false, erro: PEDIDO_MINIMO > 1 ? `O pedido mínimo é de ${PEDIDO_MINIMO} peças.` : 'Seu pedido está vazio.' };
   }
 
   // Frete calculado: cota de novo AQUI. O preço do frete nunca vem do navegador.

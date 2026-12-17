@@ -5,13 +5,16 @@ import { waLink } from '@/lib/whatsapp';
 
 export const metadata: Metadata = {
   title: 'Trocas e devoluções · Uni Bolsas',
-  description: 'Como funciona a troca de peça com defeito nas compras de atacado da Uni Bolsas.',
+  description: 'Trocas, defeitos e devoluções nas compras da Uni Bolsas, no varejo e no atacado.',
   alternates: { canonical: '/trocas' },
 };
 
 /** Atualize junto com qualquer mudança na regra de trocas. */
-const ATUALIZADO_EM = '24 de novembro de 2026';
-const PRAZO_DIAS = 7;
+const ATUALIZADO_EM = '17 de dezembro de 2026';
+/** Defeito: consumidor final tem a garantia legal de 90 dias (CDC, art. 26, produto durável). */
+const PRAZO_CONSUMIDOR = 90;
+/** Defeito em compra de lojista para revenda (CNPJ). */
+const PRAZO_LOJISTA = 7;
 const CONTATO = waLink('Olá! Quero falar sobre a troca de uma peça do meu pedido.');
 
 export default function TrocasPage() {
@@ -24,8 +27,8 @@ export default function TrocasPage() {
             Trocas e <em>devoluções.</em>
           </h1>
           <p className="uni-legal-lede">
-            Vendemos no atacado, para lojistas. Por isso a troca é para peça com defeito de fabricação: se alguma
-            chegar com problema, a gente resolve.
+            Vendemos no varejo e no atacado. Se uma peça chegar com problema, a gente resolve; e, se você comprou
+            para uso próprio, pode desistir em até 7 dias depois de receber.
           </p>
           <p className="uni-legal-date">Atualizada em {ATUALIZADO_EM}</p>
         </div>
@@ -35,8 +38,9 @@ export default function TrocasPage() {
             <h2>1. Peça com defeito</h2>
             <p>
               Se uma peça tiver <strong>defeito de fabricação</strong> (costura aberta, zíper ou fecho que não funciona,
-              alça solta, material danificado), avise em até <strong>{PRAZO_DIAS} dias corridos</strong> depois de
-              receber ou retirar o pedido.
+              alça solta, material danificado), avise em até <strong>{PRAZO_CONSUMIDOR} dias</strong> depois de
+              receber ou retirar o pedido, se comprou para uso próprio. Compras de lojista para revenda (com CNPJ):
+              avise em até <strong>{PRAZO_LOJISTA} dias corridos</strong>.
             </p>
             <p>Como avisar:</p>
             <ul>
@@ -70,15 +74,19 @@ export default function TrocasPage() {
           </section>
 
           <section>
-            <h2>3. Desistência</h2>
+            <h2>3. Desistência (arrependimento)</h2>
             <p>
-              Compras de atacado feitas por empresa (CNPJ) para revenda não são uma relação de consumo, então não há
-              troca ou devolução por desistência. Confira as peças, cores e quantidades antes de pagar.
+              Comprou para <strong>uso próprio</strong>? O Código de Defesa do Consumidor (art. 49) garante desistir em
+              até <strong>7 dias</strong> depois de receber, em compras feitas pela internet. É só falar com a gente{' '}
+              <a href={CONTATO} target="_blank" rel="noopener noreferrer">
+                pelo WhatsApp
+              </a>{' '}
+              nesse prazo e mandar a peça de volta sem uso, com etiqueta e embalagem. Devolvemos o valor pago, frete
+              incluído, pelo Mercado Pago.
             </p>
             <p>
-              Se você comprou como <strong>consumidor final</strong>, para uso próprio, o Código de Defesa do
-              Consumidor (art. 49) garante desistir em até 7 dias do recebimento em compras feitas fora da loja. É só
-              falar com a gente nesse prazo, com a peça sem uso e na embalagem.
+              Compras de lojista feitas por empresa (CNPJ) para revenda não são uma relação de consumo, então não há
+              devolução por desistência. Confira as peças, cores e quantidades antes de pagar.
             </p>
           </section>
 

@@ -1,11 +1,27 @@
 /**
- * A regra de venda da casa: só atacado, com pedido mínimo.
+ * A regra de venda da casa: varejo E atacado, sem pedido mínimo — a partir de
+ * 1 peça, com o mesmo preço (o preço de atacado vale pra todo mundo). Quem é
+ * lojista leva quantas quiser.
  *
- * Mora num lugar só porque aparece em toda parte — faixa do topo, hero,
- * cards, página da peça, FAQ, mensagem do WhatsApp — e um número que muda em
- * nove lugares é um número que um dia fica errado em um deles.
+ * Mora num lugar só porque aparece em toda parte — faixa do topo, cards,
+ * página da peça, FAQ, e-mails — e uma regra que muda em nove lugares é uma
+ * regra que um dia fica errada em um deles. Voltar a ter mínimo é mudar o
+ * número aqui (os textos de "faltam X peças" voltam sozinhos).
  */
-export const PEDIDO_MINIMO = 3;
+export const PEDIDO_MINIMO = 1;
+
+/** Como a loja se apresenta, em poucas palavras. */
+export const POSICIONAMENTO = 'Varejo e atacado';
+
+/**
+ * O argumento principal: o preço de atacado vale a partir de 1 peça. Serve ao
+ * mesmo tempo pra quem compra pra si (preço de fábrica) e pra lojista, que
+ * continua achando a loja quando procura "atacado".
+ */
+export const PRECO_DE_ATACADO = 'Preço de atacado a partir de 1 peça';
+
+/** Pro lojista: o mesmo preço, em qualquer quantidade, pra revender. */
+export const PARA_LOJISTA = 'Lojista? Compre em quantidade para revenda, com nota fiscal';
 
 /**
  * Frete grátis: pedido com peças a partir deste valor ganha a opção mais
@@ -33,8 +49,13 @@ export function precoNoPix(valor: number): number {
   return Math.round(Math.round(valor * 100) * (100 - DESCONTO_PIX) / 100) / 100;
 }
 
-/** "a partir de 3 peças" — pra entrar no meio de uma frase. */
-export const PEDIDO_MINIMO_FRASE = `a partir de ${PEDIDO_MINIMO} peças`;
+const pecas = (n: number) => `${n} ${n === 1 ? 'peça' : 'peças'}`;
 
-/** "Mín. 3 peças" — pro espaço curto do card. */
-export const PEDIDO_MINIMO_CURTO = `Mín. ${PEDIDO_MINIMO} peças`;
+/** "a partir de 1 peça" — pra entrar no meio de uma frase. */
+export const PEDIDO_MINIMO_FRASE = `a partir de ${pecas(PEDIDO_MINIMO)}`;
+
+/** "A partir de 1 peça" — pro espaço curto do card. */
+export const PEDIDO_MINIMO_CURTO = `A partir de ${pecas(PEDIDO_MINIMO)}`;
+
+/** Existe pedido mínimo de verdade (mais de 1 peça)? Os avisos de "faltam X" só aparecem aí. */
+export const TEM_MINIMO = PEDIDO_MINIMO > 1;

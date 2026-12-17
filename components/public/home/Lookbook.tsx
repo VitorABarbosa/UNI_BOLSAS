@@ -239,7 +239,7 @@ export function Lookbook({ looks }: { looks: LookDaVitrine[] }) {
           <h2 className="uni-lb-titulo">
             Uma bolsa para <em>cada momento.</em>
           </h2>
-          <p>{N} looks com bolsas do nosso atacado. Arraste para trocar; a bolsa de cada look está ao lado, pronta para o pedido.</p>
+          <p>{N} looks com bolsas da nossa loja. Arraste para trocar; a bolsa de cada look está ao lado, pronta para o pedido.</p>
         </div>
         <div className="uni-lb-tag" aria-live="polite">
           <span className="uni-lb-rotulo">Look {nn(atualLook.cfg.look)}</span>
@@ -268,7 +268,7 @@ export function Lookbook({ looks }: { looks: LookDaVitrine[] }) {
             {produto.name}
           </Link>
           <span className="uni-lb-painel-preco">
-            {preco.currentLabel} <small>no atacado · mín. 3 peças</small>
+            {preco.currentLabel} <small>preço de atacado · a partir de 1 peça</small>
           </span>
           {cor && (
             <span className="uni-lb-painel-cor">

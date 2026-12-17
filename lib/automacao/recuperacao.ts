@@ -5,7 +5,7 @@ import { cotarPedido } from '@/lib/checkout/cotacao';
 import { listarPagamentos } from '@/lib/checkout/mercadopago';
 import type { ItemEnviado } from '@/lib/checkout/tipos';
 import { enviarEmail, type ItemEmail } from '@/lib/contas/email';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM, PRECO_DE_ATACADO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { listActiveProducts, listFeaturedProducts } from '@/lib/queries/products';
 import { SITE_URL } from '@/lib/seo';
@@ -152,7 +152,7 @@ async function maisPedidas(): Promise<ItemEmail[]> {
   const ids = [...new Set(produtos.map((p) => p.id))].slice(0, 4);
   if (ids.length === 0) return [];
   const cotacao = await cotarPedido(ids.map((productId) => ({ productId, colorName: null, size: null, qty: 1 })));
-  return cotacao.linhas.map((l) => ({ nome: l.nome, detalhe: 'cada, no atacado', qtd: null, valor: formatPriceBRL(l.unitPrice), foto: foto(l.imagem) }));
+  return cotacao.linhas.map((l) => ({ nome: l.nome, detalhe: 'preço de atacado', qtd: null, valor: formatPriceBRL(l.unitPrice), foto: foto(l.imagem) }));
 }
 
 async function emailSemCompra(u: { id: string; email: string; nome: string }, vitrine: ItemEmail[]): Promise<boolean> {
@@ -161,14 +161,14 @@ async function emailSemCompra(u: { id: string; email: string; nome: string }, vi
     para: u.email,
     assunto: 'As mais pedidas da semana · Uni Bolsas',
     titulo: nome ? `${nome}, separamos as mais pedidas` : 'Separamos as mais pedidas',
-    previa: `Atacado a partir de ${PEDIDO_MINIMO} peças, misturando modelos · frete grátis acima de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)}`,
+    previa: `${PRECO_DE_ATACADO} · frete grátis acima de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)}`,
     paragrafos: [
       'Sua conta na Uni Bolsas está pronta. Estas são as bolsas que mais saem da nossa loja no Brás agora:',
     ],
     itens: vitrine,
     destaque: {
-      rotulo: 'Como funciona o atacado',
-      valor: `Mínimo de ${PEDIDO_MINIMO} peças, pode misturar modelos e cores`,
+      rotulo: 'Varejo e atacado',
+      valor: `${PRECO_DE_ATACADO}, lojista leva quantas quiser`,
       dica: `${POSTAGEM} · frete grátis acima de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)} · Pix, cartão ou boleto, com nota fiscal`,
     },
     botao: { texto: 'Ver as novidades', url: `${SITE_URL}/#catalogo` },

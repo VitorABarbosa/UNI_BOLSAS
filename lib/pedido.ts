@@ -5,7 +5,7 @@ import { SITE_URL } from '@/lib/seo';
 import { waLink } from '@/lib/whatsapp';
 
 /**
- * O pedido de atacado que a lojista monta no site.
+ * O pedido (a sacola) que a cliente monta no site.
  *
  * Antes cada peça abria uma conversa separada no WhatsApp: quem comprava dez
  * modelos mandava dez mensagens soltas, e a loja montava o pedido na mão,
@@ -243,7 +243,7 @@ export function mensagemPedido(items: PedidoItem[], contato: PedidoContato): str
     contato.local.trim() ? `CEP ou cidade: ${contato.local.trim()}` : null,
   ].filter(Boolean);
   return [
-    'Olá! Quero fazer um pedido no atacado:',
+    'Olá! Quero fazer um pedido:',
     linhas.join('\n\n'),
     `Total: ${pecas} ${pecas === 1 ? 'peça' : 'peças'} · ${formatPriceBRL(total)} (preços do site)`,
     ...(extras.length ? [extras.join('\n')] : []),

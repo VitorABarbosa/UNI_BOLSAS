@@ -40,7 +40,7 @@ export function ListaFavoritos() {
   return (
     <>
       <p className="uni-favs-n">
-        {lista.length} {lista.length === 1 ? 'bolsa salva' : 'bolsas salvas'} · {PEDIDO_MINIMO_CURTO}, pode misturar modelos
+        {lista.length} {lista.length === 1 ? 'bolsa salva' : 'bolsas salvas'} · preço de atacado {PEDIDO_MINIMO_CURTO.toLowerCase()}
       </p>
       <ul className="uni-favs-grid">
         {lista.map((f) => {

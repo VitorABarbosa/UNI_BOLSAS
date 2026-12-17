@@ -8,7 +8,7 @@ import { BagIcon, CloseIcon, WhatsAppIcon } from '@/components/public/icons';
 import { usePedido } from '@/hooks/usePedido';
 import { marcarEtapa, sendHit } from '@/lib/analytics/client';
 import { gaEvent } from '@/lib/analytics/google';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, TEM_MINIMO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import {
   abrirPedido,
@@ -40,7 +40,7 @@ const AVISO_MS = 3200;
 const SEM_BARRA = ['/finalizar', '/pedido/', '/conta'];
 
 /**
- * A gaveta do pedido de atacado, montada uma vez no layout público.
+ * A gaveta do pedido (a sacola), montada uma vez no layout público.
  *
  * Qualquer parte do site a abre com `abrirPedido()` (o ícone do cabeçalho, a
  * barra do pedido). Enquanto houver peças, a barra fica fixa embaixo com o
@@ -114,7 +114,9 @@ export function PedidoDrawer() {
      "Finalizar compra" e o WhatsApp fica só para dúvidas. Desligadas, tudo
      continua como sempre, pelo WhatsApp. */
   const compraNoSite = useContasVisiveis();
-  const progresso = Math.min(1, pecas / PEDIDO_MINIMO);
+  // Sem pedido mínimo, a barra mostra o caminho até o frete grátis.
+  const faltaFrete = Math.max(0, FRETE_GRATIS_A_PARTIR - total);
+  const progresso = TEM_MINIMO ? Math.min(1, pecas / PEDIDO_MINIMO) : Math.min(1, total / FRETE_GRATIS_A_PARTIR);
   const pathname = usePathname() ?? '';
   const escondeBarra = SEM_BARRA.some((r) => pathname === r || pathname.startsWith(r.endsWith('/') ? r : r + '/'));
 
@@ -138,7 +140,7 @@ export function PedidoDrawer() {
     <>
       {pecas > 0 && !aberto && !escondeBarra && (
         <div
-          className={'uni-pedido-fixa' + (aviso ? ' is-novo' : '') + (faltam === 0 ? ' is-pronto' : '')}
+          className={'uni-pedido-fixa' + (aviso ? ' is-novo' : '') + (progresso >= 1 ? ' is-pronto' : '')}
           role="region"
           aria-label="Seu pedido"
         >
@@ -168,7 +170,11 @@ export function PedidoDrawer() {
               <span className="uni-pedido-fixa-linha2">
                 {faltam > 0
                   ? `Falta${faltam === 1 ? '' : 'm'} ${faltam} ${faltam === 1 ? 'peça' : 'peças'} (qualquer modelo) pro mínimo de ${PEDIDO_MINIMO}`
-                  : 'Pedido mínimo atingido ✓'}
+                  : TEM_MINIMO
+                    ? 'Pedido mínimo atingido ✓'
+                    : faltaFrete > 0
+                      ? `Faltam ${formatPriceBRL(faltaFrete)} pro frete grátis`
+                      : 'Frete grátis pelos Correios ✓'}
               </span>
               <span className="uni-pedido-fixa-progresso" aria-hidden="true">
                 <span style={{ width: `${progresso * 100}%` }} />
@@ -230,9 +236,17 @@ export function PedidoDrawer() {
                         {faltam === 1 ? 'peça' : 'peças'} pro pedido mínimo de{' '}
                         {PEDIDO_MINIMO}.
                       </>
-                    ) : (
+                    ) : TEM_MINIMO ? (
                       <>
                         Pedido mínimo atingido · <strong>{pecas} peças</strong>
+                      </>
+                    ) : faltaFrete > 0 ? (
+                      <>
+                        Faltam <strong>{formatPriceBRL(faltaFrete)}</strong> pro frete grátis pelos Correios.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Frete grátis</strong> pelos Correios ✓
                       </>
                     )}
                   </p>
@@ -240,9 +254,9 @@ export function PedidoDrawer() {
                     className="uni-pedido-barra"
                     role="progressbar"
                     aria-valuemin={0}
-                    aria-valuemax={PEDIDO_MINIMO}
-                    aria-valuenow={Math.min(pecas, PEDIDO_MINIMO)}
-                    aria-label="Pedido mínimo"
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progresso * 100)}
+                    aria-label={TEM_MINIMO ? 'Pedido mínimo' : 'Caminho até o frete grátis'}
                   >
                     <span style={{ transform: `scaleX(${progresso})` }} />
                   </div>
@@ -368,7 +382,8 @@ export function PedidoDrawer() {
                     </span>
                     <strong>{formatPriceBRL(total)}</strong>
                   </div>
-                  {compraNoSite && (
+                  {/* Sem mínimo, o topo da sacola já mostra o caminho até o frete grátis. */}
+                  {compraNoSite && TEM_MINIMO && (
                     <p className={'uni-pedido-gratis' + (total >= FRETE_GRATIS_A_PARTIR ? ' is-ok' : '')}>
                       {total >= FRETE_GRATIS_A_PARTIR
                         ? 'Frete grátis pelos Correios neste pedido ✓'
