@@ -38,7 +38,6 @@ export function HomeContent({
           bater o olho nela antes de encarar a grade inteira. */}
       <Featured
         products={featured}
-        totalCatalogo={products.length}
         newIds={newIds}
         onOpenQuickView={(product, colorIdx) =>
           setQuickView({ product, colorIdx })

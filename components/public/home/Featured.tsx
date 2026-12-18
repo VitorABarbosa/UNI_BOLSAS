@@ -25,13 +25,10 @@ export function Featured({
   products,
   newIds,
   onOpenQuickView,
-  totalCatalogo,
 }: {
   products: ProductWithRelations[];
   newIds: string[];
   onOpenQuickView: (product: ProductWithRelations, colorIdx: number) => void;
-  /** Quantas peças tem o catálogo completo (logo abaixo). */
-  totalCatalogo: number;
 }) {
   const natal = useNatal();
   const [selectedColors, setSelectedColors] = useState<Record<string, number>>(
@@ -87,7 +84,7 @@ export function Featured({
                   sem este aviso, não fica óbvio que o catálogo completo vem
                   logo abaixo. */}
               <a href="#catalogo" className="uni-featured-ver-todas">
-                Ver todas as {totalCatalogo} bolsas <span aria-hidden="true">↓</span>
+                Ver todas as bolsas <span aria-hidden="true">↓</span>
               </a>
             </div>
             {/* As setas moram no cabeçalho, e não flutuando sobre o trilho:
@@ -147,7 +144,7 @@ export function Featured({
           <span>
             <strong>Ver o catálogo completo</strong>
             <small>
-              {totalCatalogo} bolsas, mochilas e malas · filtros de cor e preço
+              Bolsas, mochilas e malas · filtros de cor e preço
             </small>
           </span>
           <span className="uni-featured-catalogo-seta" aria-hidden="true">↓</span>
