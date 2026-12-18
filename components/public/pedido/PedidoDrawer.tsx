@@ -9,6 +9,7 @@ import { usePedido } from '@/hooks/usePedido';
 import { marcarEtapa, sendHit } from '@/lib/analytics/client';
 import { gaEvent } from '@/lib/analytics/google';
 import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, TEM_MINIMO } from '@/lib/content/atacado';
+import { useNatal } from '@/lib/sazonal';
 import { formatPriceBRL } from '@/lib/format';
 import {
   abrirPedido,
@@ -115,6 +116,7 @@ export function PedidoDrawer() {
      "Finalizar compra" e o WhatsApp fica só para dúvidas. Desligadas, tudo
      continua como sempre, pelo WhatsApp. */
   const compraNoSite = useContasVisiveis();
+  const natal = useNatal();
   // Sem pedido mínimo, a barra mostra o caminho até o frete grátis.
   const faltaFrete = Math.max(0, FRETE_GRATIS_A_PARTIR - total);
   const progresso = TEM_MINIMO ? Math.min(1, pecas / PEDIDO_MINIMO) : Math.min(1, total / FRETE_GRATIS_A_PARTIR);
@@ -205,7 +207,7 @@ export function PedidoDrawer() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="uni-pedido-head">
-              <h2 id="uni-pedido-titulo">Seu pedido</h2>
+              <h2 id="uni-pedido-titulo">Seu pedido{natal ? ' 🎁' : ''}</h2>
               <button
                 type="button"
                 className="uni-pedido-close"

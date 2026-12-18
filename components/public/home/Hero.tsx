@@ -1,7 +1,6 @@
 'use client';
 
 import { HeroCarousel } from '@/components/public/home/HeroCarousel';
-import { NeveNatal } from '@/components/public/natal/NeveNatal';
 
 /**
  * Topo da home: só o filme de fotos. O bloco de texto (título, explicação,
@@ -22,7 +21,6 @@ export function Hero() {
         <div className="uni-hero-inner">
           <div className="uni-hero-image-frame">
             <HeroCarousel />
-            <NeveNatal />
           </div>
         </div>
       </div>

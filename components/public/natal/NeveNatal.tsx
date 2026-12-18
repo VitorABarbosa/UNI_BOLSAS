@@ -3,13 +3,14 @@
 import { useNatal } from '@/lib/sazonal';
 
 /**
- * Neve leve por cima do vídeo do topo: poucos flocos, devagar, sem pegar
- * clique. Some com "reduzir movimento" do aparelho e depois do dia 26.
+ * Neve leve por cima do site inteiro: poucos flocos, devagar, sem pegar
+ * clique e por baixo do cabeçalho e da sacola. Some com "reduzir movimento"
+ * do aparelho e depois do dia 26.
  */
-const FLOCOS = Array.from({ length: 18 }, (_, i) => ({
+const FLOCOS = Array.from({ length: 22 }, (_, i) => ({
   left: (i * 53) % 100,
   tamanho: 3 + ((i * 7) % 4),
-  duracao: 9 + ((i * 5) % 7),
+  duracao: 12 + ((i * 5) % 9),
   atraso: -((i * 13) % 12),
   deriva: ((i % 3) - 1) * 18,
 }));
@@ -17,7 +18,7 @@ const FLOCOS = Array.from({ length: 18 }, (_, i) => ({
 export function NeveNatal() {
   if (!useNatal()) return null;
   return (
-    <div className="uni-neve" aria-hidden="true">
+    <div className="uni-neve is-tela" aria-hidden="true">
       {FLOCOS.map((f, i) => (
         <span
           key={i}
