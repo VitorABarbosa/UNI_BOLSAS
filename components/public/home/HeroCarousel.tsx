@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { HERO_SLIDES } from '@/lib/content/hero-slides';
+import { slidesNoAr, type HeroSlide } from '@/lib/content/hero-slides';
 import { HeroVideo } from '@/components/public/home/HeroVideo';
 
 const ADVANCE_MS = 5000;
@@ -19,17 +19,22 @@ const TRANSITION_MS = 900;
 /** Distância mínima (px) do arrasto pra contar como troca de slide. */
 const SWIPE_THRESHOLD = 45;
 
-const isVideo = (s: (typeof HERO_SLIDES)[number]) => s.video != null;
-
-const advanceMsFor = (idx: number) => {
-  const slide = HERO_SLIDES[idx];
-  return slide && isVideo(slide) ? VIDEO_ADVANCE_MS : ADVANCE_MS;
-};
-
-/** O primeiro slide de FOTO é o candidato a LCP — o vídeo carrega à parte. */
-const FIRST_IMAGE_IDX = HERO_SLIDES.findIndex((s) => s.image != null);
+const isVideo = (s: HeroSlide) => s.video != null;
 
 export function HeroCarousel() {
+  // Os slides de hoje (o de Natal tem data pra sair). Calculado uma vez por
+  // visita: a home é refeita a cada minuto, então o HTML já vem com a lista do dia.
+  const [HERO_SLIDES] = useState(() => slidesNoAr());
+  const advanceMsFor = useCallback(
+    (idx: number) => {
+      const slide = HERO_SLIDES[idx];
+      if (slide?.duracaoMs) return slide.duracaoMs;
+      return slide && isVideo(slide) ? VIDEO_ADVANCE_MS : ADVANCE_MS;
+    },
+    [HERO_SLIDES],
+  );
+  /** O primeiro slide de FOTO é o candidato a LCP — o vídeo carrega à parte. */
+  const FIRST_IMAGE_IDX = HERO_SLIDES.findIndex((s) => s.image != null);
   const [active, setActive] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -55,13 +60,21 @@ export function HeroCarousel() {
 
   const next = useCallback(
     () => goTo((active + 1) % HERO_SLIDES.length, 1),
-    [active, goTo],
+    [active, goTo, HERO_SLIDES.length],
   );
   const prevSlide = useCallback(
     () => goTo((active - 1 + HERO_SLIDES.length) % HERO_SLIDES.length, -1),
-    [active, goTo],
+    [active, goTo, HERO_SLIDES.length],
   );
   const goIdx = (i: number) => goTo(i, i > active ? 1 : -1);
+
+  // O próximo slide de vídeo começa a baixar na metade do atual: a tempo de
+  // estar pronto quando entrar, sem disputar a internet na abertura da página.
+  const [proximoLiberado, setProximoLiberado] = useState<number | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setProximoLiberado((active + 1) % HERO_SLIDES.length), advanceMsFor(active) / 2);
+    return () => clearTimeout(t);
+  }, [active, advanceMsFor, HERO_SLIDES.length]);
 
   // setTimeout (e não setInterval): cada slide tem seu próprio tempo de
   // exibição — o vídeo fica mais que as fotos. O efeito re-arma a cada troca
@@ -72,7 +85,7 @@ export function HeroCarousel() {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [next, active, paused]);
+  }, [next, active, paused, advanceMsFor]);
 
   // Não gasta bateria nem "pula" slides enquanto a aba está em segundo plano.
   useEffect(() => {
@@ -141,6 +154,9 @@ export function HeroCarousel() {
                 slide={slide}
                 priority={i === 0}
                 isActive={isActive}
+                // Só o primeiro vídeo baixa ao abrir a página; os outros
+                // começam na metade do slide anterior (ou quando aparecem).
+                carregar={i === 0 || i === active || i === proximoLiberado}
               />
             ) : (
               <Image
