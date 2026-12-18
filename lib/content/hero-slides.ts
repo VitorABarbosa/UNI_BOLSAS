@@ -48,6 +48,13 @@ export type HeroSlide = {
   desde?: string;
   /** Último dia no ar (inclusive). */
   ate?: string;
+  /**
+   * Título e botão por cima do slide, no lado esquerdo (a foto deve deixar
+   * esse lado mais calmo). `destaque` sai em itálico, na cor de destaque.
+   */
+  chamada?: { ey: string; titulo: string; destaque: string; sub: string; cta: string; href: string };
+  /** Luzinhas piscando por cima (bokeh), em código — sem vídeo extra. */
+  brilhos?: boolean;
 };
 
 export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
@@ -62,6 +69,15 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
     // 3,4s do vídeo, de ida e volta: a câmera vai e volta sem emenda.
     duracaoMs: 6750,
     ate: '2026-12-26',
+    chamada: {
+      ey: 'Natal · Uni Bolsas',
+      titulo: 'Presentes que',
+      destaque: 'encantam.',
+      sub: 'Preço de atacado a partir de 1 peça · postamos em 24h úteis',
+      cta: 'Ver presentes',
+      href: '#destaques',
+    },
+    brilhos: true,
   },
   {
     key: 'filme',

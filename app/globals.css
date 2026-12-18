@@ -5960,3 +5960,58 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 @media (max-width: 768px) {
   .js-ready .uni-featured-item.uni-reveal { transform: none; }
 }
+
+/* ---- Hero: título e botão por cima do slide + luzinhas piscando ----
+   `chamada` e `brilhos` em lib/content/hero-slides. O título fica no lado
+   esquerdo, sobre um degradê escuro só ali. */
+.uni-carousel-overlay.has-chamada {
+  background:
+    linear-gradient(90deg, rgba(20, 8, 6, 0.62) 0%, rgba(20, 8, 6, 0.35) 38%, transparent 62%),
+    linear-gradient(to bottom, transparent 55%, rgba(17, 17, 17, 0.32) 100%);
+}
+.uni-carousel-chamada {
+  text-align: left;
+  position: absolute; left: clamp(20px, 5vw, 64px); top: 50%; transform: translateY(-50%); z-index: 3;
+  max-width: min(460px, 46%); color: #FFF8EE;
+}
+.uni-carousel-slide:not(.is-active) .uni-carousel-chamada { visibility: hidden; }
+.uni-carousel-slide.is-active .uni-carousel-chamada > * { animation: uni-chamada-entra 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.uni-carousel-slide.is-active .uni-carousel-chamada > :nth-child(2) { animation-delay: 0.1s; }
+.uni-carousel-slide.is-active .uni-carousel-chamada > :nth-child(3) { animation-delay: 0.2s; }
+.uni-carousel-slide.is-active .uni-carousel-chamada > :nth-child(4) { animation-delay: 0.3s; }
+@keyframes uni-chamada-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.uni-carousel-chamada-ey { margin: 0 0 10px; font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: #F2D28B; }
+.uni-carousel-chamada-h { margin: 0; font-family: var(--font-serif); font-size: clamp(34px, 4.6vw, 64px); line-height: 1.02; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35); }
+.uni-carousel-chamada-h em { color: #F2D28B; }
+.uni-carousel-chamada-sub { margin: 14px 0 22px; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; color: rgba(255, 248, 238, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4); }
+.uni-carousel-chamada-cta {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 24px;
+  background: #8E1F25; color: #FFF8EE; text-decoration: none; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-sans); font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.uni-carousel-chamada-cta:hover { background: #6E1A1F; transform: translateY(-1px); }
+
+.uni-carousel-brilhos { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.uni-carousel-brilhos span {
+  position: absolute; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
+  box-shadow: 0 0 10px 3px rgba(255, 210, 120, 0.55);
+  animation-name: uni-brilho; animation-timing-function: ease-in-out; animation-iteration-count: infinite;
+}
+@keyframes uni-brilho { 0%, 100% { opacity: 0; transform: scale(0.6); } 50% { opacity: 0.9; transform: scale(1); } }
+
+@media (max-width: 768px) {
+  .uni-carousel-overlay.has-chamada {
+    background: linear-gradient(30deg, rgba(20, 8, 6, 0.7) 0%, rgba(20, 8, 6, 0.3) 40%, transparent 65%);
+  }
+  .uni-carousel-chamada { top: auto; bottom: 30px; left: 16px; transform: none; max-width: 58%; text-align: left; }
+  .uni-carousel-chamada-ey,
+  .uni-carousel-chamada-sub { display: none; }
+  .uni-carousel-chamada-h { font-size: 22px; line-height: 1.08; margin-bottom: 10px; }
+  .uni-carousel-chamada-cta { min-height: 36px; padding: 0 14px; font-size: 11px; gap: 6px; letter-spacing: 0.12em; }
+  .uni-carousel-brilhos span:nth-child(2n) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uni-carousel-brilhos { display: none; }
+  .uni-carousel-slide.is-active .uni-carousel-chamada > * { animation: none; }
+}
