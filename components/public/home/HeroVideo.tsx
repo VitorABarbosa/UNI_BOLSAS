@@ -25,12 +25,21 @@ export function HeroVideo({
   slide,
   priority,
   isActive,
+  carregar = true,
 }: {
   slide: HeroSlide;
   priority: boolean;
   isActive: boolean;
+  /**
+   * Pode baixar o vídeo? Com mais de um vídeo no carrossel, só o primeiro
+   * baixa ao abrir a página; os outros quando estão pra aparecer (até lá, a
+   * capa). Uma vez liberado, fica liberado.
+   */
+  carregar?: boolean;
 }) {
   const [ready, setReady] = useState(false);
+  const [liberado, setLiberado] = useState(carregar);
+  if (carregar && !liberado) setLiberado(true);
   // No desktop as fontes já saem no HTML do servidor. No celular elas entram
   // depois — por isso o estado começa `false` e só o efeito abaixo o liga.
   const [mobileArmed, setMobileArmed] = useState(false);
@@ -71,6 +80,17 @@ export function HeroVideo({
     void el.play().catch(() => {});
   }, [mobileArmed]);
 
+  // Liberado depois de montar (vídeo que não é o primeiro): as fontes acabaram
+  // de entrar, e o player só as enxerga com um `load()`.
+  const liberadoNaMontagem = useRef(liberado);
+  useEffect(() => {
+    if (!liberado || liberadoNaMontagem.current) return;
+    const el = videoRef.current;
+    if (!el) return;
+    el.load();
+    void el.play().catch(() => {});
+  }, [liberado]);
+
   // Voltando pro slide depois de uma volta do carrossel, cutuca o player: se o
   // navegador tiver suspendido a reprodução enquanto ele estava fora de cena,
   // isto religa em vez de deixar o quadro parado.
@@ -92,7 +112,7 @@ export function HeroVideo({
         muted
         loop
         playsInline
-        preload="auto"
+        preload={liberado ? 'auto' : 'none'}
         aria-label={slide.alt}
         onPlaying={() => setReady(true)}
       >
@@ -100,19 +120,15 @@ export function HeroVideo({
             tocar e cujo `media` bate — só essa é baixada. A ordem resolve duas
             escolhas de uma vez: resolução pela largura da tela e formato pelo
             suporte do navegador (WebM, menor, onde houver; MP4 no Safari). */}
-        <source
-          media={DESKTOP}
-          src={`${slide.video}-1080.webm`}
-          type="video/webm"
-        />
-        <source
-          media={DESKTOP}
-          src={`${slide.video}-1080.mp4`}
-          type="video/mp4"
-        />
+        {liberado && (
+          <>
+            <source media={DESKTOP} src={`${slide.video}-1080.webm`} type="video/webm" />
+            <source media={DESKTOP} src={`${slide.video}-1080.mp4`} type="video/mp4" />
+          </>
+        )}
         {/* Ausentes até a página carregar: sem fonte que sirva, o celular não
             baixa nada — e o que ele vê nesse meio-tempo é a capa. */}
-        {mobileArmed && (
+        {mobileArmed && liberado && (
           <>
             <source src={`${slide.video}-720.webm`} type="video/webm" />
             <source src={`${slide.video}-720.mp4`} type="video/mp4" />

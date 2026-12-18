@@ -16,6 +16,10 @@
  *
  * Cada slide tem OU `image` OU `video`.
  *
+ * DATAS (`desde` / `ate`, 'AAAA-MM-DD', horário de Brasília, os dois dias
+ * inclusos): slide sazonal entra e sai sozinho, sem ninguém lembrar de mexer.
+ * O carrossel usa `slidesNoAr()`, calculado na hora.
+ *
  * VÍDEO: o arquivo é servido pelo próprio site, não por um player de terceiro.
  * É o que permite ele começar junto com a página: sem abrir conexão com outro
  * domínio, sem baixar player nenhum antes. Para trocar o filme, gere os quatro
@@ -34,9 +38,23 @@ export type HeroSlide = {
   /** Caminho sem sufixo: `-1080`/`-720` × `.webm`/`.mp4` saem daqui. */
   video?: string;
   poster?: string;
+  /** Primeiro dia no ar (inclusive). */
+  desde?: string;
+  /** Último dia no ar (inclusive). */
+  ate?: string;
 };
 
 export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
+  {
+    // Natal: abre o carrossel até o dia 26 e sai sozinho (a foto "Coleção"
+    // volta no lugar dele no dia 27).
+    key: 'natal',
+    video: '/hero/natal',
+    poster: '/hero/natal-capa.jpg',
+    alt: 'Bolsa caramelo de alça trançada numa mesa de Natal, com árvore iluminada ao fundo',
+    tag: 'Natal · 2026',
+    ate: '2026-12-26',
+  },
   {
     key: 'filme',
     video: '/hero/filme',
@@ -51,6 +69,7 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
     image: '/hero/slide-1.jpg',
     alt: 'Coleção Uni Bolsas 2026',
     tag: 'Coleção · 2026',
+    desde: '2026-12-27',
   },
   {
     key: 'atacado',
@@ -59,3 +78,12 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
     tag: 'Varejo e atacado · Brás',
   },
 ] as const;
+
+const hojeEmSP = (agora: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);
+
+/** Os slides no ar hoje (respeita `desde` e `ate`). */
+export function slidesNoAr(agora: Date = new Date()): HeroSlide[] {
+  const hoje = hojeEmSP(agora);
+  return HERO_SLIDES.filter((s) => (!s.desde || hoje >= s.desde) && (!s.ate || hoje <= s.ate));
+}
