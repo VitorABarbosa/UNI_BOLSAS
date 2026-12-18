@@ -29,3 +29,17 @@ const nada = () => () => {};
 export function useNatal(): boolean {
   return useSyncExternalStore(nada, ehNatal, () => false);
 }
+
+/**
+ * Recado da contagem na faixa do topo: "Faltam 6 dias pro Natal", "Amanhã é
+ * Natal", "Feliz Natal!" (dia 25) e "Boas festas" (dia 26).
+ */
+export function contagemNatal(): string {
+  const hoje = hojeEmSP();
+  const ano = hoje.slice(0, 4);
+  const dias = Math.round((Date.parse(`${ano}-12-25`) - Date.parse(hoje)) / 86_400_000);
+  if (dias > 1) return `Faltam ${dias} dias pro Natal`;
+  if (dias === 1) return 'Amanhã é Natal';
+  if (dias === 0) return 'Feliz Natal!';
+  return 'Boas festas';
+}
