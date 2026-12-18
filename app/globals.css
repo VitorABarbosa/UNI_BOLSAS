@@ -6004,7 +6004,7 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-carousel-overlay.has-chamada {
     background: linear-gradient(30deg, rgba(20, 8, 6, 0.7) 0%, rgba(20, 8, 6, 0.3) 40%, transparent 65%);
   }
-  .uni-carousel-chamada { top: auto; bottom: 30px; left: 16px; transform: none; max-width: 58%; text-align: left; }
+  .uni-carousel-chamada { top: auto; bottom: 50px; left: 16px; transform: none; max-width: 58%; text-align: left; }
   .uni-carousel-chamada-ey,
   .uni-carousel-chamada-sub { display: none; }
   .uni-carousel-chamada-h { font-size: 22px; line-height: 1.08; margin-bottom: 10px; }
@@ -6015,3 +6015,10 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-carousel-brilhos { display: none; }
   .uni-carousel-slide.is-active .uni-carousel-chamada > * { animation: none; }
 }
+/* Foto do Natal ganha vida: zoom bem lento enquanto está no ar. No celular a
+   bolsa (à direita na foto) fica no quadro. */
+.uni-carousel-img.is-vivo { object-position: 60% 50%; transform-origin: 62% 55%; }
+.uni-carousel-slide.is-active .uni-carousel-img.is-vivo { animation: uni-zoom-lento 12s ease-out both; }
+@keyframes uni-zoom-lento { from { transform: scale(1); } to { transform: scale(1.08); } }
+@media (max-width: 768px) { .uni-carousel-img.is-vivo { object-position: 72% 50%; } }
+@media (prefers-reduced-motion: reduce) { .uni-carousel-slide.is-active .uni-carousel-img.is-vivo { animation: none; } }

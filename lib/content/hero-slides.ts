@@ -53,7 +53,7 @@ export type HeroSlide = {
    * esse lado mais calmo). `destaque` sai em itálico, na cor de destaque.
    */
   chamada?: { ey: string; titulo: string; destaque: string; sub: string; cta: string; href: string };
-  /** Luzinhas piscando por cima (bokeh), em código — sem vídeo extra. */
+  /** Luzinhas piscando por cima (bokeh) e zoom lento na foto, em código — sem vídeo. */
   brilhos?: boolean;
 };
 
@@ -62,12 +62,10 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
     // Natal: abre o carrossel até o dia 26 e sai sozinho (a foto "Coleção"
     // volta no lugar dele no dia 27).
     key: 'natal',
-    video: '/hero/natal',
-    poster: '/hero/natal-capa.jpg',
-    alt: 'Bolsa caramelo de alça trançada numa mesa de Natal, com árvore iluminada ao fundo',
+    image: '/hero/natal-2.jpg',
+    alt: 'Bolsa vermelha de verniz com fivela e tachas numa mesa de Natal, com árvore enfeitada, presentes, velas e guirlanda',
     tag: 'Natal · 2026',
-    // 3,4s do vídeo, de ida e volta: a câmera vai e volta sem emenda.
-    duracaoMs: 6750,
+    duracaoMs: 8000,
     ate: '2026-12-26',
     chamada: {
       ey: 'Natal · Uni Bolsas',

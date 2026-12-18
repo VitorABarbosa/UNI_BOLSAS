@@ -172,7 +172,7 @@ export function HeroCarousel() {
               <Image
                 src={slide.image ?? ''}
                 alt={slide.alt}
-                className="uni-carousel-img"
+                className={slide.brilhos ? 'uni-carousel-img is-vivo' : 'uni-carousel-img'}
                 fill
                 // Full-bleed em qualquer largura — o Next serve a variante certa.
                 sizes="100vw"
