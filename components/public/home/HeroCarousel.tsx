@@ -28,6 +28,7 @@ export function HeroCarousel() {
   const advanceMsFor = useCallback(
     (idx: number) => {
       const slide = HERO_SLIDES[idx];
+      if (slide?.duracaoMs) return slide.duracaoMs;
       return slide && isVideo(slide) ? VIDEO_ADVANCE_MS : ADVANCE_MS;
     },
     [HERO_SLIDES],
@@ -66,6 +67,14 @@ export function HeroCarousel() {
     [active, goTo, HERO_SLIDES.length],
   );
   const goIdx = (i: number) => goTo(i, i > active ? 1 : -1);
+
+  // O próximo slide de vídeo começa a baixar na metade do atual: a tempo de
+  // estar pronto quando entrar, sem disputar a internet na abertura da página.
+  const [proximoLiberado, setProximoLiberado] = useState<number | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setProximoLiberado((active + 1) % HERO_SLIDES.length), advanceMsFor(active) / 2);
+    return () => clearTimeout(t);
+  }, [active, advanceMsFor, HERO_SLIDES.length]);
 
   // setTimeout (e não setInterval): cada slide tem seu próprio tempo de
   // exibição — o vídeo fica mais que as fotos. O efeito re-arma a cada troca
@@ -146,8 +155,8 @@ export function HeroCarousel() {
                 priority={i === 0}
                 isActive={isActive}
                 // Só o primeiro vídeo baixa ao abrir a página; os outros
-                // começam quando ficam a um slide de distância.
-                carregar={i === 0 || i === active || i === (active + 1) % HERO_SLIDES.length}
+                // começam na metade do slide anterior (ou quando aparecem).
+                carregar={i === 0 || i === active || i === proximoLiberado}
               />
             ) : (
               <Image

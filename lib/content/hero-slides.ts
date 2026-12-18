@@ -38,6 +38,12 @@ export type HeroSlide = {
   /** Caminho sem sufixo: `-1080`/`-720` × `.webm`/`.mp4` saem daqui. */
   video?: string;
   poster?: string;
+  /**
+   * Tempo no ar, em ms. Num vídeo, a duração exata dele: o carrossel avança
+   * quando o vídeo acaba, e o corte do loop nunca aparece. Sem isso: 10s pra
+   * vídeo, 5s pra foto.
+   */
+  duracaoMs?: number;
   /** Primeiro dia no ar (inclusive). */
   desde?: string;
   /** Último dia no ar (inclusive). */
@@ -53,6 +59,8 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
     poster: '/hero/natal-capa.jpg',
     alt: 'Bolsa caramelo de alça trançada numa mesa de Natal, com árvore iluminada ao fundo',
     tag: 'Natal · 2026',
+    // 3,4s do vídeo, de ida e volta: a câmera vai e volta sem emenda.
+    duracaoMs: 6750,
     ate: '2026-12-26',
   },
   {
