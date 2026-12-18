@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CloseIcon } from '@/components/public/icons';
 import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
-import { useNatal } from '@/lib/sazonal';
+import { contagemNatal, useNatal } from '@/lib/sazonal';
 
 /**
  * A faixa do topo diz a regra da casa antes de qualquer outra coisa: varejo e
@@ -20,7 +20,7 @@ export function PromoStrip() {
         <span>
           {natal ? (
             <>
-              <span aria-hidden="true">🎄 </span>Natal<span className="uni-promo-word-optional"> com preço de atacado</span>
+              <span aria-hidden="true">🎄 </span>{contagemNatal()}<span className="uni-promo-word-optional"> · preço de atacado</span>
             </>
           ) : (
             <>

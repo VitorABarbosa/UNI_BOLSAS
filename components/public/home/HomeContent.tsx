@@ -7,6 +7,7 @@ import type { CategoryOption } from '@/components/public/home/Catalog/CategoryFi
 import { QuickView } from '@/components/public/quickview/QuickView';
 import { LookbookCelular, LookbookChamada, type LookDaVitrine } from '@/components/public/home/Lookbook';
 import type { ProductWithRelations } from '@/lib/queries/products';
+import { SorteioPresente } from '@/components/public/natal/SorteioPresente';
 type HomeContentProps = {
   products: ProductWithRelations[];
   featured: ProductWithRelations[];
@@ -39,6 +40,13 @@ export function HomeContent({
         products={featured}
         totalCatalogo={products.length}
         newIds={newIds}
+        onOpenQuickView={(product, colorIdx) =>
+          setQuickView({ product, colorIdx })
+        }
+      />
+      {/* Só no Natal: a caixa que sorteia uma bolsa pra presentear. */}
+      <SorteioPresente
+        products={products}
         onOpenQuickView={(product, colorIdx) =>
           setQuickView({ product, colorIdx })
         }

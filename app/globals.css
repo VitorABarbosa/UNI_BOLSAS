@@ -5810,3 +5810,143 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-boas-festas-h { margin: 8px 0 10px; font-family: var(--font-serif); font-size: clamp(36px, 6vw, 60px); line-height: 1; color: #FFF8EE; }
 [data-tema='natal'] .uni-boas-festas-h em { color: #F2D28B; }
 .uni-boas-festas-sub { margin: 0 auto; max-width: 520px; font-family: var(--font-sans); font-size: 15px; line-height: 1.55; color: rgba(255, 248, 238, 0.85); }
+
+/* ---- Natal interativo (sai sozinho no dia 27) ----
+   "Abra um presente": a caixa balança, a tampa voa, solta confete e mostra
+   uma bolsa sorteada. Mais: laço nos cards dos destaques e bolas que
+   balançam na faixa de "Boas festas". */
+.uni-presente { position: relative; overflow: hidden; background: linear-gradient(180deg, #FBF6EE, #F5ECDD); }
+.uni-presente::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background:
+    radial-gradient(circle, #C9A14A 0 1.2px, transparent 1.8px) 0 0 / 52px 52px,
+    radial-gradient(circle, #8E1F25 0 1px, transparent 1.6px) 26px 26px / 52px 52px;
+}
+.uni-presente-texto .uni-section-lede { margin-left: 0; }
+.uni-presente-inner { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.uni-presente-palco { position: relative; display: flex; align-items: center; justify-content: center; min-height: 420px; }
+
+.uni-presente-caixa {
+  position: relative; width: 200px; height: 210px; padding: 0; border: 0; background: none; cursor: pointer;
+  animation: uni-presente-chama 2.6s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+.uni-presente-caixa:focus-visible { outline: 2px solid #8E1F25; outline-offset: 8px; }
+.uni-presente-corpo {
+  position: absolute; left: 10px; right: 10px; bottom: 0; height: 140px;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 14px), #C9A14A calc(50% - 14px), #E7C878 50%, #C9A14A calc(50% + 14px), transparent calc(50% + 14px)),
+    linear-gradient(160deg, #A8262D, #8E1F25 55%, #6E1A1F);
+  box-shadow: 0 18px 30px -14px rgba(60, 10, 14, 0.55), inset 0 -10px 0 rgba(0, 0, 0, 0.12);
+}
+.uni-presente-tampa {
+  position: absolute; left: 0; right: 0; top: 34px; height: 44px; z-index: 2;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 14px), #C9A14A calc(50% - 14px), #E7C878 50%, #C9A14A calc(50% + 14px), transparent calc(50% + 14px)),
+    linear-gradient(160deg, #B42C33, #8E1F25);
+  box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.4);
+  transform-origin: 50% 100%;
+}
+.uni-presente-laco { position: absolute; left: 50%; top: -30px; width: 0; height: 0; }
+.uni-presente-laco::before,
+.uni-presente-laco::after {
+  content: ''; position: absolute; top: 0; width: 46px; height: 34px;
+  border: 9px solid #D9B45E; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: transparent;
+}
+.uni-presente-laco::before { right: 2px; transform: rotate(-18deg); }
+.uni-presente-laco::after { left: 2px; transform: rotate(18deg); }
+.uni-presente-dica {
+  position: absolute; left: 50%; bottom: -44px; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #8E1F25;
+}
+@keyframes uni-presente-chama {
+  0%, 70%, 100% { transform: rotate(0); }
+  75% { transform: rotate(-5deg); }
+  80% { transform: rotate(5deg); }
+  85% { transform: rotate(-3deg); }
+  90% { transform: rotate(2deg); }
+}
+.uni-presente-palco.is-abrindo .uni-presente-caixa { animation: uni-presente-treme 0.45s ease-in-out 2; cursor: default; }
+.uni-presente-palco.is-abrindo .uni-presente-tampa { animation: uni-presente-tampa-voa 0.5s 0.45s cubic-bezier(0.3, 0.6, 0.4, 1) forwards; }
+.uni-presente-palco.is-abrindo .uni-presente-dica { opacity: 0; }
+@keyframes uni-presente-treme {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-6deg) scale(1.03); }
+  75% { transform: rotate(6deg) scale(1.03); }
+}
+@keyframes uni-presente-tampa-voa { to { transform: translate(40px, -150px) rotate(38deg); opacity: 0; } }
+
+.uni-presente-confete { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.uni-presente-confete span {
+  position: absolute; width: 8px; height: 12px; border-radius: 2px; opacity: 0;
+  animation: uni-confete 1.3s 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes uni-confete {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)); }
+}
+
+.uni-presente-revela { position: relative; z-index: 2; width: min(300px, 100%); text-align: center; animation: uni-presente-surge 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
+@keyframes uni-presente-surge { from { opacity: 0; transform: translateY(24px) scale(0.9); } to { opacity: 1; transform: none; } }
+.uni-presente-foto {
+  position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; overflow: hidden; cursor: pointer;
+  background: #fff; box-shadow: 0 0 0 6px #fff, 0 0 0 8px #C9A14A, 0 22px 40px -18px rgba(60, 10, 14, 0.45);
+}
+.uni-presente-ey { margin: 22px 0 4px; font-family: var(--font-sans); font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; color: #8E1F25; }
+.uni-presente-nome { margin: 0; font-family: var(--font-serif); font-size: 22px; line-height: 1.2; color: var(--color-ink); }
+.uni-presente-preco { margin: 6px 0 0; font-family: var(--font-sans); font-size: 16px; font-weight: 600; color: var(--color-ink); }
+.uni-presente-acoes { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.uni-presente-btn {
+  min-height: 44px; padding: 0 18px; border: 1px solid var(--color-ink); background: transparent; cursor: pointer;
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-ink);
+}
+.uni-presente-btn.is-cheio { background: #8E1F25; border-color: #8E1F25; color: #FFF8EE; }
+.uni-presente-btn.is-cheio:hover { background: #6E1A1F; }
+@media (max-width: 768px) {
+  .uni-presente-inner { grid-template-columns: 1fr; gap: 12px; text-align: center; }
+  .uni-presente-palco { min-height: 360px; }
+  .uni-presente-revela { width: min(260px, 100%); }
+  .uni-presente-texto .uni-section-lede { margin-inline: auto; }
+  .uni-presente-nome { font-size: 19px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* Laço dourado no canto dos cards dos destaques. */
+[data-tema='natal'] .uni-featured .uni-card { position: relative; }
+[data-tema='natal'] .uni-featured .uni-card::after {
+  content: ''; position: absolute; top: -13px; left: 50%; margin-left: -24px; z-index: 5; width: 48px; height: 34px; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 34'><path d='M20 16 L9 33 L15 31 L18 35 L23 18Z' fill='%23A8822F'/><path d='M28 16 L39 33 L33 31 L30 35 L25 18Z' fill='%23A8822F'/><path d='M24 15 C16 2 2 2 3 11 C4 20 16 20 24 15Z' fill='%23C9A14A'/><path d='M24 15 C32 2 46 2 45 11 C44 20 32 20 24 15Z' fill='%23C9A14A'/><path d='M24 15 C18 8 9 6 8 11 C8 15 16 16 24 15Z' fill='%23E7C878' opacity='.6'/><path d='M24 15 C30 8 39 6 40 11 C40 15 32 16 24 15Z' fill='%23E7C878' opacity='.6'/><rect x='20' y='10' width='8' height='10' rx='3' fill='%23D9B45E'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.2));
+}
+
+/* Bolas penduradas na faixa de "Boas festas": balançam ao passar o mouse/dedo. */
+.uni-boas-festas { position: relative; overflow: hidden; }
+.uni-boas-festas > .uni-container { position: relative; z-index: 1; }
+.uni-bolas { position: absolute; inset: 0 0 auto; height: 100%; }
+.uni-bola {
+  position: absolute; top: 0; width: 22px; height: calc(var(--fio) + 22px); margin-left: -11px;
+  transform-origin: 50% 0; animation: uni-bola-balanca 4s ease-in-out infinite; cursor: default;
+}
+.uni-bola:nth-child(2n) { animation-delay: -1.3s; }
+.uni-bola:nth-child(3n) { animation-delay: -2.4s; }
+.uni-bola::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: var(--fio); background: rgba(242, 210, 139, 0.7); }
+.uni-bola::after {
+  content: ''; position: absolute; left: 0; bottom: 0; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85) 0 2px, transparent 5px), var(--cor);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.05), 0 4px 8px rgba(0, 0, 0, 0.25);
+}
+.uni-bolas { pointer-events: none; }
+.uni-bola { pointer-events: auto; }
+.uni-bola:hover { animation: uni-bola-gira 0.9s ease-out; }
+@keyframes uni-bola-balanca { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes uni-bola-gira { 0% { transform: rotate(0); } 25% { transform: rotate(28deg); } 50% { transform: rotate(-20deg); } 75% { transform: rotate(10deg); } 100% { transform: rotate(0); } }
+@media (max-width: 768px) {
+  .uni-bola:nth-child(2), .uni-bola:nth-child(5) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uni-presente-caixa, .uni-bola, .uni-bola:hover { animation: none; }
+  .uni-presente-revela { animation: none; }
+}
+/* Espaço em cima do trilho pro laço não ser cortado. */
+[data-tema='natal'] .uni-featured-rail { padding-top: 18px; }
