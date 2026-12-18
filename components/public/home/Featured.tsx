@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/public/primitives/Reveal';
 import { ProductCard } from '@/components/public/home/Catalog/ProductCard';
 import type { ProductWithRelations } from '@/lib/queries/products';
+import { useNatal } from '@/lib/sazonal';
 
 /**
  * Vitrine das peças escolhidas a dedo no painel ("as que mais vendem").
@@ -24,11 +25,15 @@ export function Featured({
   products,
   newIds,
   onOpenQuickView,
+  totalCatalogo,
 }: {
   products: ProductWithRelations[];
   newIds: string[];
   onOpenQuickView: (product: ProductWithRelations, colorIdx: number) => void;
+  /** Quantas peças tem o catálogo completo (logo abaixo). */
+  totalCatalogo: number;
 }) {
+  const natal = useNatal();
   const [selectedColors, setSelectedColors] = useState<Record<string, number>>(
     {},
   );
@@ -69,15 +74,21 @@ export function Featured({
           <div className="uni-featured-head">
             <div className="uni-section-head uni-featured-head-text">
               <div className="uni-eyebrow uni-eyebrow-wide">
-                As mais pedidas
+                {natal ? 'Os presentes que mais saem' : 'As mais pedidas'}
               </div>
               <h2 className="uni-h2">
-                Destaques <em>da casa.</em>
+                {natal ? 'Presentes' : 'Destaques'} <em>da casa.</em>
               </h2>
               <p className="uni-section-lede">
                 As peças que mais saem do nosso stand no Brás — escolhidas a
                 dedo, não por algoritmo.
               </p>
+              {/* No celular a seção é um trilho de lado e ocupa a tela toda:
+                  sem este aviso, não fica óbvio que o catálogo completo vem
+                  logo abaixo. */}
+              <a href="#catalogo" className="uni-featured-ver-todas">
+                Ver todas as {totalCatalogo} bolsas <span aria-hidden="true">↓</span>
+              </a>
             </div>
             {/* As setas moram no cabeçalho, e não flutuando sobre o trilho:
                 ali elas cobriam a foto da bolsa — o próprio objeto que a
@@ -132,6 +143,15 @@ export function Featured({
           ))}
           </div>
         </div>
+        <a href="#catalogo" className="uni-featured-catalogo">
+          <span>
+            <strong>Ver o catálogo completo</strong>
+            <small>
+              {totalCatalogo} bolsas, mochilas e malas · filtros de cor e preço
+            </small>
+          </span>
+          <span className="uni-featured-catalogo-seta" aria-hidden="true">↓</span>
+        </a>
       </div>
     </section>
   );

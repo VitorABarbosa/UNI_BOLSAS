@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNatal } from '@/lib/sazonal';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { Reveal } from '@/components/public/primitives/Reveal';
 import { CategoryFilter, type CategoryOption } from './CategoryFilter';
@@ -78,6 +79,7 @@ export function Catalog({
   newIds,
   onOpenQuickView,
 }: CatalogProps) {
+  const natal = useNatal();
   const [activeCat, setActiveCat] = useState('todos');
   const [query, setQuery] = useState('');
   const [cor, setCor] = useState<string | null>(null);
@@ -297,7 +299,7 @@ export function Catalog({
           <div className="uni-section-head">
             <div className="uni-eyebrow uni-eyebrow-wide">O catálogo</div>
             <h2 className="uni-h2">
-              Bolsas <em>em foco.</em>
+              {natal ? 'Presentes' : 'Bolsas'} <em>em foco.</em>
             </h2>
             <p className="uni-section-lede">
               {COMPRA_NO_SITE
