@@ -35,6 +35,9 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: 'pt_BR',
     type: 'website',
+    // Este openGraph substitui o do layout: sem repetir a imagem aqui, o
+    // link da home sairia sem foto no WhatsApp (a de app/opengraph-image.jpg).
+    images: [{ url: '/opengraph-image.jpg', width: 1200, height: 630, alt: 'Uni Bolsas: bolsas, mochilas e malas no varejo e atacado, direto do Brás' }],
   },
 };
 
