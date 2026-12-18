@@ -69,7 +69,8 @@ export function PedidoDrawer() {
     window.addEventListener(PEDIDO_ABRIR_EVENT, onAbrir);
     // Chegou por um "link do pedido" (copiado no navegador do Instagram):
     // as peças entram nesta sacola e ela já abre.
-    if (restaurarPedidoDoLink()) abrirPedido();
+    // No checkout as peças voltam direto pra tela; a sacola não precisa abrir por cima.
+    if (restaurarPedidoDoLink() && !window.location.pathname.startsWith('/finalizar')) abrirPedido();
     return () => window.removeEventListener(PEDIDO_ABRIR_EVENT, onAbrir);
   }, []);
 

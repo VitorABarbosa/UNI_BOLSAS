@@ -47,7 +47,10 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   const [cotacao, setCotacao] = useState<{ chave: string; c: Cotacao } | null>(null);
   const [erroCotacao, setErroCotacao] = useState<string | null>(null);
   const [modo, setModo] = useState<'retirada' | 'enviar'>('retirada');
-  const [forma, setForma] = useState<'pix' | 'cartao'>(DESCONTO_PIX > 0 ? 'pix' : 'cartao');
+  // `?forma=cartao` (vindo do "Prefiro pagar com cartão") já abre no cartão.
+  const [forma, setForma] = useState<'pix' | 'cartao'>(() =>
+    DESCONTO_PIX > 0 && !(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('forma') === 'cartao') ? 'pix' : 'cartao',
+  );
   const [servico, setServico] = useState<number | null>(null);
   const [fretes, setFretes] = useState<{ cep: string; chave: string; opcoes: OpcaoFrete[] } | null>(null);
   const [freteMsg, setFreteMsg] = useState<string | null>(null);
@@ -531,6 +534,15 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   ? 'Calcule o frete para continuar'
                   : `Pagar ${formatPriceBRL(totalAgora)} ${noPix ? 'no Pix' : DESCONTO_PIX > 0 ? 'no cartão ou boleto' : 'com Mercado Pago'}`}
             </button>
+          )}
+          {noPix && faltam === 0 && (
+            <p className="uni-checkout-trocar">
+              Vai pagar com cartão?{' '}
+              <button type="button" onClick={() => setForma('cartao')}>
+                Trocar para cartão ou boleto
+              </button>
+              <small>No Pix, a tela do Mercado Pago só mostra o Pix (é ele que tem o desconto).</small>
+            </p>
           )}
           <p className="uni-conta-pequeno uni-checkout-nota">
             {DESCONTO_PIX > 0

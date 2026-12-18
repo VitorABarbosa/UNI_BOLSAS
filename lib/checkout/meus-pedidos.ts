@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
 import { melhorPagamento, mercadoPagoConfigurado, pagamentosDoPedido, pecasDoPagamento, type Pagamento } from '@/lib/checkout/mercadopago';
 import { listProductsForCheckout } from '@/lib/queries/products';
+import { cotarPedido } from '@/lib/checkout/cotacao';
 import { cardCoverImage } from '@/lib/product-images';
 import { lerEstado, type EstadoPedido } from '@/lib/automacao/pedido';
 
@@ -108,4 +109,26 @@ export async function andamentoDosPedidos(pedidos: ResumoPedido[]): Promise<Map<
       }),
   );
   return mapa;
+}
+
+/**
+ * "Prefiro pagar com cartão": o Pix ficou pendente e a cliente quer trocar.
+ * Devolve o endereço do checkout já com "Cartão ou boleto" marcado e as
+ * mesmas peças voltando pra sacola (pelo mesmo link de pedido do site), com
+ * o preço de agora. null se as peças saíram do ar.
+ */
+export async function linkPagarNoCartao(p: Pagamento): Promise<string | null> {
+  const itens = pecasDoPagamento(p)
+    .map((i) => ({
+      productId: String(i.id ?? ''),
+      colorName: corDoTitulo(i.title),
+      size: String(i.title).split(' · ').find((x) => x.startsWith('Tam. '))?.slice(5) ?? null,
+      qty: Math.max(1, Math.floor(Number(i.quantity) || 1)),
+    }))
+    .filter((i) => /^[0-9a-f-]{36}$/i.test(i.productId));
+  if (itens.length === 0) return null;
+  const cotacao = await cotarPedido(itens).catch(() => null);
+  if (!cotacao || cotacao.linhas.length === 0) return null;
+  const curto = cotacao.linhas.map((l) => [l.productId, l.slug, l.nome, l.cor, l.tamanho, l.qty, l.unitPrice, l.imagem]);
+  return `/finalizar?forma=cartao&pedido=${Buffer.from(JSON.stringify(curto)).toString('base64url')}`;
 }
