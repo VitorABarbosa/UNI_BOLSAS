@@ -5664,3 +5664,47 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-checkout-trocar small,
 .uni-trocar-forma small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--color-stone); }
 .uni-trocar-forma { padding: 12px 14px; border: 1px solid var(--color-whisper); background: #fff; }
+
+/* ---- Tema de Natal (lib/sazonal: liga em dezembro, sai sozinho no dia 27) ----
+   Discreto de propósito: faixa vermelha, varal de luzinhas no cabeçalho e
+   neve leve sobre o vídeo do topo. Nada disso pega clique nem muda layout. */
+[data-tema='natal'] .uni-promo-strip { background: #6E1A1F; border-bottom-color: #5A1318; }
+[data-tema='natal'] .uni-promo-strip em { color: #F2D28B; }
+[data-tema='natal'] .uni-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 7px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #E04848 0 2.2px, transparent 2.8px) 0 50% / 56px 7px repeat-x,
+    radial-gradient(circle, #F2C14E 0 2.2px, transparent 2.8px) 18px 50% / 56px 7px repeat-x,
+    radial-gradient(circle, #3E8E5A 0 2.2px, transparent 2.8px) 37px 50% / 56px 7px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(242, 193, 78, 0.55));
+  animation: uni-luzinhas 2.4s ease-in-out infinite alternate;
+}
+@keyframes uni-luzinhas { from { opacity: 0.55; } to { opacity: 1; } }
+
+.uni-neve { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; border-radius: inherit; }
+.uni-neve span {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.6);
+  animation-name: uni-neve-cai;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes uni-neve-cai {
+  from { top: -10px; transform: translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 0.9; }
+  to { top: 100%; transform: translateX(var(--deriva, 0px)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uni-neve { display: none; }
+  [data-tema='natal'] .uni-header::after { animation: none; }
+}

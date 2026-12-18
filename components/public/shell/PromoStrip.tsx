@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CloseIcon } from '@/components/public/icons';
 import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
+import { useNatal } from '@/lib/sazonal';
 
 /**
  * A faixa do topo diz a regra da casa antes de qualquer outra coisa: varejo e
@@ -11,12 +12,21 @@ import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacad
  */
 export function PromoStrip() {
   const [open, setOpen] = useState(true);
+  const natal = useNatal();
   if (!open) return null;
   return (
     <div className="uni-promo-strip" role="region" aria-label="Como vendemos">
       <div className="uni-promo-strip-inner">
         <span>
-          <span className="uni-promo-word-optional">Varejo e atacado · </span>preço de atacado
+          {natal ? (
+            <>
+              <span aria-hidden="true">🎄 </span>Natal<span className="uni-promo-word-optional"> com preço de atacado</span>
+            </>
+          ) : (
+            <>
+              <span className="uni-promo-word-optional">Varejo e atacado · </span>preço de atacado
+            </>
+          )}
         </span>
         <em>
           {PEDIDO_MINIMO_FRASE}<span className="uni-promo-word-optional"> · frete grátis acima de R$ {FRETE_GRATIS_A_PARTIR} · postamos em 24h úteis</span>

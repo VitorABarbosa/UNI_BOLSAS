@@ -9,6 +9,7 @@ import { GoogleAnalytics } from '@/components/public/shell/GoogleAnalytics';
 import { PedidoDrawer } from '@/components/public/pedido/PedidoDrawer';
 import { SincronizarSacola } from '@/components/public/pedido/SincronizarSacola';
 import { SincronizarFavoritos } from '@/components/public/favoritos/SincronizarFavoritos';
+import { TemaNatal } from '@/components/public/natal/TemaNatal';
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
@@ -21,6 +22,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <PedidoDrawer />
       <SincronizarSacola />
       <SincronizarFavoritos />
+      <TemaNatal />
       <SiteAnalytics />
       <CookieConsent />
       <GoogleAnalytics />

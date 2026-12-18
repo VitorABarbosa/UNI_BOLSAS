@@ -1,0 +1,31 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+
+/**
+ * Tema de Natal: faixa do topo, luzinhas no cabeçalho, neve no topo da home
+ * e o título do catálogo. Liga e desliga sozinho por data (horário de
+ * Brasília, dias inclusos) — no dia 27 o site volta ao normal sem ninguém
+ * publicar nada.
+ *
+ * Decidido no navegador, não no servidor: páginas geradas uma vez só (Termos,
+ * Trocas) ficariam com o tema "congelado" depois do Natal se a data fosse
+ * lida na hora de montar o HTML.
+ */
+const NATAL_DESDE = '2026-12-01';
+const NATAL_ATE = '2026-12-26';
+
+const hojeEmSP = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+export function ehNatal(): boolean {
+  const hoje = hojeEmSP();
+  return hoje >= NATAL_DESDE && hoje <= NATAL_ATE;
+}
+
+const nada = () => () => {};
+
+/** No servidor é sempre `false` (o HTML sai normal); no navegador, a data de hoje. */
+export function useNatal(): boolean {
+  return useSyncExternalStore(nada, ehNatal, () => false);
+}
