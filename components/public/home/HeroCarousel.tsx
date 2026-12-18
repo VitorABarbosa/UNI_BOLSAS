@@ -16,6 +16,16 @@ const ADVANCE_MS = 5000;
  *  vídeo termina, então o corte do loop nunca aparece na tela. */
 const VIDEO_ADVANCE_MS = 10000;
 const TRANSITION_MS = 900;
+/** Luzinhas do slide com `brilhos`: posições fixas (iguais no servidor e no navegador). */
+const BRILHOS = Array.from({ length: 26 }, (_, i) => ({
+  x: (i * 37 + 7) % 100,
+  y: (i * 23 + 11) % 92,
+  t: 4 + ((i * 5) % 7),
+  cor: ['#FFD98A', '#FFF3D1', '#FF8A7A', '#FFE4A8'][i % 4],
+  atraso: -((i * 0.37) % 3),
+  dur: 1.8 + ((i * 0.53) % 2.2),
+}));
+
 /** Distância mínima (px) do arrasto pra contar como troca de slide. */
 const SWIPE_THRESHOLD = 45;
 
@@ -162,7 +172,7 @@ export function HeroCarousel() {
               <Image
                 src={slide.image ?? ''}
                 alt={slide.alt}
-                className="uni-carousel-img"
+                className={slide.brilhos ? 'uni-carousel-img is-vivo' : 'uni-carousel-img'}
                 fill
                 // Full-bleed em qualquer largura — o Next serve a variante certa.
                 sizes="100vw"
@@ -170,8 +180,30 @@ export function HeroCarousel() {
                 priority={i === FIRST_IMAGE_IDX}
               />
             )}
-            <div className="uni-carousel-overlay" />
+            {slide.brilhos && (
+              <div className="uni-carousel-brilhos" aria-hidden="true">
+                {BRILHOS.map((b, k) => (
+                  <span
+                    key={k}
+                    style={{ left: `${b.x}%`, top: `${b.y}%`, width: b.t, height: b.t, background: b.cor, animationDelay: `${b.atraso}s`, animationDuration: `${b.dur}s` }}
+                  />
+                ))}
+              </div>
+            )}
+            <div className={slide.chamada ? 'uni-carousel-overlay has-chamada' : 'uni-carousel-overlay'} />
             <div className="uni-carousel-tag">{slide.tag}</div>
+            {slide.chamada && (
+              <div className="uni-carousel-chamada">
+                <p className="uni-carousel-chamada-ey">{slide.chamada.ey}</p>
+                <p className="uni-carousel-chamada-h">
+                  {slide.chamada.titulo} <em>{slide.chamada.destaque}</em>
+                </p>
+                <p className="uni-carousel-chamada-sub">{slide.chamada.sub}</p>
+                <a href={slide.chamada.href} className="uni-carousel-chamada-cta" tabIndex={isActive ? 0 : -1}>
+                  {slide.chamada.cta} <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            )}
           </div>
         );
       })}
