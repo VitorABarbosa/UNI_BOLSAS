@@ -5,6 +5,7 @@ import { WhatsAppIcon } from '@/components/public/icons';
 import { waGeneral } from '@/lib/whatsapp';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { TOKENS } from '@/lib/tokens';
+import { useRolandoPraBaixo } from '@/hooks/useRolandoPraBaixo';
 
 /** Rolagem a partir da qual o botão aparece. */
 const SHOW_AFTER_PX = 600;
@@ -19,6 +20,10 @@ export function FloatingWA() {
   const [tipDismissed, setTipDismissed] = useState(false);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // No celular o botão ficava em cima do "Comprar" do card da direita: quem
+  // ia comprar caía no WhatsApp. Descendo pelo catálogo ele sai de cena;
+  // subindo um pouco, volta (CSS só aplica isso no celular).
+  const descendo = useRolandoPraBaixo(SHOW_AFTER_PX);
 
   useEffect(() => {
     const onScroll = () => setVisible(window.scrollY > SHOW_AFTER_PX);
@@ -80,7 +85,7 @@ export function FloatingWA() {
   if (!visible) return null;
 
   return (
-    <div className="uni-float-wa-wrap">
+    <div className={'uni-float-wa-wrap' + (descendo ? ' is-recolhido' : '')}>
       <span
         className={'uni-float-wa-tip ' + (tipShown ? 'is-shown' : '')}
         aria-hidden={!tipShown}

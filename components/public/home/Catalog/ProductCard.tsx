@@ -1,7 +1,7 @@
 'use client';
 
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowIcon, BagIcon } from '@/components/public/icons';
 import { ProductPhoto } from '@/components/public/primitives/ProductPhoto';
 import type { ProductWithRelations } from '@/lib/queries/products';
@@ -108,6 +108,35 @@ export function ProductCard({
     .reduce((n, i) => n + i.qty, 0);
   const selectedImages = galleryImages(product, selected);
   const showArrows = product.colors.length > 1 && !previewing;
+
+  /**
+   * No celular as setas saem de cima da foto (CSS) e a cor troca arrastando
+   * a foto pro lado, como num app de loja. No trilho de destaques, que já
+   * rola de lado, o arrasto é do trilho: lá não troca a cor.
+   */
+  const toque = useRef<{ x: number; y: number } | null>(null);
+  const arrastou = useRef(false);
+  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    toque.current = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const ini = toque.current;
+    toque.current = null;
+    const t = e.changedTouches[0];
+    if (!ini || !t || !showArrows) return;
+    if (e.currentTarget.closest('.uni-featured-rail')) return;
+    const dx = t.clientX - ini.x;
+    const dy = t.clientY - ini.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    // O toque que arrastou não pode abrir a peça (alguns navegadores ainda
+    // disparam o clique no fim do gesto).
+    arrastou.current = true;
+    window.setTimeout(() => (arrastou.current = false), 400);
+    const n = product.colors.length;
+    setImgIdx(0);
+    onSelectColor(product.id, (selectedColorIdx + (dx < 0 ? 1 : -1) + n) % n);
+  };
   const categorySlug = product.category?.slug ?? 'todos';
 
   return (
@@ -123,7 +152,12 @@ export function ProductCard({
         className="uni-card-img-wrap"
         role="button"
         tabIndex={0}
-        onClick={() => onOpenQuickView(product, selectedColorIdx)}
+        onClick={() => {
+          if (arrastou.current) return;
+          onOpenQuickView(product, selectedColorIdx);
+        }}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
