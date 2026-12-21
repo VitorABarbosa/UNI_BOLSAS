@@ -8,6 +8,7 @@ import {
   type PecaDoPedido,
 } from '@/components/public/pedido/AdicionarAoPedido';
 import { usePedido } from '@/hooks/usePedido';
+import { useRolandoPraBaixo } from '@/hooks/useRolandoPraBaixo';
 import { abrirPedido, adicionarAoPedido, resumoPedido } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
 import { corEsgotada } from '@/lib/esgotadas';
@@ -25,26 +26,50 @@ type PdpBuyBarProps = {
 /**
  * Barra fixa no rodapé — só aparece no celular (CSS).
  *
- * O bloco de quantidade fica no meio da página, depois da descrição e das
- * medidas; esta barra acompanha a rolagem pra peça entrar no pedido de onde a
- * pessoa estiver. Com o pedido já começado, ela também leva até ele.
+ * Leva a peça pro pedido de onde a pessoa estiver e, com o pedido começado,
+ * leva até ele. Pra nunca ficar no caminho, ela sai de cena:
+ *  - enquanto o "Comprar" da própria página está na tela (dois iguais, um
+ *    em cima do outro, confundiam);
+ *  - enquanto a pessoa ROLA PRA BAIXO lendo (a descrição e as medidas ficam
+ *    livres) — basta subir um pouco que ela volta;
+ *  - quando chegam as outras peças, o "Boas festas" ou o rodapé: ali a pessoa
+ *    já passou desta bolsa, e a barra cobria os cards e os links;
+ *  - (no CSS) com sacola, menu ou foto ampliada abertos, e com o teclado
+ *    aberto num campo.
  */
 export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
   const price = productPrice(product);
   const { pecas } = resumoPedido(usePedido());
   const esgotada = corEsgotada(product, color);
-  // Some enquadrando o botão "Comprar" da própria página: dois "Comprar" na
-  // mesma tela, um em cima do outro, confundiam. Volta quando ele sai de vista.
   const [botaoNaTela, setBotaoNaTela] = useState(false);
+  const [passouDaPeca, setPassouDaPeca] = useState(false);
+  const descendo = useRolandoPraBaixo();
+
   useEffect(() => {
-    const alvo = document.querySelector('.uni-pdp .uni-add-row');
-    if (!alvo || typeof IntersectionObserver === 'undefined') return;
-    const obs = new IntersectionObserver(([e]) => setBotaoNaTela(Boolean(e?.isIntersecting)), { threshold: 0.2 });
-    obs.observe(alvo);
-    return () => obs.disconnect();
+    if (typeof IntersectionObserver === 'undefined') return;
+    const botao = document.querySelector('.uni-pdp .uni-add-row');
+    const obsBotao = new IntersectionObserver(([e]) => setBotaoNaTela(Boolean(e?.isIntersecting)), { threshold: 0.2 });
+    if (botao) obsBotao.observe(botao);
+
+    // O que vem depois da peça: basta um deles aparecer pra barra sair.
+    const naTela = new Set<Element>();
+    const obsFim = new IntersectionObserver((entradas) => {
+      for (const e of entradas) {
+        if (e.isIntersecting) naTela.add(e.target);
+        else naTela.delete(e.target);
+      }
+      setPassouDaPeca(naTela.size > 0);
+    });
+    document.querySelectorAll('.uni-pdp-related, .uni-boas-festas, .uni-footer').forEach((el) => obsFim.observe(el));
+    return () => {
+      obsBotao.disconnect();
+      obsFim.disconnect();
+    };
   }, []);
+
+  const escondida = botaoNaTela || passouDaPeca || descendo;
   return (
-    <div className={'uni-pdp-buybar' + (botaoNaTela ? ' is-escondida' : '')} inert={botaoNaTela}>
+    <div className={'uni-pdp-buybar' + (escondida ? ' is-escondida' : '')} inert={escondida}>
       <div className="uni-pdp-buybar-price">
         <span className="uni-pdp-buybar-label">
           {price.isPromo

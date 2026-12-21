@@ -60,6 +60,47 @@ export const metadata: Metadata = {
  */
 const JS_READY = `document.documentElement.classList.add('js-ready')`;
 
+/**
+ * Se um arquivo do site não chega, a página se recupera sozinha.
+ *
+ * No celular (4G oscilando, navegador do Instagram, CDN da Hostinger) às
+ * vezes um dos arquivos JS/CSS do site falha no caminho — ou, logo depois de
+ * uma publicação, a página guardada pede um arquivo da versão anterior, que
+ * não existe mais. O Next então mostrava "This page couldn't load" e a
+ * cliente achava que o site estava fora do ar. Aqui, ao primeiro arquivo do
+ * site que falhar, a página recarrega UMA vez (no máximo uma a cada 30s, pra
+ * nunca entrar em ciclo); se falhar de novo, as telas de erro
+ * (app/(public)/error.tsx e app/global-error.tsx) oferecem "Tentar de novo".
+ *
+ * Só olha arquivos do próprio site (/_next/static/, scripts e folhas de
+ * estilo) e só enquanto a página está abrindo: foto, fonte ou script de
+ * terceiro que falhe não recarrega nada, e uma oscilação com a página já
+ * aberta (a pessoa lendo) não a tira da tela — se ela tocar em algo que
+ * dependia daquele arquivo, o erro cai na tela de erro, que recarrega. Sem
+ * internet nenhuma, não recarrega (cairia na tela de "sem conexão").
+ */
+const RECUPERAR = `(function(){
+var K='uni-recarga';
+function recarregar(){
+if(navigator.onLine===false)return false;
+try{var a=Date.now(),u=+sessionStorage.getItem(K)||0;if(a-u<30000)return false;sessionStorage.setItem(K,String(a));}catch(e){return false;}
+location.reload();return true;}
+window.__uniRecarregar=recarregar;
+var CHUNK=/ChunkLoadError|Loading (CSS )?chunk [^ ]+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module/i;
+window.addEventListener('error',function(e){
+var t=e.target;
+if(t&&t!==window&&t.tagName){
+var src=t.tagName==='SCRIPT'?t.src:(t.tagName==='LINK'&&t.rel==='stylesheet'?t.href:'');
+if(src&&src.indexOf('/_next/static/')>-1&&document.readyState!=='complete')recarregar();
+return;}
+if(e.message&&CHUNK.test(e.message))recarregar();
+},true);
+window.addEventListener('unhandledrejection',function(e){
+var r=e.reason;var m=r?((r.name||'')+' '+(r.message||r)):'';
+if(CHUNK.test(m))recarregar();
+});
+})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -72,6 +113,7 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: JS_READY }} />
+        <script dangerouslySetInnerHTML={{ __html: RECUPERAR }} />
       </head>
       <body className="font-sans antialiased">
         {children}

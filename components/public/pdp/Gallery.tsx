@@ -122,9 +122,17 @@ export function Gallery({ images, productName }: GalleryProps) {
           type="button"
           className="uni-pdp-zoom"
           onClick={() => setAmpliada(safeIdx)}
+          aria-label={`Ampliar foto ${safeIdx + 1} de ${images.length}`}
         >
           <ZoomIcon size={16} />
-          Ampliar foto
+          {/* No celular o botão encolhe pra "1/5": a foto ocupa a largura toda
+              e o texto grande tampava a bolsa. */}
+          <span className="uni-pdp-zoom-txt">Ampliar foto</span>
+          {images.length > 1 && (
+            <span className="uni-pdp-zoom-n" aria-hidden="true">
+              {safeIdx + 1}/{images.length}
+            </span>
+          )}
         </button>
       </div>
       {ampliada !== null && (
