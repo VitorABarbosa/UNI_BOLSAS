@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ import {
  */
 export function CategoryOrganizer() {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
   const [preview, setPreview] = useState<OrganizePreview | null>(null);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
 

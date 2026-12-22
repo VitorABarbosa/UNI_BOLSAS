@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useRef, useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { useRouter } from 'next/navigation';
 import { FileSpreadsheet, Upload } from 'lucide-react';
 import { toast } from 'sonner';
@@ -45,7 +46,7 @@ const BATCH_SIZE = 5;
 
 export function SheetImporter({ categories }: { categories: Category[] }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [sheet, setSheet] = useState<ParsedSheet | null>(null);

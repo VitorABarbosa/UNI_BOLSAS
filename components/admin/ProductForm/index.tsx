@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { useRouter } from 'next/navigation';
 import { useForm, type Path, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -77,7 +77,7 @@ export function ProductForm({
   colorTabs?: ColorTabInfo[];
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
 
   const initialValues: ProductInput = product
     ? {

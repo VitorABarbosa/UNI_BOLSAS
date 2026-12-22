@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -95,7 +96,7 @@ export function ProductsTable({
     name: string;
     imageCount: number;
   } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
 
   /**
    * A VITRINE MORA AQUI, não na prop do servidor.

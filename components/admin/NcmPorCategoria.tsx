@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { salvarNcmPorCategoria } from '@/app/admin/_actions/nota';
 import type { CategoriaNcm } from '@/lib/automacao/ncm';
 
@@ -14,7 +15,7 @@ export function NcmPorCategoria({ categorias }: { categorias: CategoriaNcm[] }) 
   const [valores, setValores] = useState<Record<string, string>>(() =>
     Object.fromEntries(categorias.map((c) => [c.id, formatar(c.ncm)])),
   );
-  const [pendente, start] = useTransition();
+  const [pendente, start] = useAcao();
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
 
   return (
