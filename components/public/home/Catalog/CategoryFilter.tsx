@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 export type CategoryOption = { id: string; label: string };
 
 type CategoryFilterProps = {
@@ -15,8 +17,22 @@ export function CategoryFilter({
   counts,
   onChange,
 }: CategoryFilterProps) {
+  const trilhoRef = useRef<HTMLDivElement>(null);
+
+  // No celular as categorias rolam de lado: a escolhida vem pro meio, mesmo
+  // quando a escolha foi feita fora daqui. Rola só o trilho, nunca a página.
+  useEffect(() => {
+    const trilho = trilhoRef.current;
+    const botao = trilho?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!trilho || !botao) return;
+    const t = trilho.getBoundingClientRect();
+    const b = botao.getBoundingClientRect();
+    trilho.scrollBy({ left: b.left + b.width / 2 - (t.left + t.width / 2), behavior: 'smooth' });
+  }, [activeCat]);
+
   return (
     <div
+      ref={trilhoRef}
       className="uni-cat-filter"
       role="tablist"
       aria-label="Filtrar por categoria"

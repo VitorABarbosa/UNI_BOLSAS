@@ -2053,8 +2053,6 @@ html, body {
   margin-bottom: 40px;
 }
 .uni-cat-sticky .uni-cat-filter { margin-bottom: 0; }
-/* O salto de "voltar pro começo da grade" para aqui, com a folga do cabeçalho. */
-.uni-cat-anchor { scroll-margin-top: var(--uni-header-h, 80px); }
 /* Categorias à esquerda, busca à direita — uma linha só no desktop. */
 .uni-cat-bar {
   display: flex;
@@ -6246,9 +6244,10 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
    pontinhos dourados e um segundo título. Agora não há nada em cima da foto
    nem do filme (que seguem inteiros, em 16:9): um título só embaixo e as
    bolsas em seguida.
-   O Natal fica na foto, na faixa e nos botões vermelhos.
+   No Natal o título dá lugar à guirlanda com os enfeites (bloco seguinte).
    ========================================================================= */
-.uni-featured-topo { display: none; }
+.uni-featured-topo,
+.uni-promo-so-celular { display: none; }
 
 @media (max-width: 768px) {
   /* Faixa: uma mensagem, uma linha. */
@@ -6256,6 +6255,7 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
   .uni-promo-strip-inner em { font-size: 13.5px; }
   .uni-promo-strip-inner > span::first-letter { text-transform: uppercase; }
   .uni-promo-word-optional { display: none; }
+  .uni-promo-so-celular { display: inline; }
   .uni-promo-strip-close { right: 2px; width: 44px; height: 34px; }
 
   /* Cabeçalho: só os ícones, sem caixa em volta. A área do toque é a mesma. */
@@ -6326,4 +6326,114 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
   .uni-featured-topo { column-gap: 8px; }
   .uni-featured-topo-p,
   .uni-featured-topo-todas { font-size: 13px; }
+}
+
+/* =========================================================================
+   Celular no Natal: guirlanda com enfeites (components/public/natal/TopoNatal)
+   A guirlanda passa pela borda de baixo do filme e segura uma bola por
+   categoria. As medidas vão em vw pra ela, os fios e as bolas crescerem
+   juntos com a tela. Sai sozinho no dia 27.
+   ========================================================================= */
+.uni-topo-natal { display: none; }
+
+@media (max-width: 768px) {
+  .uni-topo-natal {
+    display: block; position: relative; z-index: 2;
+    padding: 0 20px 4px; background: var(--color-bone); text-align: center;
+  }
+  /* Os pontinhos do carrossel ficariam atrás da guirlanda. */
+  .uni-hero:has(+ .uni-topo-natal) .uni-carousel-dots { display: none; }
+
+  /* O desenho sobra 5vw de cada lado, mas a caixa tem a largura da tela: se
+     ela passasse da borda, a página inteira alargava no celular. */
+  .uni-guirlanda {
+    position: absolute; z-index: 2; left: 0; right: 0; top: -10.5vw; height: 20.5vw; pointer-events: none;
+    background: url('/natal/guirlanda.webp') center / 110vw 100% no-repeat;
+  }
+  .uni-guirlanda span {
+    position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    background: #FFF3C4; box-shadow: 0 0 9px 4px rgba(255, 205, 96, 0.75);
+    animation: uni-guirlanda-pisca 1.7s ease-in-out infinite alternate;
+  }
+  .uni-guirlanda span:nth-child(1) { left: 9.3%; top: 54%; }
+  .uni-guirlanda span:nth-child(2) { left: 23.6%; top: 44%; animation-duration: 2.3s; animation-delay: -0.5s; }
+  .uni-guirlanda span:nth-child(3) { left: 37.9%; top: 72%; animation-duration: 1.9s; animation-delay: -0.9s; }
+  .uni-guirlanda span:nth-child(4) { left: 55%; top: 51%; animation-duration: 2.1s; animation-delay: -0.2s; }
+  .uni-guirlanda span:nth-child(5) { left: 68.7%; top: 74%; animation-duration: 1.8s; animation-delay: -0.7s; }
+  .uni-guirlanda span:nth-child(6) { left: 86.3%; top: 42%; animation-duration: 2.4s; animation-delay: -0.3s; }
+
+  .uni-enfeites {
+    list-style: none; margin: 0 -6px 18px; padding: 0;
+    display: flex; justify-content: space-around; align-items: flex-start; gap: 8px;
+  }
+  .uni-enfeite {
+    --fio: 8.7vw; --bola: min(25vw, 130px);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    font-family: var(--font-serif); font-size: 18px; line-height: 1.2; color: var(--color-ink); text-decoration: none;
+  }
+  .uni-enfeites li:nth-child(2) .uni-enfeite { --fio: 10.8vw; --bola: min(26.6vw, 138px); }
+  .uni-enfeites li:nth-child(3) .uni-enfeite { --fio: 7.2vw; }
+  .uni-enfeite:focus-visible { outline: 2px solid #8E1F25; outline-offset: 4px; }
+
+  /* Fio, argola e tampinha dourada; o conjunto balança pelo topo do fio. */
+  .uni-enfeite-fio {
+    position: relative; display: block; padding-top: calc(var(--fio) + 14px);
+    transform-origin: 50% 0; animation: uni-enfeite-balanca 3.4s ease-in-out;
+  }
+  .uni-enfeites li:nth-child(2) .uni-enfeite-fio { animation-duration: 3.9s; }
+  .uni-enfeites li:nth-child(3) .uni-enfeite-fio { animation-duration: 3.1s; }
+  .uni-enfeite-fio::before {
+    content: ''; position: absolute; left: 50%; top: 0; width: 9px; height: calc(var(--fio) + 7px); margin-left: -4.5px;
+    background:
+      radial-gradient(circle at 50% 100%, transparent 3px, #B98A32 3.4px 4.6px, transparent 5px) bottom / 9px 7px no-repeat,
+      linear-gradient(#A67C2D, #A67C2D) top / 1px calc(100% - 6px) no-repeat;
+  }
+  .uni-enfeite-fio::after {
+    content: ''; position: absolute; left: 50%; top: calc(var(--fio) + 6px); width: 20px; height: 10px; margin-left: -10px;
+    border-radius: 2px 2px 0 0; background: linear-gradient(90deg, #9A7026, #F6E4AE 45%, #C4963B 70%, #8A6320);
+  }
+  .uni-enfeite-bola {
+    position: relative; display: block; width: var(--bola); height: var(--bola); border-radius: 50%; overflow: hidden;
+    box-shadow: 0 12px 18px -8px rgba(60, 12, 14, 0.55);
+  }
+  .uni-enfeite-bola img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* O vidro: brilho em cima, reflexo quente embaixo e a borda escurecendo. */
+  .uni-enfeite-bola::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0.28) 8%, transparent 19%),
+      radial-gradient(circle at 72% 84%, rgba(255, 226, 180, 0.4) 0, transparent 24%),
+      radial-gradient(circle at 48% 46%, transparent 56%, rgba(58, 6, 12, 0.62) 100%);
+  }
+
+  .uni-topo-natal-h {
+    margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(25px, 7.9vw, 38px); line-height: 1.12;
+    letter-spacing: -0.015em; color: var(--color-ink);
+  }
+  .uni-topo-natal-p { margin: 6px 0 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.4; color: var(--color-stone); }
+  .uni-topo-natal-cta {
+    display: flex; align-items: center; justify-content: center; max-width: 460px; min-height: 52px; margin: 14px auto 0;
+    background: #8E1F25; color: #FFF8EE; font-family: var(--font-sans); font-size: 16px; font-weight: 600; text-decoration: none;
+  }
+  .uni-topo-natal-cta:active { background: #6E1A1F; }
+  .uni-topo-natal + .uni-featured.uni-section { padding-top: 0; }
+  .uni-topo-natal + .uni-featured .uni-featured-head { margin-bottom: 4px; }
+
+  @keyframes uni-guirlanda-pisca { from { opacity: 0.35; } to { opacity: 1; } }
+  @keyframes uni-enfeite-balanca {
+    0% { transform: rotate(7deg); }
+    22% { transform: rotate(-5deg); }
+    44% { transform: rotate(3.2deg); }
+    64% { transform: rotate(-1.8deg); }
+    82% { transform: rotate(0.8deg); }
+    100% { transform: rotate(0); }
+  }
+}
+@media (max-width: 350px) {
+  .uni-promo-so-celular { display: none; }
+  .uni-enfeite { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uni-guirlanda span,
+  .uni-enfeite-fio { animation: none; }
 }

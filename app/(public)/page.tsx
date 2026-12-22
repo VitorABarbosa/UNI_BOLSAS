@@ -13,6 +13,7 @@ import { listActiveProducts, listFeaturedProducts } from '@/lib/queries/products
 import { listCategories } from '@/lib/queries/categories';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
 import { novidadesIds } from '@/lib/novidades';
+import { ehNatal } from '@/lib/natal';
 import { DESCRICAO_INICIO, PALAVRAS_CHAVE, TITULO_INICIO } from '@/lib/content/vitrine';
 import { JsonLd } from '@/components/public/primitives/JsonLd';
 import {
@@ -70,6 +71,7 @@ export default async function HomePage() {
         categories={categoriesWithTodos}
         newIds={novidadesIds(products)}
         lookbook={looks}
+        natalNoServidor={ehNatal()}
       />
       <Lookbook looks={looks} />
       <ComoComprar />
