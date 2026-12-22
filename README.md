@@ -146,18 +146,19 @@ desmarcada. Produto em que nenhuma regra casa fica onde está.
 Categoria usada por uma regra mas ainda inexistente aparece com um botão para
 criá-la ali mesmo.
 
-## Venda no atacado: pedido, novidades e catálogo em PDF
+## Varejo e atacado: pedido, novidades e catálogo em PDF
 
-O site vende só no atacado, com pedido mínimo de **3 peças** somando todos os
-modelos. O número mora em `lib/content/atacado.ts`; trocar lá muda o site
-inteiro (faixa do topo, cards, página da peça, FAQ, mensagem do WhatsApp).
+O site vende no varejo e no atacado, **a partir de 1 peça** e com o mesmo preço
+para todo mundo (o de atacado). A regra mora em `lib/content/atacado.ts`;
+trocar lá muda o site inteiro (faixa do topo, cards, página da peça, FAQ,
+e-mails, mensagem do WhatsApp).
 
 - **Pedido montado no site** (`lib/pedido.ts`, `components/public/pedido/`).
   A lojista adiciona peças com cor, tamanho e quantidade; a lista fica no
   próprio aparelho (`localStorage`), sem conta e sem tabela no banco. O envio
   abre o WhatsApp com uma mensagem só: uma linha por peça, com quantidade,
-  preço e o link curto. Abaixo do mínimo, o botão de enviar fica bloqueado e
-  diz quantas peças faltam.
+  preço e o link curto. Se um dia `PEDIDO_MINIMO` voltar a ser maior que 1, o
+  botão de enviar fica bloqueado abaixo do mínimo e diz quantas peças faltam.
 - **Novidades** (`lib/novidades.ts`). Peça cadastrada nos últimos 14 dias
   ganha o selo "Novidade" e entra no filtro "Novidades" do catálogo, sem
   marcar nada no painel. Se mais da metade do catálogo for "nova" (uma

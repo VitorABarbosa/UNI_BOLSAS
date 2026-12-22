@@ -1,6 +1,7 @@
 import 'server-only';
 import { lerJson, gravarJson } from '@/lib/automacao/armazem';
 import { enviarEmail } from '@/lib/contas/email';
+import { contarPecas } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { listarPagamentos, pecasDoPagamento, type Pagamento } from '@/lib/checkout/mercadopago';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
@@ -52,7 +53,7 @@ export async function lembrarPagamentosPendentes(agora = Date.now()): Promise<nu
       titulo: 'Falta só o pagamento',
       paragrafos: [
         nome ? `Olá, ${nome}!` : 'Olá!',
-        `Seu pedido ${ref} (${pecas.reduce((s, i) => s + Number(i.quantity), 0)} peças · ${formatPriceBRL(pendente.transaction_amount)}) ainda não foi pago.`,
+        `Seu pedido ${ref} (${contarPecas(pecas.reduce((s, i) => s + Number(i.quantity), 0))} · ${formatPriceBRL(pendente.transaction_amount)}) ainda não foi pago.`,
         pix
           ? 'Se ainda quiser as peças, é só pagar o Pix pelo botão abaixo. Assim que o pagamento cair, a gente separa e você recebe a confirmação.'
           : 'Se ainda quiser as peças, é só pagar o boleto pelo botão abaixo. A compensação leva até 2 dias úteis.',

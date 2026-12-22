@@ -1,6 +1,7 @@
 import type { EstadoPedido } from '@/lib/automacao/pedido';
 import { linkDeRastreio } from '@/lib/automacao/rastreio-link';
 import type { Pagamento } from '@/lib/checkout/mercadopago';
+import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { SITE_URL } from '@/lib/seo';
 import { diaCurto, prazosDoPedido } from '@/lib/admin/prazos';
@@ -119,7 +120,7 @@ export function mensagensDoPedido(p: Pagamento, e: EstadoPedido | null): Mensage
         `${oi} Aqui é da Uni Bolsas 👜`,
         `Vimos que o seu pedido *${ref}* chegou. Deu tudo certo com as peças?`,
         '',
-        `Quando quiser repor, as novidades estão em ${SITE_URL} (mínimo de 3 peças, pode misturar modelos).`,
+        `Quando quiser repor, as novidades estão em ${SITE_URL} (preço de atacado ${PEDIDO_MINIMO_FRASE}, pode misturar modelos).`,
         'Obrigado pela compra! 💛',
       ].join('\n'),
     });

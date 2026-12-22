@@ -57,5 +57,17 @@ export const PEDIDO_MINIMO_FRASE = `a partir de ${pecas(PEDIDO_MINIMO)}`;
 /** "A partir de 1 peça" — pro espaço curto do card. */
 export const PEDIDO_MINIMO_CURTO = `A partir de ${pecas(PEDIDO_MINIMO)}`;
 
+/** "1 peça", "3 peças": quantidade com o plural certo, pra e-mail e painel. */
+export const contarPecas = pecas;
+
+/**
+ * Como se compra aqui, em uma frase inteira, pra e-mail e mensagem. Sai da
+ * regra acima: se um dia voltar a ter mínimo, o texto muda junto.
+ */
+export const COMO_COMPRAR_FRASE =
+  PEDIDO_MINIMO > 1
+    ? `Pedido mínimo de ${pecas(PEDIDO_MINIMO)}, podendo misturar modelos e cores.`
+    : 'Pode comprar uma bolsa só ou quantas quiser, misturando modelos e cores. O preço é o de atacado.';
+
 /** Existe pedido mínimo de verdade (mais de 1 peça)? Os avisos de "faltam X" só aparecem aí. */
 export const TEM_MINIMO = PEDIDO_MINIMO > 1;

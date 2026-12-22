@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/public/primitives/Reveal';
 import { ProductCard } from '@/components/public/home/Catalog/ProductCard';
+import { PRECO_DE_ATACADO } from '@/lib/content/atacado';
 import type { ProductWithRelations } from '@/lib/queries/products';
 import { useNatal } from '@/lib/sazonal';
 
@@ -67,8 +68,19 @@ export function Featured({
   return (
     <section className="uni-featured uni-section" id="destaques">
       <div className="uni-container">
-        <Reveal>
+        <Reveal className="uni-featured-head-reveal">
           <div className="uni-featured-head">
+            {/* Celular: um título só, encostado na foto do topo, e as bolsas em
+                seguida. Antes eram dois títulos (um em cima da foto, outro aqui)
+                e nenhuma bolsa aparecia na primeira tela. */}
+            <div className="uni-featured-topo">
+              <h2 className="uni-featured-topo-h">{natal ? 'Presentes que encantam' : 'As mais pedidas'}</h2>
+              {/* Fora do Natal a faixa do topo já diz o preço de atacado. */}
+              <p className="uni-featured-topo-p">{natal ? PRECO_DE_ATACADO : 'Direto da nossa loja no Brás'}</p>
+              <a href="#catalogo" className="uni-featured-topo-todas">
+                Ver todas
+              </a>
+            </div>
             <div className="uni-section-head uni-featured-head-text">
               <div className="uni-eyebrow uni-eyebrow-wide">
                 {natal ? 'Os presentes que mais saem' : 'As mais pedidas'}
@@ -80,9 +92,6 @@ export function Featured({
                 As peças que mais saem do nosso stand no Brás — escolhidas a
                 dedo, não por algoritmo.
               </p>
-              {/* No celular a seção é um trilho de lado e ocupa a tela toda:
-                  sem este aviso, não fica óbvio que o catálogo completo vem
-                  logo abaixo. */}
               <a href="#catalogo" className="uni-featured-ver-todas">
                 Ver todas as bolsas <span aria-hidden="true">↓</span>
               </a>
