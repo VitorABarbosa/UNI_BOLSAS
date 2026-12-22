@@ -5,7 +5,7 @@ import { ShoppingBag } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useAcao } from '@/hooks/useAcao';
 import { cancelarLink, criarLink, type LinkCriado } from '@/app/admin/_actions/links';
-import { DIAS_DO_LINK, lerReais, pecasDoLink, totalDoLink } from '@/lib/checkout/links-tipos';
+import { DIAS_DO_LINK, dividirValor, lerReais, pecasDoLink, totalDoLink } from '@/lib/checkout/links-tipos';
 import { contarPecas } from '@/lib/content/atacado';
 import { formatarTelefone } from '@/lib/contas/regras';
 import { formatPriceBRL } from '@/lib/format';
@@ -37,7 +37,11 @@ const campo = 'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text
 const principal = 'rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50';
 const secundario = 'rounded-md border border-stone-300 bg-white px-3 py-2 text-xs font-medium disabled:opacity-50';
 
-const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const semAcento = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 const emReais = (n: number) => n.toFixed(2).replace('.', ',');
 const quantas = (v: string) => (/^\d{1,3}$/.test(v.trim()) ? Number(v) : 0);
 
@@ -69,6 +73,13 @@ function BotaoCopiar({ texto, children, className }: { texto: string; children: 
 /** Monta o pedido combinado por fora e gera o link pra cliente pagar pelo site. */
 export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]; categorias: Categoria[] }) {
   const proxima = useRef(1);
+  // "Só o valor": a venda já foi fechada, e listar peça por peça demora.
+  const [modo, setModo] = useState<'valor' | 'pecas'>('valor');
+  const [valor, setValor] = useState('');
+  const [quantidade, setQuantidade] = useState('1');
+  const [tipo, setTipo] = useState(
+    () => (categorias.find((c) => /^bolsas?$/i.test(c.nome.trim())) ?? categorias.find((c) => /bolsa/i.test(c.nome)) ?? categorias[0])?.id ?? '',
+  );
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [busca, setBusca] = useState('');
   const [entrega, setEntrega] = useState<'retirada' | 'envio'>('retirada');
@@ -98,7 +109,8 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
     setErro(null);
   };
 
-  const contas = linhas.map((l) => ({ qty: quantas(l.qty), preco: lerReais(l.preco) ?? 0 }));
+  const contas =
+    modo === 'valor' ? dividirValor(lerReais(valor) ?? 0, quantas(quantidade)) : linhas.map((l) => ({ qty: quantas(l.qty), preco: lerReais(l.preco) ?? 0 }));
   const valorFrete = entrega === 'envio' ? (lerReais(frete) ?? 0) : 0;
   const total = totalDoLink({ itens: contas as Parameters<typeof totalDoLink>[0]['itens'], entrega, frete: valorFrete });
 
@@ -111,15 +123,25 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
     }
     start(async () => {
       const r = await criarLink({
-        itens: linhas.map((l, k) => ({
-          productId: l.peca?.id ?? null,
-          nome: l.nome,
-          categoriaId: l.categoriaId || null,
-          cor: l.cor || null,
-          tamanho: l.tamanho || null,
-          qty: contas[k]!.qty,
-          preco: contas[k]!.preco,
-        })),
+        itens:
+          modo === 'valor'
+            ? contas.map((c) => ({
+                productId: null,
+                nome: categorias.find((x) => x.id === tipo)?.nome ?? '',
+                categoriaId: tipo || null,
+                cor: null,
+                tamanho: null,
+                ...c,
+              }))
+            : linhas.map((l, k) => ({
+                productId: l.peca?.id ?? null,
+                nome: l.nome,
+                categoriaId: l.categoriaId || null,
+                cor: l.cor || null,
+                tamanho: l.tamanho || null,
+                qty: contas[k]!.qty,
+                preco: contas[k]!.preco,
+              })),
         entrega,
         frete: valorFrete,
         nome,
@@ -133,6 +155,8 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
   const comecarOutro = () => {
     setCriado(null);
     setLinhas([]);
+    setValor('');
+    setQuantidade('1');
     setEntrega('retirada');
     setFrete('');
     setNome('');
@@ -172,138 +196,214 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
       <div>
         <h2 className="text-base font-semibold">Novo link</h2>
         <p className="mt-1 text-stone-500">
-          Para venda combinada por fora. A cliente abre o link, preenche os dados dela e paga com Pix, cartão ou boleto, sem criar conta. Pago, o pedido aparece em
-          Pedidos.
+          Para venda combinada por fora. A cliente abre o link, preenche os dados dela e paga com Pix, cartão ou boleto, sem criar conta. Pago, o pedido aparece
+          em Pedidos.
         </p>
       </div>
 
-      <div className="space-y-2">
-        <h3 className="font-medium">Peças</h3>
-        <div className="relative">
-          <input
-            type="search"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return;
-              e.preventDefault();
-              if (achadas[0]) incluir(achadas[0]);
-            }}
-            placeholder="Buscar peça do site pelo nome"
-            aria-label="Buscar peça do site pelo nome"
-            className={campo}
-          />
-          {busca.trim() && (
-            <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-auto rounded-md border bg-white shadow-lg">
-              {achadas.map((p) => (
-                <li key={p.id}>
-                  <button type="button" onClick={() => incluir(p)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-stone-50">
-                    <Foto imagem={p.imagem} />
-                    <span className="min-w-0 flex-1 truncate">{p.nome}</span>
-                    <span className="shrink-0 text-stone-500">{formatPriceBRL(p.preco)}</span>
-                  </button>
-                </li>
-              ))}
-              {achadas.length === 0 && <li className="px-3 py-3 text-stone-500">Nenhuma peça com esse nome no site.</li>}
-            </ul>
-          )}
+      <fieldset className="space-y-3">
+        <legend className="mb-2 font-medium">O que a cliente vai pagar</legend>
+        <div className="flex flex-wrap gap-2">
+          {(['valor', 'pecas'] as const).map((m) => (
+            <label
+              key={m}
+              className={`cursor-pointer rounded-md border px-3 py-2 ${modo === m ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}
+            >
+              <input
+                type="radio"
+                name="modo"
+                className="sr-only"
+                checked={modo === m}
+                onChange={() => {
+                  setModo(m);
+                  setErro(null);
+                }}
+              />
+              {m === 'valor' ? 'Só o valor' : 'Peça por peça'}
+            </label>
+          ))}
         </div>
+        {modo === 'valor' && (
+          <>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="col-span-2 sm:col-span-1">
+                <Rotulo texto={entrega === 'envio' ? 'Valor total das peças, sem o frete (R$)' : 'Valor total (R$)'}>
+                  <input
+                    inputMode="decimal"
+                    value={valor}
+                    onChange={(e) => {
+                      setValor(e.target.value);
+                      setErro(null);
+                    }}
+                    placeholder="0,00"
+                    className={campo}
+                  />
+                </Rotulo>
+              </div>
+              <Rotulo texto="Quantas peças">
+                <input
+                  inputMode="numeric"
+                  value={quantidade}
+                  onChange={(e) => {
+                    setQuantidade(e.target.value.replace(/\D/g, '').slice(0, 3));
+                    setErro(null);
+                  }}
+                  className={campo}
+                />
+              </Rotulo>
+              <Rotulo texto="Tipo">
+                <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo}>
+                  {categorias.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </select>
+              </Rotulo>
+            </div>
+            <p className="text-xs text-stone-500">A quantidade e o tipo vão na nota fiscal.</p>
+          </>
+        )}
+      </fieldset>
 
-        {linhas.length > 0 && (
-          <ul className="divide-y rounded-md border">
-            {linhas.map((l, k) => (
-              <li key={l.chave} className="flex gap-3 p-3">
-                <Foto imagem={l.peca?.imagem ?? null} />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    {l.peca ? (
-                      <span className="line-clamp-2 font-medium">{l.peca.nome}</span>
-                    ) : (
-                      <input
-                        value={l.nome}
-                        onChange={(e) => mudar(l.chave, { nome: e.target.value })}
-                        placeholder="Nome da peça (vai na nota)"
-                        aria-label="Nome da peça"
-                        maxLength={120}
-                        className={campo}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      className="shrink-0 py-1 text-xs text-stone-500 underline"
-                      onClick={() => setLinhas((x) => x.filter((i) => i.chave !== l.chave))}
-                    >
-                      Tirar
+      {modo === 'pecas' && (
+        <div className="space-y-2">
+          <h3 className="font-medium">Peças</h3>
+          <div className="relative">
+            <input
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                if (achadas[0]) incluir(achadas[0]);
+              }}
+              placeholder="Buscar peça do site pelo nome"
+              aria-label="Buscar peça do site pelo nome"
+              className={campo}
+            />
+            {busca.trim() && (
+              <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-auto rounded-md border bg-white shadow-lg">
+                {achadas.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" onClick={() => incluir(p)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-stone-50">
+                      <Foto imagem={p.imagem} />
+                      <span className="min-w-0 flex-1 truncate">{p.nome}</span>
+                      <span className="shrink-0 text-stone-500">{formatPriceBRL(p.preco)}</span>
                     </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {l.peca ? (
-                      l.peca.cores.length > 0 && (
-                        <Rotulo texto="Cor">
-                          <select value={l.cor} onChange={(e) => mudar(l.chave, { cor: e.target.value })} className={campo}>
-                            <option value="">Sortidas</option>
-                            {l.peca.cores.map((c) => (
-                              <option key={c.nome} value={c.nome}>
+                  </li>
+                ))}
+                {achadas.length === 0 && <li className="px-3 py-3 text-stone-500">Nenhuma peça com esse nome no site.</li>}
+              </ul>
+            )}
+          </div>
+
+          {linhas.length > 0 && (
+            <ul className="divide-y rounded-md border">
+              {linhas.map((l, k) => (
+                <li key={l.chave} className="flex gap-3 p-3">
+                  <Foto imagem={l.peca?.imagem ?? null} />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex items-start justify-between gap-3">
+                      {l.peca ? (
+                        <span className="line-clamp-2 font-medium">{l.peca.nome}</span>
+                      ) : (
+                        <input
+                          value={l.nome}
+                          onChange={(e) => mudar(l.chave, { nome: e.target.value })}
+                          placeholder="Nome da peça (vai na nota)"
+                          aria-label="Nome da peça"
+                          maxLength={120}
+                          className={campo}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        className="shrink-0 py-1 text-xs text-stone-500 underline"
+                        onClick={() => setLinhas((x) => x.filter((i) => i.chave !== l.chave))}
+                      >
+                        Tirar
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {l.peca ? (
+                        l.peca.cores.length > 0 && (
+                          <Rotulo texto="Cor">
+                            <select value={l.cor} onChange={(e) => mudar(l.chave, { cor: e.target.value })} className={campo}>
+                              <option value="">Sortidas</option>
+                              {l.peca.cores.map((c) => (
+                                <option key={c.nome} value={c.nome}>
+                                  {c.nome}
+                                  {c.esgotada ? ' (esgotada no site)' : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </Rotulo>
+                        )
+                      ) : (
+                        <Rotulo texto="Categoria">
+                          <select value={l.categoriaId} onChange={(e) => mudar(l.chave, { categoriaId: e.target.value })} className={campo}>
+                            <option value="">Escolha</option>
+                            {categorias.map((c) => (
+                              <option key={c.id} value={c.id}>
                                 {c.nome}
-                                {c.esgotada ? ' (esgotada no site)' : ''}
                               </option>
                             ))}
                           </select>
                         </Rotulo>
-                      )
-                    ) : (
-                      <Rotulo texto="Categoria">
-                        <select value={l.categoriaId} onChange={(e) => mudar(l.chave, { categoriaId: e.target.value })} className={campo}>
-                          <option value="">Escolha</option>
-                          {categorias.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.nome}
-                            </option>
-                          ))}
-                        </select>
+                      )}
+                      {l.peca && l.peca.tamanhos.length > 1 && (
+                        <Rotulo texto="Tamanho">
+                          <select value={l.tamanho} onChange={(e) => mudar(l.chave, { tamanho: e.target.value })} className={campo}>
+                            <option value="">Sortidos</option>
+                            {l.peca.tamanhos.map((t) => (
+                              <option key={t}>{t}</option>
+                            ))}
+                          </select>
+                        </Rotulo>
+                      )}
+                      <Rotulo texto="Quantidade">
+                        <input
+                          inputMode="numeric"
+                          value={l.qty}
+                          onChange={(e) => mudar(l.chave, { qty: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+                          className={campo}
+                        />
                       </Rotulo>
-                    )}
-                    {l.peca && l.peca.tamanhos.length > 1 && (
-                      <Rotulo texto="Tamanho">
-                        <select value={l.tamanho} onChange={(e) => mudar(l.chave, { tamanho: e.target.value })} className={campo}>
-                          <option value="">Sortidos</option>
-                          {l.peca.tamanhos.map((t) => (
-                            <option key={t}>{t}</option>
-                          ))}
-                        </select>
+                      <Rotulo texto="Preço de cada (R$)">
+                        <input
+                          inputMode="decimal"
+                          value={l.preco}
+                          onChange={(e) => mudar(l.chave, { preco: e.target.value })}
+                          placeholder="0,00"
+                          className={campo}
+                        />
                       </Rotulo>
-                    )}
-                    <Rotulo texto="Quantidade">
-                      <input
-                        inputMode="numeric"
-                        value={l.qty}
-                        onChange={(e) => mudar(l.chave, { qty: e.target.value.replace(/\D/g, '').slice(0, 3) })}
-                        className={campo}
-                      />
-                    </Rotulo>
-                    <Rotulo texto="Preço de cada (R$)">
-                      <input inputMode="decimal" value={l.preco} onChange={(e) => mudar(l.chave, { preco: e.target.value })} placeholder="0,00" className={campo} />
-                    </Rotulo>
+                    </div>
+                    <div className="text-xs text-stone-500">
+                      {l.peca && l.peca.preco > 0 && contas[k]!.preco !== l.peca.preco ? `No site: ${formatPriceBRL(l.peca.preco)} · ` : ''}
+                      Subtotal <strong className="text-stone-800">{formatPriceBRL(contas[k]!.qty * contas[k]!.preco)}</strong>
+                    </div>
                   </div>
-                  <div className="text-xs text-stone-500">
-                    {l.peca && l.peca.preco > 0 && contas[k]!.preco !== l.peca.preco ? `No site: ${formatPriceBRL(l.peca.preco)} · ` : ''}
-                    Subtotal <strong className="text-stone-800">{formatPriceBRL(contas[k]!.qty * contas[k]!.preco)}</strong>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <button type="button" className={secundario} onClick={() => incluir(null)}>
-          + Peça que não está no site
-        </button>
-      </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className={secundario} onClick={() => incluir(null)}>
+            + Peça que não está no site
+          </button>
+        </div>
+      )}
 
       <fieldset className="space-y-2">
         <legend className="mb-2 font-medium">Entrega</legend>
         <div className="flex flex-wrap items-center gap-2">
           {(['retirada', 'envio'] as const).map((e) => (
-            <label key={e} className={`cursor-pointer rounded-md border px-3 py-2 ${entrega === e ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}>
+            <label
+              key={e}
+              className={`cursor-pointer rounded-md border px-3 py-2 ${entrega === e ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}
+            >
               <input type="radio" name="entrega" className="sr-only" checked={entrega === e} onChange={() => setEntrega(e)} />
               {e === 'retirada' ? 'Retira na loja' : 'Envio'}
             </label>
@@ -311,15 +411,23 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
           {entrega === 'envio' && (
             <label className="flex items-center gap-2">
               <span className="text-stone-600">Frete combinado (R$)</span>
-              <input inputMode="decimal" value={frete} onChange={(e) => {
+              <input
+                inputMode="decimal"
+                value={frete}
+                onChange={(e) => {
                   setFrete(e.target.value);
                   setErro(null);
-                }} placeholder="0,00" className={campo + ' !w-28'} />
+                }}
+                placeholder="0,00"
+                className={campo + ' !w-28'}
+              />
             </label>
           )}
         </div>
         {entrega === 'envio' && (
-          <p className="text-xs text-stone-500">Neste pedido a etiqueta não sai sozinha: você posta e coloca o código de rastreio no pedido, e a cliente é avisada.</p>
+          <p className="text-xs text-stone-500">
+            Neste pedido a etiqueta não sai sozinha: você posta e coloca o código de rastreio no pedido, e a cliente é avisada.
+          </p>
         )}
       </fieldset>
 
@@ -350,7 +458,7 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
             {entrega === 'envio' ? (valorFrete > 0 ? ` + frete de ${formatPriceBRL(valorFrete)}` : '') : ', retirada na loja'} · o link vale {DIAS_DO_LINK} dias
           </div>
         </div>
-        <button type="button" className={principal} disabled={criando || linhas.length === 0} onClick={criar}>
+        <button type="button" className={principal} disabled={criando || (modo === 'valor' ? !lerReais(valor) : linhas.length === 0)} onClick={criar}>
           {criando ? 'Criando…' : 'Criar link'}
         </button>
       </div>
@@ -392,7 +500,8 @@ export function AcoesDoLink({ refLink, quem, url, whats }: { refLink: string; qu
         disabled={cancelando}
         className="px-1 py-2 text-xs text-stone-500 underline disabled:opacity-50"
         onClick={() => {
-          if (!window.confirm(`Cancelar o link de ${quem}?\n\nSe a cliente já abriu a tela do Mercado Pago, ela ainda consegue pagar por até 24 horas.`)) return;
+          if (!window.confirm(`Cancelar o link de ${quem}?\n\nSe a cliente já abriu a tela do Mercado Pago, ela ainda consegue pagar por até 24 horas.`))
+            return;
           start(async () => {
             setErro(null);
             const r = await cancelarLink(refLink);

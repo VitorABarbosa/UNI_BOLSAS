@@ -57,6 +57,37 @@ export function totalDoLink(l: Pick<LinkPagamento, 'itens' | 'entrega' | 'frete'
   return (centavos(somaDasPecas(l.itens)) + (l.entrega === 'envio' ? centavos(l.frete) : 0)) / 100;
 }
 
+/**
+ * Um valor fechado ("500 reais, 7 bolsas") em quantidade × preço, como a nota
+ * pede. Quando a conta não fecha em centavos, sobra um segundo grupo com um
+ * centavo a mais, e a soma dá sempre o valor combinado.
+ */
+export function dividirValor(valor: number, qty: number): { qty: number; preco: number }[] {
+  if (qty < 1) return [{ qty, preco: valor }];
+  const total = centavos(valor);
+  const cada = Math.floor(total / qty);
+  const sobra = total - cada * qty;
+  return [
+    { qty: qty - sobra, preco: cada / 100 },
+    { qty: sobra, preco: (cada + 1) / 100 },
+  ].filter((g) => g.qty > 0);
+}
+
+/** Peças iguais numa linha só, pra mostrar. `preco` é null quando varia (ver `dividirValor`). */
+export function juntarIguais(itens: ItemDoLink[]): (Omit<ItemDoLink, 'preco'> & { preco: number | null; subtotal: number })[] {
+  const grupos = new Map<string, ItemDoLink[]>();
+  for (const i of itens) {
+    const chave = JSON.stringify([i.id, i.nome, i.cor, i.tamanho]);
+    grupos.set(chave, [...(grupos.get(chave) ?? []), i]);
+  }
+  return [...grupos.values()].map((g) => ({
+    ...g[0]!,
+    qty: pecasDoLink(g),
+    preco: g.every((i) => i.preco === g[0]!.preco) ? g[0]!.preco : null,
+    subtotal: somaDasPecas(g),
+  }));
+}
+
 /** "Nome · Cor · Tam. X": o mesmo formato do checkout (o painel acha a foto da cor por ele). */
 export function tituloDoItem(i: ItemDoLink): string {
   return [i.nome, i.cor, i.tamanho && `Tam. ${i.tamanho}`].filter(Boolean).join(' · ').slice(0, 250);
@@ -79,7 +110,7 @@ export function mensagemDoLink(l: LinkPagamento, url: string): string {
     `${nome ? `Oi, ${nome}!` : 'Oi!'} Aqui é da Uni Bolsas 👜`,
     'Seu pedido está pronto para pagar pelo site:',
     '',
-    ...l.itens.map((i) => {
+    ...juntarIguais(l.itens).map((i) => {
       const variacao = [i.cor, i.tamanho && `Tam. ${i.tamanho}`].filter(Boolean).join(', ');
       return `• ${i.qty}x ${truncate(i.nome, 60)}${variacao ? ` (${variacao})` : ''}`;
     }),
