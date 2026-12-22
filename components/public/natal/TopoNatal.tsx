@@ -56,11 +56,11 @@ export function TopoNatal({
         </ul>
       )}
       <h2 className="uni-topo-natal-h" id="uni-topo-natal-h">
-        Presentes que encantam
+        Presentes que <em>encantam</em>
       </h2>
       {precos.length > 0 && (
         <p className="uni-topo-natal-p">
-          Preço de atacado, a partir de {formatPriceBRL(Math.min(...precos))}
+          Preço de atacado, a partir de <strong>{formatPriceBRL(Math.min(...precos))}</strong>
         </p>
       )}
       <a href="#catalogo" className="uni-topo-natal-cta">

@@ -6411,13 +6411,40 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
     letter-spacing: -0.015em; color: var(--color-ink);
   }
   .uni-topo-natal-p { margin: 6px 0 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.4; color: var(--color-stone); }
+  .uni-topo-natal-h em { font-style: italic; color: #8E1F25; }
+  .uni-topo-natal-p strong { font-weight: 600; color: var(--color-ink); }
+  /* O botão é uma fita de cetim, com um filete dourado em cima e embaixo. A
+     forma fica no ::before: recortar o próprio link cortaria a sombra e o
+     contorno de quem navega pelo teclado. */
   .uni-topo-natal-cta {
-    display: flex; align-items: center; justify-content: center; max-width: 460px; min-height: 52px; margin: 14px auto 0;
-    background: #8E1F25; color: #FFF8EE; font-family: var(--font-sans); font-size: 16px; font-weight: 600; text-decoration: none;
+    position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+    width: 272px; max-width: 100%; min-height: 50px; margin: 16px auto 0;
+    color: #FFF8EE; font-family: var(--font-sans); font-size: 16px; font-weight: 600; text-decoration: none;
+    filter: drop-shadow(0 6px 7px rgba(80, 14, 18, 0.28)); transition: transform 0.15s ease;
   }
-  .uni-topo-natal-cta:active { background: #6E1A1F; }
+  .uni-topo-natal-cta::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
+    background:
+      linear-gradient(#E7C878, #E7C878) 0 5px / 100% 1px no-repeat,
+      linear-gradient(#E7C878, #E7C878) 0 calc(100% - 5px) / 100% 1px no-repeat,
+      linear-gradient(90deg, #6E1A1F, #8E1F25 14%, #A8262D 50%, #8E1F25 86%, #6E1A1F);
+  }
+  .uni-topo-natal-cta:active { transform: scale(0.98); }
   .uni-topo-natal + .uni-featured.uni-section { padding-top: 0; }
   .uni-topo-natal + .uni-featured .uni-featured-head { margin-bottom: 4px; }
+
+  /* Cada bolsa embrulhada: fita dourada na borda de cima e o laço no meio. */
+  .uni-topo-natal + .uni-featured .uni-featured-rail { padding-top: 26px; }
+  .uni-topo-natal + .uni-featured .uni-card { position: relative; }
+  .uni-topo-natal + .uni-featured .uni-card::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: 4; height: 9px; pointer-events: none;
+    background: linear-gradient(#F3DDA0, #D9B45E 35%, #B98A32 75%, #9A7026); box-shadow: 0 2px 4px -1px rgba(60, 30, 0, 0.3);
+  }
+  .uni-topo-natal + .uni-featured .uni-card::after {
+    content: ''; position: absolute; left: 50%; top: -20px; z-index: 5; width: 76px; height: 56px; margin-left: -38px; pointer-events: none;
+    background: url('/natal/laco.webp') center / contain no-repeat; filter: drop-shadow(0 3px 3px rgba(60, 30, 0, 0.28));
+  }
 
   @keyframes uni-guirlanda-pisca { from { opacity: 0.35; } to { opacity: 1; } }
   @keyframes uni-enfeite-balanca {
