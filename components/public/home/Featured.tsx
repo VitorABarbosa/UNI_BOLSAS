@@ -150,6 +150,12 @@ export function Featured({
           ))}
           </div>
         </div>
+        {/* No celular, a fita de Natal entra no lugar do link de baixo. */}
+        {natal && (
+          <a href="#catalogo" className="uni-topo-natal-cta">
+            Ver presentes
+          </a>
+        )}
         <a href="#catalogo" className="uni-featured-catalogo">
           <span>
             <strong>Ver o catálogo completo</strong>
