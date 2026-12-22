@@ -976,7 +976,6 @@ html, body {
   }
   .uni-cat-btn:hover { border-color: var(--color-ink); }
   .uni-cat-btn.is-active { background: var(--color-ink); color: var(--color-bone); border-color: var(--color-ink); }
-  .uni-cat-count { font-size: 10px; opacity: 0.6; font-family: var(--font-mono); }
 
   .uni-product-grid {
     display: grid;
@@ -2139,12 +2138,6 @@ html, body {
   transition: background 0.25s ease, color 0.25s ease;
 }
 .uni-load-more:hover { background: var(--color-ink); color: var(--color-bone); }
-.uni-load-more-count {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  opacity: 0.6;
-  letter-spacing: 0.04em;
-}
 
 /* ---- Promoção (espelhada da Shopee) ----
    O preço cheio riscado fica menor e apagado ao lado do vigente: quem bate o
@@ -4041,7 +4034,6 @@ body:has(.uni-pedido-fixa) .uni-footer { padding-bottom: 120px; }
   font-weight: 400;
   letter-spacing: -0.02em;
 }
-.uni-cat-doc-grupo h2 span { font-family: var(--font-sans); font-size: 14px; color: var(--color-stone); }
 .uni-cat-doc-grade {
   list-style: none;
   margin: 0;
@@ -4758,10 +4750,8 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   cursor: pointer;
 }
 .uni-filtro-cor span:not(.uni-filtro-bolinha), .uni-filtro-opcao span { flex: 1; }
-.uni-filtro-cor small, .uni-filtro-opcao small { font-family: var(--font-mono); font-size: 11px; color: var(--color-stone); }
 .uni-filtro-cor:hover, .uni-filtro-opcao:hover { background: rgba(17, 17, 17, 0.05); }
 .uni-filtro-cor.is-on, .uni-filtro-opcao.is-on { background: var(--color-ink); color: var(--color-bone); }
-.uni-filtro-cor.is-on small, .uni-filtro-opcao.is-on small { color: rgba(244, 239, 230, 0.7); }
 .uni-filtro-cor.is-todas, .uni-filtro-opcao.is-todas { color: var(--color-leather-dark); text-decoration: underline; text-underline-offset: 3px; }
 .uni-filtro-cor.is-todas { grid-column: 1 / -1; }
 @media (max-width: 768px) {

@@ -45,7 +45,7 @@ function Seta() {
 
 /**
  * Cor, preço e ordem do catálogo: três botões que abrem uma lista curta.
- * Só aparecem as cores e faixas que têm peça (com a contagem ao lado).
+ * Só aparecem as cores e faixas que têm peça. O site não diz quantas são.
  */
 export function CatalogFiltros(p: Props) {
   const [aberto, setAberto] = useState<Aberto>(null);
@@ -127,7 +127,6 @@ export function CatalogFiltros(p: Props) {
             >
               <span className="uni-filtro-bolinha" style={{ background: f.hex }} />
               <span>{f.nome}</span>
-              <small>{p.contagemCor[f.id]}</small>
             </button>
           ))}
           {p.cor && (
@@ -150,7 +149,6 @@ export function CatalogFiltros(p: Props) {
               onClick={() => escolher(() => p.onFaixa(p.faixa === f.id ? null : f.id))}
             >
               <span>{f.rotulo}</span>
-              <small>{p.contagemFaixa[f.id]}</small>
             </button>
           ))}
           {p.faixa && (
