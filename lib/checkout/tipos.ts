@@ -72,3 +72,9 @@ export function enderecoEmLinha(e: Endereco): string {
 
 /** Código do pedido, o mesmo que vai pro Mercado Pago como referência. */
 export const REF_PEDIDO = /^UB-[A-Z0-9]{6,16}$/;
+
+/**
+ * Pedido que nasceu de um link de pagamento (lib/checkout/links): também casa
+ * com REF_PEDIDO, então segue o mesmo caminho dos outros (painel, nota, e-mails).
+ */
+export const REF_LINK = /^UB-L[A-HJKMNP-Z2-9]{11}$/;

@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileSpreadsheet,
   Home,
+  Link2,
   Menu,
   Package,
   Percent,
@@ -28,6 +29,7 @@ const GRUPOS = [
     itens: [
       { href: '/admin', label: 'Início', icon: Home, exact: true },
       { href: '/admin/pedidos', label: 'Pedidos', icon: Receipt, exact: false },
+      { href: '/admin/links', label: 'Links de pagamento', icon: Link2, exact: false },
       { href: '/admin/clientes', label: 'Clientes', icon: Users, exact: false },
     ],
   },

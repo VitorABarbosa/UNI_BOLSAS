@@ -135,6 +135,7 @@ export async function rotuladorDePaginas(): Promise<(p: string) => string> {
     '/': 'Página inicial',
     '/catalogo': 'Catálogo',
     '/finalizar': 'Finalizar pedido',
+    '/pagar': 'Link de pagamento',
     '/conta': 'Minha conta',
     '/conta/entrar': 'Entrar',
     '/conta/cadastro': 'Criar conta',

@@ -7,7 +7,7 @@ import { dentroDoLimite, ipDaRequisicao, MINUTO } from '@/lib/contas/limite';
 import { DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, precoNoPix } from '@/lib/content/atacado';
 import { SITE_URL } from '@/lib/seo';
 import { cotarPedido } from '@/lib/checkout/cotacao';
-import { criarPreferencia, mercadoPagoConfigurado } from '@/lib/checkout/mercadopago';
+import { conferirDestino, criarPreferencia, mercadoPagoConfigurado } from '@/lib/checkout/mercadopago';
 import { registrarPedido } from '@/lib/checkout/meus-pedidos';
 import { embalar, resumoCaixas, type Volume } from '@/lib/frete/caixas';
 import { cotarFrete, melhorEnvioConfigurado, prazoEmTexto, type OpcaoFrete } from '@/lib/frete/melhorenvio';
@@ -287,15 +287,11 @@ export async function iniciarPagamento(entrada: {
       urlAviso: `${SITE_URL}/api/mercadopago/aviso`,
       forma,
     });
-    const destino = new URL(url);
-    const teste = !!process.env.MERCADOPAGO_API_URL;
-    if (!teste && (destino.protocol !== 'https:' || !/(^|\.)mercadopago\.com(\.br)?$/.test(destino.hostname))) {
-      throw new Error(`link de pagamento inesperado: ${destino.hostname}`);
-    }
+    const destino = conferirDestino(url);
     await registrarPedido(cliente.id, ref);
     if (informado) await guardarEndereco(informado);
     await registrarEtapa('pagamento', '/finalizar');
-    return { ok: true, url: destino.toString() };
+    return { ok: true, url: destino };
   } catch (e) {
     console.error('[checkout] criar preferência falhou:', e instanceof Error ? e.message : e);
     return { ok: false, erro: 'Não conseguimos abrir o pagamento agora. Tente de novo em alguns minutos.' };

@@ -27,6 +27,8 @@ export function GoogleAnalytics() {
   const consent = useConsent();
   const pathname = usePathname();
   const permitido = consent === 'all' && GA_ID !== '';
+  // O endereço do link de pagamento abre o pedido sem login: não vai pro Google.
+  const linkPrivado = !!pathname?.startsWith('/pagar/');
 
   useEffect(() => {
     if (permitido || !GA_ID) return;
@@ -51,15 +53,15 @@ export function GoogleAnalytics() {
    * isto, o GA registraria uma visita por sessão em vez de uma por página.
    */
   useEffect(() => {
-    if (!permitido || !pathname) return;
+    if (!permitido || !pathname || linkPrivado) return;
     window.gtag?.('event', 'page_view', {
       page_path: pathname,
       page_location: window.location.href,
       page_title: document.title,
     });
-  }, [permitido, pathname]);
+  }, [permitido, pathname, linkPrivado]);
 
-  if (!permitido) return null;
+  if (!permitido || linkPrivado) return null;
 
   return (
     <>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import {
   avisarPronto,
   confirmarEntrega,
@@ -26,7 +27,7 @@ const secundario = 'rounded-md border border-stone-900 bg-white px-3 py-2 text-x
 
 /** O que dá pra fazer com o pedido, conforme a etapa em que ele está. */
 export function PedidoAcoes({ refPedido, s }: { refPedido: string; s: SituacaoAcoes }) {
-  const [pendente, start] = useTransition();
+  const [pendente, start] = useAcao();
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
   const [codigo, setCodigo] = useState('');
 

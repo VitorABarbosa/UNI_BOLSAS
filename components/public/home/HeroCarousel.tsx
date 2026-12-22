@@ -174,10 +174,8 @@ export function HeroCarousel() {
                 alt={slide.alt}
                 className={slide.brilhos ? 'uni-carousel-img is-vivo' : 'uni-carousel-img'}
                 fill
-                // Full-bleed em qualquer largura — o Next serve a variante certa. No
-                // celular o quadro é mais alto que a foto: ela é cortada dos lados e
-                // aparece ampliada, então precisa de mais pontos que a largura da tela.
-                sizes="(max-width: 600px) 145vw, 100vw"
+                // Full-bleed em qualquer largura — o Next serve a variante certa.
+                sizes="100vw"
                 // A primeira FOTO é candidata a LCP: sem lazy, entra no preload.
                 priority={i === FIRST_IMAGE_IDX}
               />

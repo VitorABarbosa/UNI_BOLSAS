@@ -2,6 +2,7 @@ import 'server-only';
 import { lerJson, gravarJson } from '@/lib/automacao/armazem';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { soDigitos } from '@/lib/contas/regras';
+import { PREFIXO_AVULSA } from '@/lib/checkout/links-tipos';
 
 /**
  * NCM (código fiscal do tipo de produto) por categoria do catálogo.
@@ -56,6 +57,13 @@ export async function ncmDosProdutos(ids: string[]): Promise<Map<string, string>
       const ncm = mapa[p.category_id] || padrao;
       if (ncmValido(ncm)) resultado.set(p.id, ncm);
     }
+  }
+  // Peça fora do site (link de pagamento): a categoria vem no próprio id.
+  for (const id of ids) {
+    if (!id.startsWith(PREFIXO_AVULSA)) continue;
+    const ncm = mapa[id.slice(PREFIXO_AVULSA.length)] || padrao;
+    if (ncmValido(ncm)) resultado.set(id, ncm);
+    else categorias.set(id, 'escolhida para a peça fora do site');
   }
   const faltando = new Set<string>();
   for (const id of ids) {

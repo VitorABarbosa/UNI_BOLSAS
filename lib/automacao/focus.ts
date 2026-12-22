@@ -5,6 +5,7 @@ import { ehCpf, soDigitos } from '@/lib/contas/regras';
 import { STORE } from '@/lib/content/store';
 import { SITE_URL } from '@/lib/seo';
 import { categoriasSemNcm, ncmDosProdutos } from '@/lib/automacao/ncm';
+import { urlDaNota } from '@/lib/checkout/links';
 
 /**
  * Nota fiscal (NF-e modelo 55) pela API da Focus NFe.
@@ -229,8 +230,8 @@ function emitida(ref: string, c: RespostaFocus): NotaEmitida {
     numero: String(c.numero ?? ''),
     chave: String(c.chave_nfe ?? '').replace(/^NFe/, ''),
     // O arquivo na Focus exige o token: a cliente baixa pelo nosso site.
-    danfe: `${SITE_URL}/api/nota/${ref}`,
-    xml: c.caminho_xml_nota_fiscal ? `${SITE_URL}/api/nota/${ref}?formato=xml` : null,
+    danfe: urlDaNota(ref),
+    xml: c.caminho_xml_nota_fiscal ? urlDaNota(ref, 'xml') : null,
     caminhoDanfe: c.caminho_danfe ?? null,
     caminhoXml: c.caminho_xml_nota_fiscal ?? null,
     provedor: 'focus',

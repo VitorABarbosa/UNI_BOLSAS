@@ -51,7 +51,8 @@ export async function POST(request: NextRequest) {
   const etapa = ETAPAS_DO_NAVEGADOR.find((e) => e === body.etapa);
   const kind: HitKind = body.kind === 'wa' ? 'wa' : body.kind === 'etapa' ? 'etapa' : 'view';
   if (kind === 'etapa' && !etapa) return NextResponse.json({ ok: false }, { status: 400 });
-  const path = safePath(body.path);
+  // O código do link de pagamento abre a página sem login: não vai pra estatística.
+  const path = safePath(body.path).replace(/^\/pagar\/.*/, '/pagar');
 
   // O painel de admin não é audiência.
   if (path.startsWith('/admin') || path.startsWith('/api')) {

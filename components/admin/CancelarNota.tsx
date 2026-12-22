@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { cancelarNotaDoPedido } from '@/app/admin/_actions/pedidos';
 
 /** Cancelar a nota (a SEFAZ aceita em até 24 h depois de emitida). */
 export function CancelarNota({ refPedido, cancelada }: { refPedido: string; cancelada: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState('');
-  const [pendente, start] = useTransition();
+  const [pendente, start] = useAcao();
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
   if (cancelada) return <p className="text-xs font-medium text-red-700">Nota cancelada.</p>;
   if (!aberto) {
