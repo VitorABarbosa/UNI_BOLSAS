@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import { SingleBagIcon } from '@/components/public/icons';
 import { pagarLink } from '@/app/(public)/pagar/[ref]/_acoes';
-import { pecasDoLink, somaDasPecas, totalDoLink, type ItemDoLink } from '@/lib/checkout/links-tipos';
+import { juntarIguais, pecasDoLink, somaDasPecas, totalDoLink, type ItemDoLink } from '@/lib/checkout/links-tipos';
 import { contarPecas } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { formatarDocumento, formatarTelefone, soDigitos, type Perfil } from '@/lib/contas/regras';
@@ -145,7 +145,7 @@ export function PagarLink({
               Peças <small className="uni-checkout-conta">{contarPecas(pecas)}</small>
             </h2>
             <ul className="uni-checkout-linhas">
-              {itens.map((i, k) => (
+              {juntarIguais(itens).map((i, k) => (
                 <li key={k} className="uni-checkout-linha">
                   <span className={'uni-checkout-foto' + (i.imagem ? '' : ' is-vazia')}>
                     {i.imagem ? <Image src={publicImageUrl(i.imagem)} alt="" fill sizes="96px" /> : <SingleBagIcon size={30} />}
@@ -156,10 +156,10 @@ export function PagarLink({
                       <span className="uni-checkout-linha-var">{[i.cor, i.tamanho && `Tam. ${i.tamanho}`].filter(Boolean).join(' · ')}</span>
                     )}
                     <span className="uni-checkout-linha-preco">
-                      {i.qty} × {formatPriceBRL(i.preco)}
+                      {i.preco === null ? contarPecas(i.qty) : `${i.qty} × ${formatPriceBRL(i.preco)}`}
                     </span>
                   </div>
-                  <b className="uni-checkout-linha-total">{formatPriceBRL(somaDasPecas([i]))}</b>
+                  <b className="uni-checkout-linha-total">{formatPriceBRL(i.subtotal)}</b>
                 </li>
               ))}
             </ul>
