@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 
 /** Pequenos tremores (e o "quique" do iPhone) não contam como rolagem. */
 const LIMIAR_PX = 16;
@@ -13,15 +13,21 @@ const LIMIAR_PX = 16;
  * Usado pelo que fica fixo por cima do conteúdo no celular (barra de compra
  * da peça, botão do WhatsApp): sai de cena enquanto a pessoa lê/olha,
  * volta quando ela sobe procurando.
+ *
+ * `quemRola`: o elemento com rolagem própria (a janela da peça). Sem ele, é a
+ * página.
  */
-export function useRolandoPraBaixo(desdePx = 120) {
+export function useRolandoPraBaixo(desdePx = 120, quemRola?: RefObject<HTMLElement | null>) {
   const [descendo, setDescendo] = useState(false);
   useEffect(() => {
-    let ultimo = window.scrollY;
+    const caixa = quemRola?.current ?? null;
+    const alvo: HTMLElement | Window = caixa ?? window;
+    const posicao = () => (caixa ? caixa.scrollTop : window.scrollY);
+    let ultimo = posicao();
     let quadro = 0;
     const ler = () => {
       quadro = 0;
-      const y = window.scrollY;
+      const y = posicao();
       const d = y - ultimo;
       if (Math.abs(d) < LIMIAR_PX) return;
       setDescendo(d > 0 && y > desdePx);
@@ -30,11 +36,11 @@ export function useRolandoPraBaixo(desdePx = 120) {
     const aoRolar = () => {
       if (!quadro) quadro = requestAnimationFrame(ler);
     };
-    window.addEventListener('scroll', aoRolar, { passive: true });
+    alvo.addEventListener('scroll', aoRolar, { passive: true });
     return () => {
-      window.removeEventListener('scroll', aoRolar);
+      alvo.removeEventListener('scroll', aoRolar);
       if (quadro) cancelAnimationFrame(quadro);
     };
-  }, [desdePx]);
+  }, [desdePx, quemRola]);
   return descendo;
 }

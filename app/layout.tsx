@@ -108,6 +108,7 @@ export default function RootLayout({
 }) {
   return (
     <html
+      data-scroll-behavior="smooth"
       lang="pt-BR"
       className={`${dmSans.variable} ${fraunces.variable} ${dmMono.variable}`}
     >

@@ -38,8 +38,10 @@ const CONTATO_KEY = 'uni-pedido-contato-v1';
 export const PEDIDO_EVENT = 'uni-pedido';
 /** Pede pra gaveta do pedido abrir. */
 export const PEDIDO_ABRIR_EVENT = 'uni-pedido-abrir';
-/** Uma peça acabou de entrar — mostra a confirmação. */
+/** Uma peça acabou de entrar — a sacola abre mostrando qual foi. */
 export const PEDIDO_ADICIONADO_EVENT = 'uni-pedido-adicionado';
+/** "Continuar comprando" na sacola: a janela da peça, se houver, fecha junto. */
+export const PEDIDO_CONTINUAR_EVENT = 'uni-pedido-continuar';
 
 /** Teto por linha: protege a mensagem de um dedo apoiado no "+". */
 export const QTD_MAXIMA = 999;
@@ -149,7 +151,7 @@ export function adicionarAoPedido(
     : [...atual, { ...item, key, qty: Math.min(QTD_MAXIMA, qty) }];
   writePedido(novos);
   window.dispatchEvent(
-    new CustomEvent(PEDIDO_ADICIONADO_EVENT, { detail: { name: item.name, qty } }),
+    new CustomEvent(PEDIDO_ADICIONADO_EVENT, { detail: { key, name: item.name, qty } }),
   );
 }
 
@@ -173,6 +175,10 @@ export function limparPedido(): void {
 
 export function abrirPedido(): void {
   window.dispatchEvent(new Event(PEDIDO_ABRIR_EVENT));
+}
+
+export function continuarComprando(): void {
+  window.dispatchEvent(new Event(PEDIDO_CONTINUAR_EVENT));
 }
 
 // --- contato (opcional) ------------------------------------------------------
