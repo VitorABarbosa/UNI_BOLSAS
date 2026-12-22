@@ -25,6 +25,8 @@ export function mensagensDoPedido(p: Pagamento, e: EstadoPedido | null): Mensage
   const retirada = m.entrega === 'retirada';
   const { despacharAte, chegaAte } = prazosDoPedido(p);
   const codigos = e?.rastreio ?? [];
+  // No link de pagamento, `frete` é só "Frete combinado": não é nome de serviço.
+  const servicoEnvio = (e?.etiqueta?.servico || (m.link ? '' : m.frete) || '').split(' · ')[0];
   const lista: MensagemWhats[] = [];
 
   // Rastreio: a que ensina a acompanhar, com o código certo.
@@ -44,7 +46,7 @@ export function mensagensDoPedido(p: Pagamento, e: EstadoPedido | null): Mensage
       titulo: 'Como rastrear (com o código dela)',
       texto: [
         `${oi} Aqui é da Uni Bolsas 👜`,
-        `Seu pedido *${ref}* já foi postado${e?.etiqueta?.servico || m.frete ? ` (${(e?.etiqueta?.servico || m.frete || '').split(' · ')[0]})` : ''}!`,
+        `Seu pedido *${ref}* já foi postado${servicoEnvio ? ` (${servicoEnvio})` : ''}!`,
         '',
         `📦 Código de rastreio: *${codigos.join(' / ')}*`,
         '',

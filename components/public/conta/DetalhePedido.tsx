@@ -20,13 +20,28 @@ function partes(titulo: string) {
 /**
  * O pedido por inteiro, como a cliente quer ver: em que pé está, o que
  * comprou, quanto pagou e como vai receber.
+ *
+ * `semDadosPessoais`: na página do link de pagamento, que abre sem login, o
+ * documento, o endereço e a nota ficam de fora (a nota vai por e-mail).
  */
-export function DetalhePedido({ p, andamento, fotos }: { p: Pagamento; andamento: EstadoPedido | null; fotos: Map<string, string> }) {
+export function DetalhePedido({
+  p,
+  andamento,
+  fotos,
+  semDadosPessoais,
+}: {
+  p: Pagamento;
+  andamento: EstadoPedido | null;
+  fotos: Map<string, string>;
+  semDadosPessoais?: boolean;
+}) {
   const m = p.metadata ?? {};
   const pecas = pecasDoPagamento(p);
   const pago = p.status === 'approved' || p.status === 'authorized';
   const retirada = m.entrega === 'retirada';
   const frete = Number(m.frete_valor ?? 0);
+  // No link de pagamento não há transportadora escolhida: o frete foi combinado.
+  const servico = m.link ? '' : (m.frete ?? '');
   const subtotal = pecas.reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0);
 
   const etapas = [
@@ -63,7 +78,7 @@ export function DetalhePedido({ p, andamento, fotos }: { p: Pagamento; andamento
             feito: !!andamento?.postadoEm,
             titulo: andamento?.postadoEm ? 'Enviado' : 'Envio',
             detalhe: andamento?.postadoEm
-              ? `${m.frete ? `${String(m.frete).split(' · ')[0]} · ` : ''}${quando.format(new Date(andamento.postadoEm))}`
+              ? `${servico ? `${servico.split(' · ')[0]} · ` : ''}${quando.format(new Date(andamento.postadoEm))}`
               : andamento?.rastreio?.length
                 ? 'Etiqueta pronta · postamos em breve'
                 : 'Postamos em até 24h úteis',
@@ -90,14 +105,14 @@ export function DetalhePedido({ p, andamento, fotos }: { p: Pagamento; andamento
         ))}
       </ol>
 
-      {(andamento?.nota?.danfe || andamento?.rastreio?.length) && (
+      {((andamento?.nota?.danfe && !semDadosPessoais) || andamento?.rastreio?.length) && (
         <div className="uni-detalhe-docs">
-          {andamento?.nota?.danfe && !andamento.nota.cancelada && (
+          {!semDadosPessoais && andamento?.nota?.danfe && !andamento.nota.cancelada && (
             <a href={andamento.nota.danfe} target="_blank" rel="noopener noreferrer">
               Ver nota fiscal (PDF)
             </a>
           )}
-          {andamento?.nota?.xml && !andamento.nota.cancelada && <a href={andamento.nota.xml}>Baixar XML da nota</a>}
+          {!semDadosPessoais && andamento?.nota?.xml && !andamento.nota.cancelada && <a href={andamento.nota.xml}>Baixar XML da nota</a>}
           {andamento?.rastreio?.length ? (
             <span>
               Código de rastreio: <strong>{andamento.rastreio.join(', ')}</strong> ·{' '}
@@ -136,8 +151,8 @@ export function DetalhePedido({ p, andamento, fotos }: { p: Pagamento; andamento
           <span>{formatPriceBRL(subtotal)}</span>
         </div>
         <div>
-          <span>Frete{m.frete ? ` · ${m.frete}` : ''}</span>
-          <span>{retirada ? 'Grátis (retirada)' : formatPriceBRL(frete)}</span>
+          <span>Frete{servico ? ` · ${servico}` : ''}</span>
+          <span>{retirada ? 'Grátis (retirada)' : frete > 0 ? formatPriceBRL(frete) : 'Grátis'}</span>
         </div>
         <div className="is-grande">
           <span>Total</span>
@@ -145,23 +160,27 @@ export function DetalhePedido({ p, andamento, fotos }: { p: Pagamento; andamento
         </div>
       </div>
 
-      <div className="uni-detalhe-grade">
-        <div>
-          <h3>Entrega</h3>
-          <p>{retirada ? `Retirada na loja · ${STORE.name}, ${STORE.unitText}, ${STORE.street}, ${STORE.district}` : `${m.frete ? `${m.frete} · ` : ''}${m.endereco || '—'}`}</p>
+      {!semDadosPessoais && (
+        <div className="uni-detalhe-grade">
+          <div>
+            <h3>Entrega</h3>
+            <p>{retirada ? `Retirada na loja · ${STORE.name}, ${STORE.unitText}, ${STORE.street}, ${STORE.district}` : `${servico ? `${servico} · ` : ''}${m.endereco || '—'}`}</p>
+          </div>
+          <div>
+            <h3>Seus dados</h3>
+            <p>
+              {[m.empresa, `${rotuloDocumento(m.cnpj)} ${m.cnpj}`].filter(Boolean).join(' · ')}
+              <br />
+              {m.cliente_nome} · {m.telefone}
+            </p>
+          </div>
         </div>
-        <div>
-          <h3>Seus dados</h3>
-          <p>
-            {[m.empresa, `${rotuloDocumento(m.cnpj)} ${m.cnpj}`].filter(Boolean).join(' · ')}
-            <br />
-            {m.cliente_nome} · {m.telefone}
-          </p>
-        </div>
-      </div>
-      <p className="uni-conta-pequeno">
-        <Link href="/conta/pedidos">← Todos os meus pedidos</Link>
-      </p>
+      )}
+      {!semDadosPessoais && (
+        <p className="uni-conta-pequeno">
+          <Link href="/conta/pedidos">← Todos os meus pedidos</Link>
+        </p>
+      )}
     </div>
   );
 }

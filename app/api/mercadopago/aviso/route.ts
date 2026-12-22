@@ -97,7 +97,7 @@ async function avisarVenda(p: Pagamento) {
       assunto: `Nova venda ${ref} · ${formatPriceBRL(p.transaction_amount)} · ${m.empresa || m.cliente_nome || ''}`,
       titulo: `Nova venda · ${ref}`,
       paragrafos: [
-        `Pagamento aprovado: ${total}.`,
+        `Pagamento aprovado: ${total}.${m.link ? ' Veio de um link de pagamento.' : ''}`,
         `Cliente: ${m.empresa || m.cliente_nome || '—'} · ${rotuloDocumento(m.cnpj)} ${m.cnpj ?? '—'}`,
         `Contato: ${m.cliente_nome ?? '—'} · ${m.telefone ?? '—'} · ${m.cliente_email ?? '—'}`,
         entrega,
@@ -135,7 +135,7 @@ async function avisarVenda(p: Pagamento) {
         m.entrega === 'retirada'
           ? `Vamos separar suas peças e avisar por e-mail quando estiverem prontas para retirar no ${STORE.name}, ${STORE.unitText}.`
           : m.entrega === 'envio'
-            ? `Vamos separar e postar suas peças (${m.frete}). Você recebe por e-mail a nota fiscal, o código de rastreio e o aviso de entrega.`
+            ? `Vamos separar e postar suas peças${m.link ? '' : ` (${m.frete})`}. Você recebe por e-mail a nota fiscal, o código de rastreio e o aviso de entrega.`
             : 'Vamos separar suas peças e chamar você no WhatsApp para combinar o frete.',
       ],
       botao: { texto: 'Ver meu pedido', url: `${SITE_URL}/pedido/${ref}` },

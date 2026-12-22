@@ -36,7 +36,7 @@ import { waGeneral } from '@/lib/whatsapp';
 import { FreteNaSacola } from './FreteNaSacola';
 
 /** Páginas em que a barra do pedido sairia do caminho (ou já é o próprio pedido). */
-const SEM_BARRA = ['/finalizar', '/pedido/', '/conta'];
+const SEM_BARRA = ['/finalizar', '/pedido/', '/pagar/', '/conta'];
 
 /**
  * A gaveta do pedido (a sacola), montada uma vez no layout público.

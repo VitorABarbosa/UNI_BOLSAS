@@ -55,7 +55,15 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   const link = (a: Aba) => `/admin/pedidos?aba=${a}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
 
   return (
-    <AdminShell user={{ email: user.email ?? '' }} title="Pedidos">
+    <AdminShell
+      user={{ email: user.email ?? '' }}
+      title="Pedidos"
+      actions={
+        <Link href="/admin/links" className="rounded-md border bg-white px-3 py-2 text-xs">
+          Link de pagamento
+        </Link>
+      }
+    >
       <div className="space-y-4 p-4 md:p-6">
         {bling && (
           <p className="rounded-md border bg-white p-3 text-sm">
@@ -138,6 +146,7 @@ function LinhaPedido({ p }: { p: PedidoAdmin }) {
         <div className="mt-0.5 text-xs text-stone-500">
           <span className="font-mono">{p.ref}</span> · {dataHora.format(new Date(p.pagamento.date_created))} ·{' '}
           {m.entrega === 'retirada' ? 'Retirada na loja' : `Envio${m.ent_cidade ? ` · ${m.ent_cidade}/${m.ent_uf}` : ''}`}
+          {m.link ? ' · link de pagamento' : ''}
         </div>
       </div>
       <div className="flex items-center justify-between gap-6 md:justify-end">

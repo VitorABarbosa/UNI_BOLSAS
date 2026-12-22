@@ -79,6 +79,8 @@ export type MetadataPedido = {
   desconto_pix_valor?: number;
   /** Inscrição Estadual da cliente (números ou ISENTO), se ela informou. */
   nf_ie?: string;
+  /** 1 = veio de um link de pagamento: preço e frete combinados pela loja. */
+  link?: number;
   ent_cep?: string;
   ent_rua?: string;
   ent_numero?: string;
@@ -113,8 +115,12 @@ export async function criarPreferencia(p: {
   metadata: MetadataPedido;
   urlRetorno: string;
   urlAviso: string;
-  /** 'pix': só Pix (as peças já vêm com o desconto); 'cartao': cartão ou boleto, sem Pix. */
+  /** 'pix': só Pix (as peças já vêm com o desconto); 'cartao': cartão ou boleto, sem Pix. Sem forma: todos. */
   forma?: 'pix' | 'cartao';
+  /** Por quanto tempo a tela do Mercado Pago aceita pagamento. */
+  validadeHoras?: number;
+  /** Só quando o mesmo pedido pode abrir o pagamento mais de uma vez (link de pagamento). */
+  idempotencia?: string;
 }): Promise<{ id: string; url: string }> {
   const meios =
     p.forma === 'pix'
@@ -138,16 +144,26 @@ export async function criarPreferencia(p: {
     notification_url: p.urlAviso,
     statement_descriptor: 'UNIBOLSAS',
     ...(meios ? { payment_methods: meios } : {}),
-    // Pix e boleto liberam o pedido depois; o link de pagamento vale 3 dias.
+    // Pix e boleto liberam o pedido depois; a tela de pagamento vale 3 dias.
     expires: true,
-    expiration_date_to: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+    expiration_date_to: new Date(Date.now() + (p.validadeHoras ?? 72) * 60 * 60 * 1000).toISOString(),
   };
   const r = await mp<{ id: string; init_point: string }>('/checkout/preferences', {
     method: 'POST',
     body: JSON.stringify(corpo),
-    idempotencia: p.ref,
+    idempotencia: p.idempotencia ?? p.ref,
   });
   return { id: r.id, url: r.init_point };
+}
+
+/** Só manda a cliente pro Mercado Pago de verdade (em teste local, qualquer endereço). */
+export function conferirDestino(url: string): string {
+  const destino = new URL(url);
+  const teste = !!process.env.MERCADOPAGO_API_URL;
+  if (!teste && (destino.protocol !== 'https:' || !/(^|\.)mercadopago\.com(\.br)?$/.test(destino.hostname))) {
+    throw new Error(`link de pagamento inesperado: ${destino.hostname}`);
+  }
+  return destino.toString();
 }
 
 // ─── Pagamentos ─────────────────────────────────────────────────────────────
@@ -215,13 +231,14 @@ export async function pagamentosDoPedido(ref: string): Promise<Pagamento[]> {
 /** Ordem de importância: um pagamento aprovado vale mais que um recusado antes dele. */
 const PESO: Record<string, number> = { approved: 5, authorized: 4, in_process: 3, pending: 3, in_mediation: 2, refunded: 2, charged_back: 2, rejected: 1, cancelled: 1 };
 
-/** O pagamento que representa o pedido, entre os desta cliente. */
+/** O pagamento que representa o pedido, entre todas as tentativas. */
+export function pagamentoPrincipal(pagamentos: Pagamento[]): Pagamento | null {
+  return [...pagamentos].sort((a, b) => (PESO[b.status] ?? 0) - (PESO[a.status] ?? 0))[0] ?? null;
+}
+
+/** O mesmo, só entre os desta cliente. */
 export function melhorPagamento(pagamentos: Pagamento[], clienteId: string): Pagamento | null {
-  return (
-    pagamentos
-      .filter((p) => p.metadata?.cliente_id === clienteId)
-      .sort((a, b) => (PESO[b.status] ?? 0) - (PESO[a.status] ?? 0))[0] ?? null
-  );
+  return pagamentoPrincipal(pagamentos.filter((p) => p.metadata?.cliente_id === clienteId));
 }
 
 // ─── Aviso (webhook) ────────────────────────────────────────────────────────

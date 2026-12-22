@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { cancelarPedidoAdmin } from '@/app/admin/_actions/pedidos';
 
 /** Cancelar o pedido e devolver o dinheiro (com confirmação). */
 export function CancelarPedido({ refPedido, valor }: { refPedido: string; valor: string }) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState('');
-  const [pendente, start] = useTransition();
+  const [pendente, start] = useAcao();
   const [r, setR] = useState<{ ok: boolean; texto: string; avisos?: string[] } | null>(null);
 
   if (r?.ok) {

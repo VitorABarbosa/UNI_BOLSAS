@@ -4454,6 +4454,7 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 }
 .uni-checkout-foto { position: relative; display: block; width: 88px; aspect-ratio: 1 / 1; background: var(--color-pearl); overflow: hidden; border: 1px solid var(--color-whisper); }
 .uni-checkout-foto img { object-fit: contain; }
+.uni-checkout-foto.is-vazia { display: grid; place-items: center; color: var(--color-stone); }
 .uni-checkout-linha-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .uni-checkout-linha-nome { font-family: var(--font-serif); font-size: 16px; line-height: 1.25; color: var(--color-ink); text-decoration: none; }
 .uni-checkout-linha-nome:hover { text-decoration: underline; text-underline-offset: 3px; }

@@ -3,11 +3,12 @@ import { ehAdmin } from '@/lib/auth/require-admin';
 import { clienteAtual } from '@/lib/contas/sessao';
 import { lerEstado } from '@/lib/automacao/pedido';
 import { baixarArquivo, consultarNota } from '@/lib/automacao/focus';
+import { chaveDaNotaConfere } from '@/lib/checkout/links';
 
 /**
  * PDF (DANFE) ou XML da nota do pedido. Os arquivos ficam na Focus NFe e só
- * saem com o nosso token, então passam por aqui: a dona do pedido (logada)
- * ou um administrador.
+ * saem com o nosso token, então passam por aqui: a dona do pedido (logada),
+ * um administrador ou, no pedido de link de pagamento, a chave do e-mail.
  *
  *   /api/nota/UB-…            → PDF
  *   /api/nota/UB-…?formato=xml → XML
@@ -31,6 +32,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ ref:
       const nota = await consultarNota(ref).catch(() => null);
       caminho = xml ? nota?.caminho_xml_nota_fiscal : nota?.caminho_danfe;
     }
+  } else if (chaveDaNotaConfere(ref, req.nextUrl.searchParams.get('chave'))) {
+    const estado = await lerEstado(ref).catch(() => null);
+    caminho = xml ? estado?.nota?.caminhoXml : estado?.nota?.caminhoDanfe;
   } else {
     const cliente = await clienteAtual();
     if (!cliente) return NextResponse.redirect(new URL(`/conta/entrar?next=/pedido/${ref}`, req.nextUrl.origin));

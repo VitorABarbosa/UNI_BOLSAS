@@ -138,8 +138,9 @@ async function processar(p: Pagamento): Promise<EstadoPedido | null> {
     }
   }
 
-  // 2. Etiqueta (só envio).
-  if (m.entrega === 'envio' && estado.nota && !estado.etiqueta && !estado.postadoEm) {
+  // 2. Etiqueta (só envio). No link de pagamento o frete foi combinado por
+  // fora: a loja posta como preferir e informa o rastreio no painel.
+  if (m.entrega === 'envio' && !m.link && estado.nota && !estado.etiqueta && !estado.postadoEm) {
     if (!melhorEnvioConfigurado() || !m.frete_servico_id) {
       estado.erro = { etapa: 'etiqueta', mensagem: 'Melhor Envio não configurado ou pedido sem serviço de frete.', em: new Date().toISOString() };
       await avisarLojaDoProblema(estado);

@@ -8,7 +8,7 @@ import { sair } from '@/app/(public)/conta/_acoes';
 import { Caixa } from '@/components/public/conta/Caixa';
 import { LimparSacola } from '@/components/public/checkout/LimparSacola';
 import { formaDePagamento, melhorPagamento, mercadoPagoConfigurado, pagamentosDoPedido, type Pagamento } from '@/lib/checkout/mercadopago';
-import { REF_PEDIDO } from '@/lib/checkout/tipos';
+import { REF_LINK, REF_PEDIDO } from '@/lib/checkout/tipos';
 import { atualizarRastreio, lerEstado } from '@/lib/automacao/pedido';
 import { formatPriceBRL } from '@/lib/format';
 import { STORE } from '@/lib/content/store';
@@ -30,6 +30,8 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
   if (!(await contasLiberadas())) notFound();
   const { ref } = await params;
   if (!REF_PEDIDO.test(ref)) notFound();
+  // Pedido de link de pagamento: tem página própria, que abre sem login.
+  if (REF_LINK.test(ref)) redirect(`/pagar/${ref}`);
   const cliente = await clienteAtual();
   if (!cliente) redirect(`/conta/entrar?next=/pedido/${ref}`);
 

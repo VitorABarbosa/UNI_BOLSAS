@@ -87,7 +87,8 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
           { feito: !!e?.retiradoEm, titulo: 'Retirado', quando: e?.retiradoEm ? dataHora.format(new Date(e.retiradoEm)) : undefined },
         ]
       : [
-          { feito: !!e?.etiqueta, titulo: 'Etiqueta', quando: e?.etiqueta ? dataHora.format(new Date(e.etiqueta.em)) : undefined },
+          // Link de pagamento: o frete foi combinado por fora, não há etiqueta automática.
+          ...(m.link ? [] : [{ feito: !!e?.etiqueta, titulo: 'Etiqueta', quando: e?.etiqueta ? dataHora.format(new Date(e.etiqueta.em)) : undefined }]),
           { feito: !!e?.postadoEm, titulo: 'Postado', quando: e?.postadoEm ? dataHora.format(new Date(e.postadoEm)) : undefined },
           { feito: !!e?.entregueEm, titulo: 'Entregue', quando: e?.entregueEm ? dataHora.format(new Date(e.entregueEm)) : undefined },
         ]),
@@ -110,6 +111,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xl font-semibold">{m.empresa || m.cliente_nome}</span>
           <span className="rounded bg-stone-900 px-2 py-0.5 text-xs font-semibold text-white">{pago ? fila.selo : statusEmPortugues(p.status)}</span>
+          {!!m.link && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">Link de pagamento</span>}
           <span className="text-sm text-stone-500">{fila.dica}</span>
         </div>
 
@@ -179,7 +181,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
               )}
               {Number(m.frete_valor) > 0 && (
                 <div className="flex justify-between">
-                  <span>Frete · {m.frete}</span>
+                  <span>{m.link ? m.frete : `Frete · ${m.frete}`}</span>
                   <span>{formatPriceBRL(Number(m.frete_valor))}</span>
                 </div>
               )}
