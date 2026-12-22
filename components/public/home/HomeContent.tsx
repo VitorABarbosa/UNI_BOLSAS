@@ -8,6 +8,9 @@ import { QuickView } from '@/components/public/quickview/QuickView';
 import { LookbookCelular, LookbookChamada, type LookDaVitrine } from '@/components/public/home/Lookbook';
 import type { ProductWithRelations } from '@/lib/queries/products';
 import { SorteioPresente } from '@/components/public/natal/SorteioPresente';
+import { TopoNatal } from '@/components/public/natal/TopoNatal';
+import { useNatal } from '@/lib/sazonal';
+
 type HomeContentProps = {
   products: ProductWithRelations[];
   featured: ProductWithRelations[];
@@ -16,6 +19,8 @@ type HomeContentProps = {
   newIds: string[];
   /** Looks da passarela (a chamada entre Destaques e catálogo). */
   lookbook?: LookDaVitrine[];
+  /** É Natal? Vem do servidor pra o topo já sair certo no HTML. */
+  natalNoServidor: boolean;
 };
 
 type QuickViewState = {
@@ -29,23 +34,24 @@ export function HomeContent({
   categories,
   newIds,
   lookbook = [],
+  natalNoServidor,
 }: HomeContentProps) {
+  const natal = useNatal(natalNoServidor);
+  // Fica aqui, e não no catálogo, porque os enfeites do topo também filtram.
+  const [activeCat, setActiveCat] = useState('todos');
   const [quickView, setQuickView] = useState<QuickViewState>(null);
 
   return (
     <>
+      {natal && (
+        <TopoNatal products={products} categories={categories} onCategoria={setActiveCat} />
+      )}
       {/* Antes do catálogo: é a seleção da casa, e quem chega do hero deve
           bater o olho nela antes de encarar a grade inteira. */}
       <Featured
         products={featured}
+        natal={natal}
         newIds={newIds}
-        onOpenQuickView={(product, colorIdx) =>
-          setQuickView({ product, colorIdx })
-        }
-      />
-      {/* Só no Natal: a caixa que sorteia uma bolsa pra presentear. */}
-      <SorteioPresente
-        products={products}
         onOpenQuickView={(product, colorIdx) =>
           setQuickView({ product, colorIdx })
         }
@@ -55,6 +61,16 @@ export function HomeContent({
         products={products}
         categories={categories}
         newIds={newIds}
+        activeCat={activeCat}
+        onActiveCat={setActiveCat}
+        onOpenQuickView={(product, colorIdx) =>
+          setQuickView({ product, colorIdx })
+        }
+      />
+      {/* Só no Natal: a caixa que sorteia uma bolsa pra presentear. Depois do
+          catálogo, pra ajudar quem viu tudo e ainda não escolheu. */}
+      <SorteioPresente
+        products={products}
         onOpenQuickView={(product, colorIdx) =>
           setQuickView({ product, colorIdx })
         }

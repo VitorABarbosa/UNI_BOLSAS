@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CloseIcon } from '@/components/public/icons';
 import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
-import { contagemNatal, useNatal } from '@/lib/sazonal';
+import { contagemNatal, diasProNatal } from '@/lib/natal';
+import { useNatal } from '@/lib/sazonal';
 
 /**
  * A faixa do topo diz a regra da casa antes de qualquer outra coisa: varejo e
@@ -20,7 +21,9 @@ export function PromoStrip() {
         <span>
           {natal ? (
             <>
-              <span aria-hidden="true">🎄 </span>{contagemNatal()}<span className="uni-promo-word-optional"> · preço de atacado</span>
+              <span className="uni-promo-word-optional" aria-hidden="true">🎄 </span>{contagemNatal()}<span className="uni-promo-word-optional"> · preço de atacado</span>
+              {/* Perto do Natal o envio pode não chegar a tempo; a retirada, sim. */}
+              {diasProNatal() > 0 && <span className="uni-promo-so-celular">. Retire grátis no Brás</span>}
             </>
           ) : (
             <>
@@ -28,9 +31,9 @@ export function PromoStrip() {
             </>
           )}
         </span>
-        {/* No celular a contagem fica sozinha: sem o "preço de atacado" do meio, que
+        {/* Some no celular durante o Natal: sem o "preço de atacado" do meio, que
             não cabe ali, "faltam 3 dias pro Natal a partir de 1 peça" não fazia
-            sentido. O preço de atacado vem logo abaixo da foto do topo. */}
+            sentido. */}
         <em className={natal ? 'uni-promo-word-optional' : undefined}>
           {PEDIDO_MINIMO_FRASE}<span className="uni-promo-word-optional"> · frete grátis acima de R$ {FRETE_GRATIS_A_PARTIR} · postamos em 24h úteis</span>
         </em>

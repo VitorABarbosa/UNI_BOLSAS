@@ -70,6 +70,9 @@ type CatalogProps = {
   products: ProductWithRelations[];
   categories: CategoryOption[];
   newIds: string[];
+  /** Categoria escolhida: 'todos', 'novidades' ou o slug de uma categoria. */
+  activeCat: string;
+  onActiveCat: (id: string) => void;
   onOpenQuickView: (product: ProductWithRelations, colorIdx: number) => void;
 };
 
@@ -77,10 +80,11 @@ export function Catalog({
   products,
   categories,
   newIds,
+  activeCat,
+  onActiveCat,
   onOpenQuickView,
 }: CatalogProps) {
   const natal = useNatal();
-  const [activeCat, setActiveCat] = useState('todos');
   const [query, setQuery] = useState('');
   const [cor, setCor] = useState<string | null>(null);
   const [faixa, setFaixa] = useState<string | null>(null);
@@ -190,7 +194,7 @@ export function Catalog({
     });
   };
   const changeCat = (id: string) => {
-    setActiveCat(id);
+    onActiveCat(id);
     backToGridTop();
   };
   const changeQuery = (value: string) => {
@@ -286,7 +290,7 @@ export function Catalog({
     backToGridTop();
   };
   const onClearFilters = () => {
-    setActiveCat('todos');
+    onActiveCat('todos');
     setQuery('');
     limparFiltros();
   };
@@ -312,8 +316,9 @@ export function Catalog({
             não teria espaço pra grudar, porque sticky só desliza dentro do
             pai direto — e o pai seria o próprio Reveal, do tamanho dele. */}
         {/* Âncora de "voltar pro começo da grade" — fica acima da barra pra
-            ela não cobrir a primeira fileira depois do salto. */}
-        <div ref={gridTopRef} className="uni-cat-anchor" />
+            ela não cobrir a primeira fileira depois do salto. Os enfeites do
+            topo (Natal) também pulam pra cá, já com a categoria escolhida. */}
+        <div ref={gridTopRef} id="catalogo-lista" className="uni-cat-anchor" />
         {/* No celular a busca fica solta, acima da barra que gruda: os dois
             juntos tomariam um quinto da tela durante a rolagem inteira. */}
         <CatalogSearch

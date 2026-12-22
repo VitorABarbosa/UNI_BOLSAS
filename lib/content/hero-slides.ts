@@ -59,25 +59,6 @@ export type HeroSlide = {
 
 export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
   {
-    // Natal: abre o carrossel até o dia 26 e sai sozinho (a foto "Coleção"
-    // volta no lugar dele no dia 27).
-    key: 'natal',
-    image: '/hero/natal-2.jpg',
-    alt: 'Bolsa vermelha de verniz com fivela e tachas numa mesa de Natal, com árvore enfeitada, presentes, velas e guirlanda',
-    tag: 'Natal · 2026',
-    duracaoMs: 8000,
-    ate: '2026-12-26',
-    chamada: {
-      ey: 'Natal · Uni Bolsas',
-      titulo: 'Presentes que',
-      destaque: 'encantam.',
-      sub: 'Preço de atacado a partir de 1 peça · postamos em 24h úteis',
-      cta: 'Ver presentes',
-      href: '#destaques',
-    },
-    brilhos: true,
-  },
-  {
     key: 'filme',
     video: '/hero/filme',
     // O frame 0 do próprio vídeo: a capa e o primeiro quadro são a mesma
@@ -91,6 +72,7 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
     image: '/hero/slide-1.jpg',
     alt: 'Coleção Uni Bolsas 2026',
     tag: 'Coleção · 2026',
+    // Descansa durante o Natal e volta sozinha.
     desde: '2026-12-27',
   },
   {
