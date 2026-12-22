@@ -7,14 +7,12 @@ export type CategoryOption = { id: string; label: string };
 type CategoryFilterProps = {
   categories: CategoryOption[];
   activeCat: string;
-  counts: Record<string, number>;
   onChange: (id: string) => void;
 };
 
 export function CategoryFilter({
   categories,
   activeCat,
-  counts,
   onChange,
 }: CategoryFilterProps) {
   const trilhoRef = useRef<HTMLDivElement>(null);
@@ -47,7 +45,6 @@ export function CategoryFilter({
           onClick={() => onChange(c.id)}
         >
           {c.label}
-          <span className="uni-cat-count">{counts[c.id] ?? 0}</span>
         </button>
       ))}
     </div>

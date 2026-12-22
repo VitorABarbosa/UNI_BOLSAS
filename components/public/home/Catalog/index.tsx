@@ -331,7 +331,6 @@ export function Catalog({
             <CategoryFilter
               categories={categoriesWithNew}
               activeCat={activeCat}
-              counts={counts}
               onChange={changeCat}
             />
             <CatalogSearch
@@ -365,7 +364,9 @@ export function Catalog({
           <p className="uni-cat-result" role="status">
             {filtered.length === 0
               ? 'Nenhuma peça encontrada'
-              : `${filtered.length} ${filtered.length === 1 ? 'peça' : 'peças'}`}
+              : query.trim() !== ''
+                ? 'Resultados'
+                : 'Mostrando só o que você filtrou'}
             {query.trim() !== '' ? ` para “${query.trim()}”` : ''}
           </p>
         )}
@@ -389,9 +390,6 @@ export function Catalog({
               onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
             >
               Carregar mais
-              <span className="uni-load-more-count">
-                {remaining} {remaining === 1 ? 'peça' : 'peças'}
-              </span>
             </button>
           </div>
         )}

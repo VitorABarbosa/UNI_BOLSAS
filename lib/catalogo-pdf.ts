@@ -273,7 +273,7 @@ export async function gerarCatalogoPdf(
     y += alturaMax + 6;
   }
 
-  // Índice: as categorias e quantas peças cada uma tem.
+  // Índice: as categorias.
   if (cat.grupos.length > 1 && y < PAGINA_H - 40) {
     doc.setDrawColor(...FIO);
     doc.setLineWidth(0.3);
@@ -283,16 +283,14 @@ export async function gerarCatalogoPdf(
     doc.setFontSize(9.5);
     let x = MARGEM;
     for (const g of cat.grupos) {
-      const rotulo = `${limpar(g.categoria)}  ${g.pecas.length}`;
+      const rotulo = limpar(g.categoria);
       const w = doc.getTextWidth(rotulo) + 10;
       if (x + w > PAGINA_W - MARGEM) {
         x = MARGEM;
         y += 6;
       }
       doc.setTextColor(...TINTA);
-      doc.text(limpar(g.categoria), x, y);
-      doc.setTextColor(...PEDRA);
-      doc.text(String(g.pecas.length), x + doc.getTextWidth(limpar(g.categoria) + '  '), y);
+      doc.text(rotulo, x, y);
       x += w;
     }
   }
@@ -354,12 +352,6 @@ export async function gerarCatalogoPdf(
       doc.setFontSize(26);
       doc.setTextColor(...TINTA);
       doc.text(nome, MARGEM, 21);
-      const w = doc.getTextWidth(nome);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9.5);
-      doc.setTextColor(...PEDRA);
-      const n = grupo.pecas.length;
-      doc.text(`${n} ${n === 1 ? 'modelo' : 'modelos'}`, MARGEM + w + 4, 21);
     } else {
       doc.setFont('times', 'normal');
       doc.setFontSize(14);

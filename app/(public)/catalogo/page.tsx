@@ -100,7 +100,6 @@ export default async function CatalogoPage({
     }))
     .filter((g) => g.pecas.length > 0);
 
-  const totalPecas = grupos.reduce((n, g) => n + g.pecas.length, 0);
   const hoje = new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
     month: 'long',
@@ -109,7 +108,7 @@ export default async function CatalogoPage({
   }).format(new Date());
 
   const titulo = `${recorte ? recorte.label : 'Catálogo'}${comPrecos ? ' de atacado' : ''}`;
-  const subtitulo = `${totalPecas} ${totalPecas === 1 ? 'modelo' : 'modelos'} · atualizado em ${hoje}`;
+  const subtitulo = `Atualizado em ${hoje}`;
   const dominio = SITE_URL.replace(/^https?:\/\//, '');
   const rodape = `Varejo e atacado, preço de atacado ${PEDIDO_MINIMO_FRASE}. Pedidos pelo WhatsApp ${telefoneLegivel(WHATSAPP_NUMBER)} ou em ${dominio}. Preços sujeitos a alteração; disponibilidade confirmada no pedido.`;
 
@@ -219,10 +218,7 @@ export default async function CatalogoPage({
 
         {grupos.map(({ categoria, pecas }) => (
           <section key={categoria.id} className="uni-cat-doc-grupo">
-            <h2>
-              {categoria.label}
-              <span>{pecas.length}</span>
-            </h2>
+            <h2>{categoria.label}</h2>
             <ul className="uni-cat-doc-grade">
               {pecas.map((p) => {
                 const capa = cardCoverImage(p, p.colors[0] ?? null);
