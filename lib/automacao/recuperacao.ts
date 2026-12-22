@@ -20,7 +20,7 @@ import { publicImageUrl } from '@/lib/supabase/image-url';
  *     botão que devolve a sacola em qualquer aparelho.
  *  2. Cadastro sem compra: criou a conta, não comprou e nem montou sacola.
  *     Um dia depois, um e-mail de boas-vindas com as mais pedidas e as
- *     condições (mínimo, frete grátis, postagem).
+ *     condições (preço de atacado, frete grátis, postagem).
  *
  * Cada cliente recebe no máximo um de cada (a sacola pode lembrar de novo só
  * se mudou e já passou uma semana), e todo e-mail tem "Sair da lista".

@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/require-admin';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { ultimaChecagem } from '@/lib/automacao/checagem';
 import { formaDePagamento, pecasDoPagamento, statusEmPortugues } from '@/lib/checkout/mercadopago';
+import { contarPecas } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { diaCurto, prazosDoPedido, situacaoDespacho } from '@/lib/admin/prazos';
 import { A_FAZER, carregarPedidos, combina, erroDeConfiguracao, FILAS, type Fila, type PedidoAdmin } from '@/lib/admin/pedidos';
@@ -141,7 +142,7 @@ function LinhaPedido({ p }: { p: PedidoAdmin }) {
       </div>
       <div className="flex items-center justify-between gap-6 md:justify-end">
         <span className="text-stone-600">
-          {pecas} peças · {formaDePagamento(p.pagamento)}
+          {contarPecas(pecas)} · {formaDePagamento(p.pagamento)}
         </span>
         <span className="font-semibold">{formatPriceBRL(p.pagamento.transaction_amount)}</span>
         <span aria-hidden="true" className="text-stone-400">

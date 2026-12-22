@@ -80,7 +80,7 @@ export function CookieConsent() {
           Um cafezinho? Não temos. <em>Cookies</em>, sim.
         </p>
         {/* No celular o aviso vira uma faixa baixa: não pode tapar a vitrine de quem acabou de chegar. */}
-        <p className="uni-cookie-curto">Usamos cookies só para contar visitas. Sem nome, sem anúncio.</p>
+        <p className="uni-cookie-curto">Usamos cookies só para contar visitas.</p>
         <p className="uni-cookie-text">
           Contamos quantas pessoas visitam o site e quais bolsas despertam
           mais interesse — por conta própria e pelo Google Analytics. Sem
@@ -93,7 +93,7 @@ export function CookieConsent() {
           aria-expanded={details}
           onClick={() => setDetails((d) => !d)}
         >
-          {details ? 'Esconder' : 'O que exatamente é medido'}
+          {details ? 'Esconder' : <>O que <span className="uni-cookie-more-longo">exatamente </span>é medido</>}
         </button>
 
         {details && (

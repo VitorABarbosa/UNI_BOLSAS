@@ -6236,3 +6236,97 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
   .uni-erro { padding: 48px 0 72px; }
   .uni-erro-btn { flex: 1 1 100%; }
 }
+
+/* =========================================================================
+   Celular: a primeira tela
+   Quem abria o site via, antes de qualquer bolsa à venda: faixa com duas
+   frases, botões em caixas, varal de luzes por cima da foto, luzinhas
+   piscando, etiqueta preta, título e botão espremidos na árvore de Natal,
+   pontinhos dourados e um segundo título. Agora a foto é a única coisa
+   grande: nada em cima dela, um título só embaixo e as bolsas em seguida.
+   O Natal fica na foto, na faixa e nos botões vermelhos.
+   ========================================================================= */
+.uni-featured-topo { display: none; }
+
+@media (max-width: 768px) {
+  /* Faixa: uma mensagem, uma linha. */
+  .uni-promo-strip-inner { min-height: 34px; padding: 0 44px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .uni-promo-strip-inner em { font-size: 13.5px; }
+  .uni-promo-strip-inner > span::first-letter { text-transform: uppercase; }
+  .uni-promo-word-optional { display: none; }
+  .uni-promo-strip-close { right: 2px; width: 44px; height: 34px; }
+
+  /* Cabeçalho: só os ícones, sem caixa em volta. A área do toque é a mesma. */
+  .uni-header .uni-pedido-icone,
+  .uni-header .uni-header-menu-btn { border-color: transparent; background: transparent; }
+  .uni-header-inner { padding: 6px 10px 6px 16px; }
+  .uni-header-right { gap: 2px; }
+  [data-tema='natal'] .uni-header::after { display: none; }
+  .uni-neve.is-tela { display: none; }
+
+  /* Foto do topo: maior e limpa. */
+  .uni-hero.is-so-imagem { padding: 0; }
+  .uni-carousel,
+  .uni-carousel:hover { box-shadow: none; }
+  .uni-carousel-tag,
+  .uni-carousel-brilhos,
+  .uni-carousel-progress { display: none; }
+  .uni-carousel-overlay,
+  .uni-carousel-overlay.has-chamada { background: linear-gradient(to bottom, transparent 82%, rgba(17, 17, 17, 0.28) 100%); }
+  /* O título foi pra baixo da foto; tocar em qualquer ponto dela leva às bolsas. */
+  .uni-carousel-chamada { inset: 0; max-width: none; transform: none; }
+  .uni-carousel-chamada-h { display: none; }
+  .uni-carousel-chamada-cta,
+  .uni-carousel-chamada-cta:hover {
+    position: absolute; inset: 0; min-height: 0; padding: 0; transform: none;
+    background: none; box-shadow: none; color: transparent;
+  }
+  .uni-carousel-chamada-cta:focus-visible { outline: 3px solid #FFF8EE; outline-offset: -6px; }
+  .uni-carousel-dots { bottom: 0; padding: 7px; gap: 8px; }
+  .uni-carousel-dot,
+  .uni-carousel-dot.is-active { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 248, 238, 0.5); overflow: visible; }
+  .uni-carousel-dot.is-active { background: #FFF8EE; }
+  .uni-carousel-dot-fill { display: none; }
+  .uni-carousel-dot::after { inset: -14px -4px; }
+
+  /* Título da vitrine: um só, à esquerda, encostado na foto. */
+  .uni-featured.uni-section { padding-top: 18px; }
+  [data-tema='natal'] .uni-featured::before { display: none; }
+  .uni-featured-head { margin-bottom: 8px; }
+  .uni-featured-head-text { display: none; }
+  .uni-featured-topo { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: baseline; }
+  .uni-featured-topo-h {
+    grid-column: 1 / -1; margin: 0;
+    font-family: var(--font-serif); font-weight: 400; font-size: clamp(25px, 7.4vw, 34px); line-height: 1.12; letter-spacing: -0.02em; color: var(--color-ink);
+  }
+  .uni-featured-topo-p { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 1.4; color: var(--color-stone); }
+  .uni-featured-topo-todas {
+    margin: -6px 0; padding: 12px 0; font-family: var(--font-sans); font-size: 14px; font-weight: 600; white-space: nowrap;
+    color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px;
+  }
+
+  /* As bolsas já estão na primeira tela: aparecem na hora, sem esperar a
+     animação de entrada. O card da ponta ficava em branco e parecia que só
+     existia uma bolsa. */
+  .js-ready .uni-featured-item.uni-reveal,
+  .js-ready .uni-featured-head-reveal.uni-reveal { opacity: 1; transform: none; transition: none; }
+
+  /* Aviso de cookies: uma linha de texto e os dois botões do mesmo tamanho. */
+  .uni-cookie-inner { padding: 10px 12px; gap: 8px 12px; }
+  .uni-cookie-curto { flex: 1 1 auto; font-size: 12.5px; }
+  .uni-cookie-more { font-size: 12.5px; }
+  .uni-cookie-more-longo { display: none; }
+  .uni-cookie-actions { flex: 1 1 100%; margin: 0; gap: 8px; }
+  .uni-cookie-accept,
+  .uni-cookie-decline { flex: 1 1 0; min-height: 40px; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+}
+/* Mais alto que o filme (16:9) pra bolsa ficar grande; em tablet continua 16:9. */
+@media (max-width: 600px) {
+  .uni-carousel { aspect-ratio: 5 / 4; }
+  .uni-carousel-img.is-vivo { object-position: 94% 50%; }
+}
+@media (max-width: 360px) {
+  .uni-featured-topo { column-gap: 8px; }
+  .uni-featured-topo-p,
+  .uni-featured-topo-todas { font-size: 13px; }
+}

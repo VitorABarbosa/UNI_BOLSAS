@@ -1,5 +1,6 @@
 import 'server-only';
 import { SITE_URL } from '@/lib/seo';
+import { COMO_COMPRAR_FRASE } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
 import { INSTAGRAM_HANDLE, WHATSAPP_NUMBER } from '@/lib/tokens';
 
@@ -283,7 +284,7 @@ export const emails = {
     titulo: `Olá, ${nome.split(' ')[0]}!`,
     paragrafos: [
       'Sua conta na Uni Bolsas foi criada. Seus dados ficam salvos para os próximos pedidos.',
-      'Pedido mínimo de 3 peças, podendo misturar modelos e cores. Qualquer dúvida, é só chamar no WhatsApp.',
+      `${COMO_COMPRAR_FRASE} Qualquer dúvida, é só chamar no WhatsApp.`,
     ],
     botao: { texto: 'Ver o catálogo', url: new URL('/#catalogo', SITE_URL).toString() },
     rodape: 'Para entrar no site, use este e-mail e a senha que você criou. Se não foi você que criou a conta, responda este e-mail.',
