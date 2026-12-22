@@ -13,6 +13,7 @@ import { useNatal } from '@/lib/sazonal';
 import { formatPriceBRL } from '@/lib/format';
 import {
   abrirPedido,
+  continuarComprando,
   limparPedido,
   linkDoPedido,
   linkPedidoWhatsApp,
@@ -34,9 +35,6 @@ import { useContasVisiveis } from '@/components/public/conta/ContaBotao';
 import { waGeneral } from '@/lib/whatsapp';
 import { FreteNaSacola } from './FreteNaSacola';
 
-/** Quanto tempo a barra mostra "Peça adicionada" antes de voltar ao resumo. */
-const AVISO_MS = 3200;
-
 /** Páginas em que a barra do pedido sairia do caminho (ou já é o próprio pedido). */
 const SEM_BARRA = ['/finalizar', '/pedido/', '/conta'];
 
@@ -44,51 +42,58 @@ const SEM_BARRA = ['/finalizar', '/pedido/', '/conta'];
  * A gaveta do pedido (a sacola), montada uma vez no layout público.
  *
  * Qualquer parte do site a abre com `abrirPedido()` (o ícone do cabeçalho, a
- * barra do pedido). Enquanto houver peças, a barra fica fixa embaixo com o
- * resumo, quantas faltam pro mínimo e o próximo passo ("Ver pedido" ou
- * "Finalizar compra"). Quando uma peça entra, ela pisca "Peça adicionada".
+ * barra do pedido), e ela abre SOZINHA quando uma peça entra: quem toca em
+ * "Comprar" vê a sacola com a peça marcada e escolhe entre finalizar e
+ * continuar comprando. (Antes era só um aviso na barra de baixo, que ficava
+ * escondido atrás da janela da peça: parecia que o botão não funcionava.)
+ *
+ * Fechada e com peças, a barra fixa embaixo mostra o resumo, quantas faltam
+ * pro mínimo e o próximo passo ("Ver pedido" ou "Finalizar compra").
  */
 export function PedidoDrawer() {
   const items = usePedido();
   const [aberto, setAberto] = useState(false);
   const [enviado, setEnviado] = useState(false);
-  const [aviso, setAviso] = useState<{ name: string; qty: number } | null>(null);
+  const [aviso, setAviso] = useState<{ key: string; name: string; qty: number } | null>(null);
   const [contato, setContato] = useState<PedidoContato>({ nome: '', local: '' });
   const painelRef = useRef<HTMLDivElement>(null);
+  const novaRef = useRef<HTMLLIElement>(null);
   const voltarFocoRef = useRef<HTMLElement | null>(null);
 
   const fechar = useCallback(() => setAberto(false), []);
+  /* Fecha também a janela da peça, se a sacola foi aberta por cima dela: a
+     página volta destravada e no mesmo ponto antes de seguir caminho. */
+  const fecharTudo = useCallback(() => {
+    setAberto(false);
+    continuarComprando();
+  }, []);
 
   useEffect(() => {
-    const onAbrir = () => {
+    const abrir = () => {
       voltarFocoRef.current = document.activeElement as HTMLElement | null;
       setContato(readContato());
       setEnviado(false);
-      setAviso(null);
       setAberto(true);
     };
+    const onAbrir = () => {
+      setAviso(null);
+      abrir();
+    };
+    const onAdd = (e: Event) => {
+      const d = (e as CustomEvent<{ key: string; name: string; qty: number }>).detail;
+      setAviso(d);
+      abrir();
+      gaEvent('pedido_adicionar', { peca: d.name, quantidade: d.qty });
+    };
     window.addEventListener(PEDIDO_ABRIR_EVENT, onAbrir);
+    window.addEventListener(PEDIDO_ADICIONADO_EVENT, onAdd);
     // Chegou por um "link do pedido" (copiado no navegador do Instagram):
     // as peças entram nesta sacola e ela já abre.
     // No checkout as peças voltam direto pra tela; a sacola não precisa abrir por cima.
     if (restaurarPedidoDoLink() && !window.location.pathname.startsWith('/finalizar')) abrirPedido();
-    return () => window.removeEventListener(PEDIDO_ABRIR_EVENT, onAbrir);
-  }, []);
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onAdd = (e: Event) => {
-      const d = (e as CustomEvent<{ name: string; qty: number }>).detail;
-      setAviso(d);
-      setEnviado(false);
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setAviso(null), AVISO_MS);
-      gaEvent('pedido_adicionar', { peca: d.name, quantidade: d.qty });
-    };
-    window.addEventListener(PEDIDO_ADICIONADO_EVENT, onAdd);
     return () => {
+      window.removeEventListener(PEDIDO_ABRIR_EVENT, onAbrir);
       window.removeEventListener(PEDIDO_ADICIONADO_EVENT, onAdd);
-      if (timer) clearTimeout(timer);
     };
   }, []);
 
@@ -96,16 +101,21 @@ export function PedidoDrawer() {
   // e volta pro botão que abriu quando ela fecha.
   useEffect(() => {
     if (!aberto) return;
-    const anterior = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // Com a janela da peça por baixo, a página já está travada por ela, e é
+    // ela quem destrava. Mexer aqui deixava a página travada pra sempre quando
+    // as duas fechavam juntas.
+    const travar = document.body.style.overflow !== 'hidden';
+    if (travar) document.body.style.overflow = 'hidden';
     painelRef.current?.focus();
+    // Sacola comprida: a peça que acabou de entrar já aparece na tela.
+    novaRef.current?.scrollIntoView({ block: 'nearest' });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') fechar();
     };
     window.addEventListener('keydown', onKey);
     const voltar = voltarFocoRef.current;
     return () => {
-      document.body.style.overflow = anterior;
+      if (travar) document.body.style.overflow = '';
       window.removeEventListener('keydown', onKey);
       voltar?.focus?.();
     };
@@ -143,7 +153,7 @@ export function PedidoDrawer() {
     <>
       {pecas > 0 && !aberto && !escondeBarra && (
         <div
-          className={'uni-pedido-fixa' + (aviso ? ' is-novo' : '') + (progresso >= 1 ? ' is-pronto' : '')}
+          className={'uni-pedido-fixa' + (progresso >= 1 ? ' is-pronto' : '')}
           role="region"
           aria-label="Seu pedido"
         >
@@ -159,16 +169,10 @@ export function PedidoDrawer() {
             </span>
             <span className="uni-pedido-fixa-texto">
               <span className="uni-pedido-fixa-linha1" role="status">
-                {aviso ? (
-                  <strong>✓ {aviso.qty > 1 ? `${aviso.qty} peças adicionadas` : 'Peça adicionada'}</strong>
-                ) : (
-                  <>
-                    <strong>
-                      {pecas} {pecas === 1 ? 'peça' : 'peças'}
-                    </strong>{' '}
-                    · <span className="uni-pedido-fixa-total">{formatPriceBRL(total)}</span>
-                  </>
-                )}
+                <strong>
+                  {pecas} {pecas === 1 ? 'peça' : 'peças'}
+                </strong>{' '}
+                · <span className="uni-pedido-fixa-total">{formatPriceBRL(total)}</span>
               </span>
               <span className="uni-pedido-fixa-linha2">
                 {faltam > 0
@@ -231,6 +235,12 @@ export function PedidoDrawer() {
               </div>
             ) : (
               <>
+                {aviso && (
+                  <p className="uni-pedido-ok" role="status">
+                    <span aria-hidden="true">✓</span>
+                    {aviso.qty > 1 ? `${aviso.qty} peças adicionadas` : 'Peça adicionada'} à sua sacola
+                  </p>
+                )}
                 <div className="uni-pedido-meta">
                   <p>
                     {faltam > 0 ? (
@@ -265,18 +275,24 @@ export function PedidoDrawer() {
                   </div>
                 </div>
 
-                {/* Lista e campos rolam juntos; o topo (mínimo) e o rodapé
-                    (total e envio) ficam sempre à vista. */}
+                {/* Peças, frete e o resto rolam juntos; no rodapé fica só o
+                    total e os dois botões. Com o frete e os links também
+                    fixos, no celular sobrava uma fresta pras peças. */}
                 <div className="uni-pedido-corpo">
                   <ul className="uni-pedido-lista">
                     {items.map((item) => {
                       const v = variacao(item);
+                      const nova = item.key === aviso?.key;
                       return (
-                        <li key={item.key} className="uni-pedido-item">
+                        <li
+                          key={item.key}
+                          ref={nova ? novaRef : undefined}
+                          className={'uni-pedido-item' + (nova ? ' is-nova' : '')}
+                        >
                           <Link
                             href={`/produtos/${item.slug}`}
                             className="uni-pedido-thumb"
-                            onClick={fechar}
+                            onClick={fecharTudo}
                             tabIndex={-1}
                             aria-hidden="true"
                           >
@@ -293,7 +309,7 @@ export function PedidoDrawer() {
                             <Link
                               href={`/produtos/${item.slug}`}
                               className="uni-pedido-item-nome"
-                              onClick={fechar}
+                              onClick={fecharTudo}
                             >
                               {item.name}
                             </Link>
@@ -374,11 +390,38 @@ export function PedidoDrawer() {
                     </label>
                   </div>
                   )}
+                  <div className="uni-pedido-extras">
+                    {compraNoSite && <FreteNaSacola items={items} />}
+                    {compraNoSite && <AvisoNavegadorDeApp items={items} />}
+                    <p className="uni-pedido-obs">
+                      {compraNoSite
+                        ? 'Pode misturar modelos e cores. Pix, cartão ou boleto no próximo passo.'
+                        : 'Preços do site. Disponibilidade e frete são confirmados na conversa.'}
+                    </p>
+                    <div className="uni-pedido-links">
+                      {compraNoSite && (
+                        <a href={waGeneral} target="_blank" rel="noopener noreferrer" className="uni-pedido-duvida">
+                          Dúvidas? Fale no WhatsApp
+                        </a>
+                      )}
+                      {!enviado && (
+                        <button
+                          type="button"
+                          className="uni-pedido-limpar"
+                          onClick={() => {
+                            if (window.confirm('Tirar todas as peças do pedido?')) {
+                              limparPedido();
+                            }
+                          }}
+                        >
+                          Limpar pedido
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="uni-pedido-foot">
-                  {compraNoSite && <AvisoNavegadorDeApp items={items} />}
-                  {compraNoSite && <FreteNaSacola items={items} />}
                   <div className="uni-pedido-total">
                     <span>
                       Total estimado · {pecas} {pecas === 1 ? 'peça' : 'peças'}
@@ -393,11 +436,6 @@ export function PedidoDrawer() {
                         : `Faltam ${formatPriceBRL(FRETE_GRATIS_A_PARTIR - total)} para frete grátis (pedidos a partir de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)})`}
                     </p>
                   )}
-                  <p className="uni-pedido-obs">
-                    {compraNoSite
-                      ? 'Pode misturar modelos e cores. Pix, cartão ou boleto no próximo passo.'
-                      : 'Preços do site. Disponibilidade e frete são confirmados na conversa.'}
-                  </p>
                   {enviado ? (
                     <div className="uni-pedido-enviado" role="status">
                       <p>
@@ -438,7 +476,7 @@ export function PedidoDrawer() {
                             className="uni-pedido-enviar is-site"
                             onClick={() => {
                               marcarEtapa('finalizar');
-                              fechar();
+                              fecharTudo();
                             }}
                           >
                             Finalizar compra
@@ -461,21 +499,12 @@ export function PedidoDrawer() {
                           Enviar pedido pelo WhatsApp
                         </a>
                       )}
-                      {compraNoSite && (
-                        <a href={waGeneral} target="_blank" rel="noopener noreferrer" className="uni-pedido-duvida">
-                          Dúvidas? Fale com a gente no WhatsApp
-                        </a>
-                      )}
                       <button
                         type="button"
-                        className="uni-pedido-limpar"
-                        onClick={() => {
-                          if (window.confirm('Tirar todas as peças do pedido?')) {
-                            limparPedido();
-                          }
-                        }}
+                        className="uni-pedido-continuar"
+                        onClick={fecharTudo}
                       >
-                        Limpar pedido
+                        Continuar comprando
                       </button>
                     </>
                   )}

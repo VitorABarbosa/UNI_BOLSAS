@@ -3111,27 +3111,22 @@ input, select, textarea { font-size: 16px; }
   .uni-qv-info { padding: 24px 20px 0; }
   .uni-qv-name { font-size: 26px; }
   .uni-qv-desc { font-size: 14px; }
-  /* CTA gruda no rodapé do modal: o botão que converte nunca fica fora da tela. */
-  .uni-qv-cta {
-    position: sticky;
-    bottom: 0;
-    margin-top: 24px;
-    padding: 14px 0 calc(10px + env(safe-area-inset-bottom));
-    background: var(--color-pearl);
-    box-shadow: 0 -14px 22px -14px rgba(17, 17, 17, 0.22);
-  }
   /* A janela inteira rola (não só a metade de baixo): a foto sobe junto e o
-     nome, o preço e a cor ganham espaço. Antes a foto ficava fixa e o bloco de
-     compra, grudado embaixo, cobria preço e cor. A descrição vem depois do
-     botão, recolhida. */
+     nome, o preço e a cor ganham espaço. O bloco de compra fica no lugar dele,
+     no meio do texto; o "Comprar" sempre à mão é a barra .uni-qv-barra, fina.
+     (Grudado embaixo, o bloco cobria o nome, o preço e as cores.) */
   .uni-qv-modal { display: block; overflow-y: auto; overscroll-behavior: contain; }
   .uni-qv-info { overflow: visible; padding-top: 18px; }
-  .uni-qv-stage { aspect-ratio: auto; height: min(40svh, 100vw); }
+  /* Quadrada, na largura toda: é a proporção em que as fotos são enquadradas.
+     Mais baixa que isso, cortava a bolsa em cima e embaixo. */
+  .uni-qv-gallery { gap: 0; background: var(--color-pearl); }
   .uni-qv-name { font-size: 22px; }
   .uni-qv-info .uni-add.uni-qv-cta { margin-top: 18px; }
-  .uni-qv-info > :last-child { margin-bottom: 28px; }
-  /* No bloco grudado fica só o essencial; a lista de garantias aparece na
-     página da peça. */
+  /* A descrição vem logo depois: um respiro entre ela e as dúvidas. */
+  .uni-qv-info .uni-add.uni-qv-cta { margin-bottom: 22px; }
+  .uni-qv-info > :last-child { margin-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  /* Na janela fica só o essencial; a lista de garantias aparece na página da
+     peça. */
   .uni-qv-cta .uni-confianca { display: none; }
   .uni-qv-spec-grid { gap: 14px; }
   .uni-qv-size-chip { min-height: 44px; }
@@ -3459,10 +3454,6 @@ input, select, textarea { font-size: 16px; }
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes uni-barra-pulso {
-  0% { box-shadow: 0 0 0 0 rgba(193, 154, 107, 0.7), 0 18px 40px -18px rgba(17, 17, 17, 0.5); }
-  100% { box-shadow: 0 0 0 14px rgba(193, 154, 107, 0), 0 18px 40px -18px rgba(17, 17, 17, 0.5); }
-}
 .uni-pedido-fixa {
   position: fixed;
   left: 50%;
@@ -3480,7 +3471,6 @@ input, select, textarea { font-size: 16px; }
   box-shadow: 0 18px 40px -18px rgba(17, 17, 17, 0.5);
   animation: uni-barra-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.uni-pedido-fixa.is-novo { animation: uni-barra-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both, uni-barra-pulso 0.9s ease-out 0.1s 2; }
 .uni-pedido-fixa-info {
   flex: 1;
   min-width: 0;
@@ -3527,7 +3517,6 @@ input, select, textarea { font-size: 16px; }
   text-overflow: ellipsis;
 }
 .uni-pedido-fixa-linha1 strong { font-weight: 600; }
-.uni-pedido-fixa.is-novo .uni-pedido-fixa-linha1 strong { color: var(--color-caramel); }
 .uni-pedido-fixa-total { font-family: var(--font-mono); }
 .uni-pedido-fixa-linha2 {
   font-size: 12px;
@@ -3582,7 +3571,8 @@ body:has(.uni-pedido-fixa) .uni-footer { padding-bottom: 120px; }
 .uni-pedido-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  /* Na frente da janela da peça (200): é de lá que a maioria compra. */
+  z-index: 210;
   display: flex;
   justify-content: flex-end;
   background: rgba(17, 17, 17, 0.42);
@@ -3832,7 +3822,6 @@ body:has(.uni-pedido-fixa) .uni-footer { padding-bottom: 120px; }
      itens não cabiam numa linha de 390px. */
   .uni-header-cta { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .uni-header-cta-label { display: none; }
-  /* Na visualização rápida o bloco gruda no rodapé: só o essencial cabe lá. */
   .uni-qv-cta .uni-add-ask { display: none; }
   .uni-qv-cta .uni-add-note { font-size: 12px; }
 }
@@ -3840,7 +3829,7 @@ body:has(.uni-pedido-fixa) .uni-footer { padding-bottom: 120px; }
   .uni-pedido-icone { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .uni-pedido, .uni-pedido-overlay, .uni-pedido-fixa, .uni-pedido-fixa.is-novo { animation: none; }
+  .uni-pedido, .uni-pedido-overlay, .uni-pedido-fixa { animation: none; }
 }
 
 /* ---- Novidades ----
@@ -5553,8 +5542,8 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-header { background: var(--color-bone); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .uni-pdp-buybar { background: #FAF7F1; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 -2px 10px rgba(17, 17, 17, 0.06); }
   /* Na página da bolsa a barra de compra já tem o botão da sacola com a
-     contagem: a do pedido só aparece por um instante, no "Peça adicionada". */
-  body:has(.uni-pdp-buybar) .uni-pedido-fixa:not(.is-novo) { display: none; }
+     contagem: a do pedido não aparece aqui. */
+  body:has(.uni-pdp-buybar) .uni-pedido-fixa { display: none; }
   body:has(.uni-pedido-fixa):has(.uni-pdp-buybar) .uni-cookie { bottom: calc(80px + env(safe-area-inset-bottom)); }
   body:has(.uni-pedido-fixa):has(.uni-pdp-buybar) .uni-footer { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   /* Fim da descrição nunca fica embaixo da barra. */
@@ -6094,9 +6083,6 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
   .uni-pdp-buybar { padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); gap: 10px; }
   .uni-pdp-buybar-cta,
   .uni-pdp-buybar-pedido { min-height: 46px; height: 46px; }
-  /* "Peça adicionada" sobe empilhada em cima da barra: o aviso de cookies
-     sobe junto, senão ficava por baixo dela com os botões tampados. */
-  body:has(.uni-pedido-fixa.is-novo):has(.uni-pdp-buybar) .uni-cookie { bottom: calc(150px + env(safe-area-inset-bottom)); }
   body[style*="overflow: hidden"] .uni-pdp-buybar,
   body:has(input:focus, textarea:focus, select:focus) .uni-pdp-buybar {
     transform: translateY(110%);
@@ -6104,6 +6090,85 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
     pointer-events: none;
   }
 }
+
+/* ---- A barra de compra dentro da janela da peça (celular) ---- */
+.uni-qv-barra { display: none; }
+@media (max-width: 600px) {
+  .uni-qv-barra {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    background: #FAF7F1;
+    border-top: 1px solid var(--color-whisper);
+    box-shadow: 0 -2px 10px rgba(17, 17, 17, 0.06);
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .uni-qv-barra.is-escondida { transform: translateY(110%); opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { .uni-qv-barra { transition: none; } }
+
+/* ---- Sacola que abre sozinha ao comprar ---- */
+.uni-pedido-ok {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 24px;
+  background: #E7F0E9;
+  color: #235C31;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+}
+.uni-pedido-ok span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2E6B3A;
+  color: #fff;
+  font-size: 13px;
+}
+.uni-pedido-item.is-nova { margin-inline: -24px; padding-inline: 24px; animation: uni-nova-peca 2.4s ease-out both; }
+@keyframes uni-nova-peca { from { background-color: #E7F0E9; } to { background-color: transparent; } }
+.uni-pedido-continuar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 1px solid rgba(17, 17, 17, 0.28);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.uni-pedido-extras { padding-top: 16px; border-top: 1px solid var(--color-whisper); }
+.uni-pedido-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.uni-pedido-links .uni-pedido-duvida,
+.uni-pedido-links .uni-pedido-limpar { margin: 0; }
+.uni-pedido-foot .uni-pedido-total { margin-bottom: 12px; }
+@media (max-width: 768px) {
+  .uni-pedido-head { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 10px; }
+  .uni-pedido-head h2 { font-size: 24px; }
+  .uni-pedido-meta { padding-top: 12px; padding-bottom: 14px; }
+  .uni-pedido-foot { padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .uni-pedido-ok { padding: 10px 20px; }
+  .uni-pedido-item.is-nova { margin-inline: -20px; padding-inline: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .uni-pedido-item.is-nova { animation: none; } }
 
 /* ---- Tela de carregamento da peça ---- */
 .uni-esq {

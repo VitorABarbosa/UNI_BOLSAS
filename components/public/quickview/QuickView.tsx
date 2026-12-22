@@ -5,11 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ProductPhoto } from '@/components/public/primitives/ProductPhoto';
 import { CloseIcon } from '@/components/public/icons';
 import { AdicionarAoPedido } from '@/components/public/pedido/AdicionarAoPedido';
+import { QuickViewBuyBar } from '@/components/public/pdp/PdpBuyBar';
 import { FichaPeca, type Ficha } from '@/components/public/pdp/FichaPeca';
 import type { ProductWithRelations } from '@/lib/queries/products';
 import { corEsgotada } from '@/lib/esgotadas';
 import { cardCoverImage, galleryImages } from '@/lib/product-images';
 import { publicImageUrl } from '@/lib/supabase/image-url';
+import { PEDIDO_CONTINUAR_EVENT } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
 import { DESCONTO_PIX, PEDIDO_MINIMO_FRASE, PRECO_DE_ATACADO, precoNoPix } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
@@ -43,6 +45,7 @@ export function QuickView({
   const ficha =
     fichaCarregada?.id === product.id ? fichaCarregada.ficha : null;
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const janelaRef = useRef<HTMLDivElement | null>(null);
   /** Evita que o scroll programático (clique na miniatura) vire "swipe". */
   const syncingRef = useRef(false);
 
@@ -84,16 +87,21 @@ export function QuickView({
     body.style.overflow = 'hidden';
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Com a sacola aberta por cima, o Esc fecha só ela.
+      if (e.key === 'Escape' && !document.querySelector('.uni-pedido-overlay')) onClose();
     };
     window.addEventListener('keydown', onKey);
+    window.addEventListener(PEDIDO_CONTINUAR_EVENT, onClose);
     return () => {
       body.style.position = previous.position;
       body.style.top = previous.top;
       body.style.width = previous.width;
       body.style.overflow = previous.overflow;
-      window.scrollTo(0, scrollY);
+      // Na hora, sem a rolagem animada do site: com ela, a página "voava" do
+      // topo até aqui a cada peça fechada, e o checkout abria no meio.
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener(PEDIDO_CONTINUAR_EVENT, onClose);
     };
   }, [onClose]);
 
@@ -129,7 +137,7 @@ export function QuickView({
       aria-modal="true"
       aria-label={`Detalhes ${product.name}`}
     >
-      <div className="uni-qv-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="uni-qv-modal" ref={janelaRef} onClick={(e) => e.stopPropagation()}>
         <button className="uni-qv-close" onClick={onClose} aria-label="Fechar">
           <CloseIcon size={16} />
         </button>
@@ -304,6 +312,13 @@ export function QuickView({
           />
         </div>
       </div>
+      <QuickViewBuyBar
+        janelaRef={janelaRef}
+        product={product}
+        color={color}
+        size={sizeForWa}
+        image={cardCoverImage(product, color)?.storage_path ?? null}
+      />
     </div>
   );
 }

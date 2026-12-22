@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { BagIcon } from '@/components/public/icons';
 import {
@@ -38,9 +38,6 @@ type PdpBuyBarProps = {
  *    aberto num campo.
  */
 export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
-  const price = productPrice(product);
-  const { pecas } = resumoPedido(usePedido());
-  const esgotada = corEsgotada(product, color);
   const [botaoNaTela, setBotaoNaTela] = useState(false);
   const [passouDaPeca, setPassouDaPeca] = useState(false);
   const descendo = useRolandoPraBaixo();
@@ -70,6 +67,49 @@ export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
   const escondida = botaoNaTela || passouDaPeca || descendo;
   return (
     <div className={'uni-pdp-buybar' + (escondida ? ' is-escondida' : '')} inert={escondida}>
+      <BarraConteudo product={product} color={color} size={size} image={image} />
+    </div>
+  );
+}
+
+/**
+ * A mesma barra, dentro da janela da peça (a que abre ao tocar numa bolsa do
+ * catálogo). Quem rola ali é a janela, não a página.
+ */
+export function QuickViewBuyBar({
+  janelaRef,
+  ...peca
+}: PdpBuyBarProps & { janelaRef: RefObject<HTMLElement | null> }) {
+  const [botaoNaTela, setBotaoNaTela] = useState(false);
+  const descendo = useRolandoPraBaixo(24, janelaRef);
+
+  useEffect(() => {
+    const botao = janelaRef.current?.querySelector('.uni-add-row');
+    if (!botao || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(([e]) => setBotaoNaTela(Boolean(e?.isIntersecting)), { threshold: 0.2 });
+    obs.observe(botao);
+    return () => obs.disconnect();
+  }, [janelaRef]);
+
+  const escondida = botaoNaTela || descendo;
+  return (
+    <div
+      className={'uni-qv-barra' + (escondida ? ' is-escondida' : '')}
+      inert={escondida}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <BarraConteudo {...peca} />
+    </div>
+  );
+}
+
+/** Preço, atalho pra sacola (com a contagem) e "Comprar". */
+function BarraConteudo({ product, color, size, image }: PdpBuyBarProps) {
+  const price = productPrice(product);
+  const { pecas } = resumoPedido(usePedido());
+  const esgotada = corEsgotada(product, color);
+  return (
+    <>
       <div className="uni-pdp-buybar-price">
         <span className="uni-pdp-buybar-label">
           {price.isPromo
@@ -106,6 +146,6 @@ export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
           </>
         )}
       </button>
-    </div>
+    </>
   );
 }

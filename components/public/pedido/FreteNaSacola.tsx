@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   estimarFrete,
   type ResultadoEstimativa,
@@ -61,8 +61,14 @@ export function FreteNaSacola({ items }: { items: PedidoItem[] }) {
   // O resultado vale pro pedido com que foi calculado.
   const res = r && r.chave === chave ? r.res : null;
 
+  // O resultado aparece abaixo do campo, dentro da parte que rola da sacola.
+  const caixaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (res) caixaRef.current?.scrollIntoView({ block: "nearest" });
+  }, [res]);
+
   return (
-    <div className="uni-frete-sacola">
+    <div className="uni-frete-sacola" ref={caixaRef}>
       <form
         className="uni-frete-sacola-linha"
         onSubmit={(e) => {
