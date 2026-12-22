@@ -63,9 +63,6 @@ export function TopoNatal({
           Preço de atacado, a partir de <strong>{formatPriceBRL(Math.min(...precos))}</strong>
         </p>
       )}
-      <a href="#catalogo" className="uni-topo-natal-cta">
-        Ver presentes
-      </a>
     </section>
   );
 }

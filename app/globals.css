@@ -6334,12 +6334,13 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
    categoria. As medidas vão em vw pra ela, os fios e as bolas crescerem
    juntos com a tela. Sai sozinho no dia 27.
    ========================================================================= */
-.uni-topo-natal { display: none; }
+.uni-topo-natal,
+.uni-topo-natal-cta { display: none; }
 
 @media (max-width: 768px) {
   .uni-topo-natal {
     display: block; position: relative; z-index: 2;
-    padding: 0 20px 4px; background: var(--color-bone); text-align: center;
+    padding: 0 20px; background: var(--color-bone); text-align: center;
   }
   /* Os pontinhos do carrossel ficariam atrás da guirlanda. */
   .uni-hero:has(+ .uni-topo-natal) .uni-carousel-dots { display: none; }
@@ -6362,17 +6363,19 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
   .uni-guirlanda span:nth-child(5) { left: 68.7%; top: 74%; animation-duration: 1.8s; animation-delay: -0.7s; }
   .uni-guirlanda span:nth-child(6) { left: 86.3%; top: 42%; animation-duration: 2.4s; animation-delay: -0.3s; }
 
+  /* Medidas justas de propósito: com as barras do Safari sobram uns 660px, e a
+     primeira bolsa à venda precisa aparecer sem rolar. */
   .uni-enfeites {
-    list-style: none; margin: 0 -6px 18px; padding: 0;
+    list-style: none; margin: 0 -6px 10px; padding: 0;
     display: flex; justify-content: space-around; align-items: flex-start; gap: 8px;
   }
   .uni-enfeite {
-    --fio: 8.7vw; --bola: min(25vw, 130px);
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    font-family: var(--font-serif); font-size: 18px; line-height: 1.2; color: var(--color-ink); text-decoration: none;
+    --fio: 5.6vw; --bola: min(21.5vw, 130px);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    font-family: var(--font-serif); font-size: 16.5px; line-height: 1.2; color: var(--color-ink); text-decoration: none;
   }
-  .uni-enfeites li:nth-child(2) .uni-enfeite { --fio: 10.8vw; --bola: min(26.6vw, 138px); }
-  .uni-enfeites li:nth-child(3) .uni-enfeite { --fio: 7.2vw; }
+  .uni-enfeites li:nth-child(2) .uni-enfeite { --fio: 7vw; --bola: min(22.8vw, 138px); }
+  .uni-enfeites li:nth-child(3) .uni-enfeite { --fio: 4.8vw; }
   .uni-enfeite:focus-visible { outline: 2px solid #8E1F25; outline-offset: 4px; }
 
   /* Fio, argola e tampinha dourada; o conjunto balança pelo topo do fio. */
@@ -6407,18 +6410,19 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
   }
 
   .uni-topo-natal-h {
-    margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(25px, 7.9vw, 38px); line-height: 1.12;
+    margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(24px, 7.4vw, 38px); line-height: 1.12;
     letter-spacing: -0.015em; color: var(--color-ink);
   }
-  .uni-topo-natal-p { margin: 6px 0 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.4; color: var(--color-stone); }
+  .uni-topo-natal-p { margin: 3px 0 0; font-family: var(--font-sans); font-size: 14.5px; line-height: 1.4; color: var(--color-stone); }
   .uni-topo-natal-h em { font-style: italic; color: #8E1F25; }
   .uni-topo-natal-p strong { font-weight: 600; color: var(--color-ink); }
-  /* O botão é uma fita de cetim, com um filete dourado em cima e embaixo. A
+  /* O botão vem depois das bolsas (Featured), pra não empurrá-las pra fora da
+     primeira tela. É uma fita de cetim, com um filete dourado em cima e embaixo. A
      forma fica no ::before: recortar o próprio link cortaria a sombra e o
      contorno de quem navega pelo teclado. */
   .uni-topo-natal-cta {
     position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
-    width: 272px; max-width: 100%; min-height: 50px; margin: 16px auto 0;
+    width: 272px; max-width: 100%; min-height: 50px; margin: 20px auto 0;
     color: #FFF8EE; font-family: var(--font-sans); font-size: 16px; font-weight: 600; text-decoration: none;
     filter: drop-shadow(0 6px 7px rgba(80, 14, 18, 0.28)); transition: transform 0.15s ease;
   }
@@ -6431,11 +6435,12 @@ body:has(.uni-neve.is-tela) { isolation: isolate; }
       linear-gradient(90deg, #6E1A1F, #8E1F25 14%, #A8262D 50%, #8E1F25 86%, #6E1A1F);
   }
   .uni-topo-natal-cta:active { transform: scale(0.98); }
+  .uni-topo-natal-cta + .uni-featured-catalogo { display: none; }
   .uni-topo-natal + .uni-featured.uni-section { padding-top: 0; }
-  .uni-topo-natal + .uni-featured .uni-featured-head { margin-bottom: 4px; }
+  .uni-topo-natal + .uni-featured .uni-featured-head { margin-bottom: 0; }
 
   /* Cada bolsa embrulhada: fita dourada na borda de cima e o laço no meio. */
-  .uni-topo-natal + .uni-featured .uni-featured-rail { padding-top: 26px; }
+  .uni-topo-natal + .uni-featured .uni-featured-rail { padding-top: 23px; }
   .uni-topo-natal + .uni-featured .uni-card { position: relative; }
   .uni-topo-natal + .uni-featured .uni-card::before {
     content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: 4; height: 9px; pointer-events: none;
