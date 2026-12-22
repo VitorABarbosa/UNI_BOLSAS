@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { useRouter } from 'next/navigation';
 import { EyeOff, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,7 +28,7 @@ export function DeleteProductButton({
   const router = useRouter();
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useAcao();
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) =>
     new Promise<void>((resolve) => {

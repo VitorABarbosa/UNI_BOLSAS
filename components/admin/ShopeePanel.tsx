@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import {
   Download,
   ExternalLink,
@@ -92,7 +93,7 @@ export function ShopeePanel({
   notice: { connected: string | null; error: string | null };
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [categoryId, setCategoryId] = useState<string>(
     shop?.default_category_id ?? categories[0]?.id ?? '',

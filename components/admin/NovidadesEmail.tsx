@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { enviarNovidades, naoAvisarNovidades, testarNovidades } from '@/app/admin/_actions/novidades';
 import type { PainelNovidades } from '@/lib/automacao/novidades-email';
 
@@ -12,7 +13,7 @@ export function NovidadesEmail({ painel }: { painel: PainelNovidades }) {
   const comFoto = painel.pendentes.filter((p) => !p.semFoto);
   const [marcadas, setMarcadas] = useState<string[]>(comFoto.slice(0, 6).map((p) => p.id));
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
-  const [pendente, iniciar] = useTransition();
+  const [pendente, iniciar] = useAcao();
 
   const rodar = (acao: (ids: string[]) => Promise<{ ok: boolean; texto: string }>, confirmar?: string) => {
     if (confirmar && !window.confirm(confirmar)) return;

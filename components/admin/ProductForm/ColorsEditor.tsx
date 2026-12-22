@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import { useRouter } from 'next/navigation';
 import {
   DndContext,
@@ -53,7 +54,7 @@ export function ColorsEditor({
   const [colors, setColors] = useState<ColorRow[]>(
     [...initial].sort((a, b) => a.sort_order - b.sort_order),
   );
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
   const [confirmDelete, setConfirmDelete] = useState<ColorRow | null>(null);
 
   // Add new color form

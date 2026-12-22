@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import {
   DndContext,
   KeyboardSensor,
@@ -41,7 +42,7 @@ type Row = {
 export function CategoriesEditor({ initial }: { initial: Row[] }) {
   const [rows, setRows] = useState<Row[]>(initial);
   const [newLabel, setNewLabel] = useState('');
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
   const [confirm, setConfirm] = useState<{
     id: string;
     label: string;

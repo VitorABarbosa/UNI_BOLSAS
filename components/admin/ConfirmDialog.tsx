@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useTransition } from 'react';
+import { useAcao } from '@/hooks/useAcao';
 import {
   Dialog,
   DialogContent,
@@ -31,7 +31,7 @@ export function ConfirmDialog({
   destructive?: boolean;
   onConfirm: () => Promise<void> | void;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAcao();
 
   const handleConfirm = () => {
     startTransition(async () => {
