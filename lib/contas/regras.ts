@@ -211,6 +211,11 @@ export const perfilSemEnderecoSchema = perfilSchema
   .extend({ ie: ieSchema })
   .transform((p) => (ehCpf(p.cnpj) ? { ...p, ie: '' } : p));
 
+/** Quem veio da sacola: o destino depois da conta é o checkout. */
+export function indoComprar(destino: string | null | undefined): boolean {
+  return !!destino && /^\/finalizar(?:[/?#]|$)/.test(destino);
+}
+
 /**
  * Cadastro curto: nome, WhatsApp, e-mail e senha. CPF/CNPJ e loja ficam pro
  * checkout ("falta só o CPF ou CNPJ para a nota fiscal"): pedir documento
@@ -226,6 +231,13 @@ export const cadastroSchema = z.object({
   site: z.string().max(0).optional(),
 });
 
+/**
+ * No meio da compra, nem senha: nome, WhatsApp e e-mail bastam. A conta nasce
+ * com uma senha sorteada que ninguém vê, e a cliente cria a dela depois de
+ * pagar (ver `criarSenha`).
+ */
+export const cadastroSemSenhaSchema = cadastroSchema.omit({ senha: true });
+
 export const entrarSchema = z.object({
   email,
   senha: z.string().min(1, 'Digite a senha').max(200),
@@ -239,6 +251,9 @@ export const novaSenhaSchema = z
     message: 'As senhas não são iguais',
     path: ['confirmar'],
   });
+
+/** Primeira senha de quem comprou sem criar uma. Sem "repita": dá pra ver o que digitou. */
+export const criarSenhaSchema = z.object({ senha: senhaSchema });
 
 export const trocarSenhaSchema = z
   .object({ atual: z.string().min(1, 'Digite a senha atual').max(200), senha: senhaSchema, confirmar: z.string() })

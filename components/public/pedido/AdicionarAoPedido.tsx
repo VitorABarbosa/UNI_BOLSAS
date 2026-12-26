@@ -143,7 +143,7 @@ export function AdicionarAoPedido({
       {COMPRA_NO_SITE && (
         <p className="uni-postagem">
           <strong>{POSTAGEM}</strong>
-          <span>depois do pagamento, com rastreio no seu e-mail</span>
+          <span>depois do pagamento, com rastreio no seu e‑mail</span>
         </p>
       )}
       {COMPRA_NO_SITE && (

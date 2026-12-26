@@ -44,7 +44,7 @@ const FAQ_SITE = [
   },
   {
     q: 'Como eu compro?',
-    a: `Aqui no site: coloque as peças na sacola (${PEDIDO_MINIMO_FRASE}), crie sua conta (com CPF ou CNPJ) e pague com Pix (${DESCONTO_PIX}% de desconto), cartão ou boleto pelo Mercado Pago. Você acompanha o pedido na sua conta.`,
+    a: `Aqui no site: coloque as peças na sacola (${PEDIDO_MINIMO_FRASE}), preencha seus dados, sem precisar criar senha na hora (CPF ou CNPJ só para a nota fiscal), e pague com Pix (${DESCONTO_PIX}% de desconto), cartão ou boleto pelo Mercado Pago. Você acompanha o pedido na sua conta.`,
   },
   {
     q: 'Sou lojista. Posso comprar no atacado para revender?',

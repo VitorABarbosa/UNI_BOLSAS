@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Caixa } from '@/components/public/conta/Caixa';
-import { FormPerfil, FormTrocarSenha } from '@/components/public/conta/Formularios';
+import { CriarSenha, FormPerfil, FormTrocarSenha } from '@/components/public/conta/Formularios';
 import { clienteAtual } from '@/lib/contas/sessao';
 import { sair } from './_acoes';
 import Link from 'next/link';
@@ -31,7 +31,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
       <nav className="uni-conta-atalhos" aria-label="Seções da conta">
         <a href="#pedidos">Meus pedidos</a>
         <a href="#dados">Dados da loja</a>
-        <a href="#senha">Senha</a>
+        <a href="#senha">{cliente.semSenha ? 'Criar senha' : 'Senha'}</a>
       </nav>
 
       <SacolaPendente />
@@ -63,24 +63,36 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section className="uni-conta-bloco" id="senha">
-        <h2>Senha</h2>
+        {!cliente.semSenha && <h2>Senha</h2>}
+        <CriarSenha
+          semSenha={cliente.semSenha}
+          email={cliente.email}
+          texto="Você comprou sem criar senha. Com ela, dá para ver seus pedidos e comprar de novo em qualquer aparelho."
+        />
         {/* Fechado de propósito: trocar a senha é raro e não pode ficar à
             mão de quem só abriu a conta pra ver um pedido. Quem esqueceu a
             senha usa o "Esqueci minha senha" (pelo e-mail), não este. */}
-        <details className="uni-conta-senha">
-          <summary>
-            <span className="uni-conta-senha-pontos" aria-hidden="true">••••••••</span>
-            <span className="uni-conta-senha-link">Trocar senha</span>
-          </summary>
-          <p className="uni-conta-pequeno">Para trocar, confirme a senha atual. As outras sessões abertas serão encerradas.</p>
-          <FormTrocarSenha />
-        </details>
-        <p className="uni-conta-pequeno uni-conta-senha-dica">
-          Esqueceu a senha? Saia da conta e use “Esqueci minha senha” na tela de entrar.
-        </p>
+        {!cliente.semSenha && (
+          <details className="uni-conta-senha">
+            <summary>
+              <span className="uni-conta-senha-pontos" aria-hidden="true">••••••••</span>
+              <span className="uni-conta-senha-link">Trocar senha</span>
+            </summary>
+            <p className="uni-conta-pequeno">Para trocar, confirme a senha atual. As outras sessões abertas serão encerradas.</p>
+            <FormTrocarSenha />
+          </details>
+        )}
+        {!cliente.semSenha && (
+          <p className="uni-conta-pequeno uni-conta-senha-dica">
+            Esqueceu a senha? Saia da conta e use “Esqueci minha senha” na tela de entrar.
+          </p>
+        )}
       </section>
 
       <form action={sair} className="uni-conta-bloco">
+        {cliente.semSenha && (
+          <p className="uni-conta-pequeno">Você ainda não tem senha. Se sair agora, para voltar vai precisar do link que mandamos por e-mail.</p>
+        )}
         <button type="submit" className="uni-conta-btn is-linha">
           Sair da conta
         </button>

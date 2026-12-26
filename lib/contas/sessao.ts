@@ -10,6 +10,8 @@ export type Cliente = {
   perfil: Partial<Perfil>;
   /** Códigos dos pedidos que ela abriu no site, do mais novo pro mais antigo. */
   pedidos: string[];
+  /** Comprou sem criar senha (cadastro feito no meio da compra). */
+  semSenha: boolean;
 };
 
 /**
@@ -25,7 +27,8 @@ export async function clienteAtual(): Promise<Cliente | null> {
   const s = (k: string) => (typeof m[k] === 'string' ? (m[k] as string) : undefined);
   // `app_metadata` só o servidor (chave de serviço) escreve: a cliente não
   // consegue pendurar o pedido de outra pessoa na própria conta.
-  const lista = (u.app_metadata as Record<string, unknown> | undefined)?.pedidos;
+  const app = (u.app_metadata ?? {}) as Record<string, unknown>;
+  const lista = app.pedidos;
   const pedidos = Array.isArray(lista) ? lista.filter((r): r is string => typeof r === 'string' && REF_PEDIDO.test(r)) : [];
   return {
     id: u.id,
@@ -45,6 +48,7 @@ export async function clienteAtual(): Promise<Cliente | null> {
       ie: s('ie'),
     },
     pedidos,
+    semSenha: app.sem_senha === true,
   };
 }
 

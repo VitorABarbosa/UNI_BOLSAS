@@ -6,6 +6,7 @@ import { clienteAtual } from '@/lib/contas/sessao';
 import { ehAdmin } from '@/lib/auth/require-admin';
 import { sair } from '@/app/(public)/conta/_acoes';
 import { Caixa } from '@/components/public/conta/Caixa';
+import { CriarSenha } from '@/components/public/conta/Formularios';
 import { LimparSacola } from '@/components/public/checkout/LimparSacola';
 import { formaDePagamento, melhorPagamento, mercadoPagoConfigurado, pagamentosDoPedido, type Pagamento } from '@/lib/checkout/mercadopago';
 import { REF_LINK, REF_PEDIDO } from '@/lib/checkout/tipos';
@@ -104,6 +105,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
           <Link className="uni-conta-btn is-linha" href="/#catalogo">Voltar ao catálogo</Link>
           <p className="uni-conta-pequeno">Dúvidas? <a href={ajuda} target="_blank" rel="noopener noreferrer">Fale com a gente no WhatsApp</a></p>
         </div>
+        <CriarSenha semSenha={cliente.semSenha} email={cliente.email} texto="Para acompanhar este pedido em qualquer aparelho e comprar de novo sem preencher tudo." />
         <DetalhePedido p={pagamento!} andamento={andamento} fotos={fotos} />
       </Caixa>
     );
@@ -132,6 +134,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ ref: st
           <Link className="uni-conta-btn is-linha" href="/#catalogo">Voltar ao catálogo</Link>
           <p className="uni-conta-pequeno">Dúvidas? <a href={ajuda} target="_blank" rel="noopener noreferrer">Fale com a gente no WhatsApp</a></p>
         </div>
+        <CriarSenha semSenha={cliente.semSenha} email={cliente.email} texto="Para acompanhar este pedido em qualquer aparelho e comprar de novo sem preencher tudo." />
         <DetalhePedido p={pagamento!} andamento={null} fotos={await fotosDosPedidos([pagamento!])} />
       </Caixa>
     );
