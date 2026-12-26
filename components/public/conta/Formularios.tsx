@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useId, useState, type ReactNode } from 'react';
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   cadastrar,
   confirmarLink,
+  criarSenha,
   definirNovaSenha,
   entrar,
   pedirNovaSenha,
@@ -12,7 +13,7 @@ import {
   trocarSenha,
   type Resultado,
 } from '@/app/(public)/conta/_acoes';
-import { formatarDocumento, formatarTelefone, SENHA_MIN, type Perfil } from '@/lib/contas/regras';
+import { formatarDocumento, formatarTelefone, indoComprar, SENHA_MIN, type Perfil } from '@/lib/contas/regras';
 
 /* ─── Peças ─────────────────────────────────────────────────────────────── */
 
@@ -75,9 +76,9 @@ function Campo({ nome, rotulo, r, tipo = 'text', auto, valor, dica, mascara, mod
   );
 }
 
-function Enviar({ pendente, children }: { pendente: boolean; children: ReactNode }) {
+function Enviar({ pendente, linha, children }: { pendente: boolean; /** Botão secundário, só contorno. */ linha?: boolean; children: ReactNode }) {
   return (
-    <button type="submit" className="uni-conta-btn" disabled={pendente} aria-busy={pendente}>
+    <button type="submit" className={'uni-conta-btn' + (linha ? ' is-linha' : '')} disabled={pendente} aria-busy={pendente}>
       {pendente ? 'Aguarde…' : children}
     </button>
   );
@@ -100,26 +101,90 @@ export function FormEntrar({ next }: { next?: string }) {
       </p>
       <Enviar pendente={pendente}>Entrar</Enviar>
       <p className="uni-conta-rodape">
-        Ainda não tem conta?{' '}
-        <Link href={next ? `/conta/cadastro?next=${encodeURIComponent(next)}` : '/conta/cadastro'}>Criar conta</Link>
+        Comprou e ainda não criou senha? <Link href="/conta/esqueci-senha?criar=1">Receba um link por e-mail</Link>
+      </p>
+      <p className="uni-conta-rodape">
+        {indoComprar(next) ? 'Primeira compra?' : 'Ainda não tem conta?'}{' '}
+        <Link href={next ? `/conta/cadastro?next=${encodeURIComponent(next)}` : '/conta/cadastro'}>
+          {indoComprar(next) ? 'Continuar sem senha' : 'Criar conta'}
+        </Link>
       </p>
     </form>
+  );
+}
+
+/**
+ * O e-mail digitado já tem cadastro. Quem comprou sem criar senha não tem o
+ * que digitar em "Entrar": por isso o link por e-mail sai daqui mesmo.
+ */
+function JaTemConta({ email, erro, next }: { email: string; erro: string; next?: string }) {
+  const [l, pedir, pedindo] = useActionState(pedirNovaSenha, null);
+  const caixa = useRef<HTMLDivElement>(null);
+  // O aviso nasce fora da tela em celular pequeno: leva até ele.
+  useEffect(() => caixa.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), []);
+  const entrarEm = next ? `/conta/entrar?next=${encodeURIComponent(next)}` : '/conta/entrar';
+  const mandar = () => {
+    const fd = new FormData();
+    fd.set('email', email);
+    startTransition(() => pedir(fd));
+  };
+  return (
+    <div className="uni-ja-tem" role="alert" ref={caixa}>
+      {l?.ok ? (
+        <>
+          <strong>Link enviado</strong>
+          <p>
+            Abra o e-mail que mandamos para <b>{email}</b>, crie a senha e volte aqui para entrar. Suas peças continuam na sacola.
+          </p>
+          <Link className="uni-conta-btn" href={entrarEm}>
+            Já criei, entrar
+          </Link>
+          <p className="uni-conta-pequeno">Não chegou? Olhe o spam.</p>
+        </>
+      ) : (
+        <>
+          <strong>{erro}</strong>
+          <p>
+            Entre com a sua senha. Se você não criou uma, ou esqueceu, mandamos um link para <b>{email}</b>.
+          </p>
+          <Link className="uni-conta-btn" href={entrarEm}>
+            Entrar com senha
+          </Link>
+          <button type="button" className="uni-conta-btn is-linha" onClick={mandar} disabled={pedindo} aria-busy={pedindo}>
+            {pedindo ? 'Enviando…' : 'Receber link por e-mail'}
+          </button>
+          {l && !l.ok && <small className="uni-conta-erro-solto">{l.erro}</small>}
+        </>
+      )}
+    </div>
   );
 }
 
 export function FormCadastro({ next }: { next?: string }) {
   const [r, acao, pendente] = useActionState(cadastrar, null);
   const [aceite, setAceite] = useState(false);
+  // No meio da compra não pede senha: a cliente cria depois de pagar.
+  const comprando = indoComprar(next);
+  const jaTem = r && !r.ok ? r.jaTemConta : undefined;
   return (
     <form action={acao} className="uni-conta-form" noValidate>
-      <Aviso r={r} />
+      {!jaTem && <Aviso r={r} />}
       <input type="hidden" name="next" value={next ?? ''} />
       <div className="uni-conta-grade">
         <Campo nome="nome" rotulo="Seu nome" auto="name" r={r} max={80} />
         <Campo nome="telefone" rotulo="WhatsApp com DDD" tipo="tel" auto="tel-national" modo="tel" mascara={formatarTelefone} r={r} max={16} />
       </div>
-      <Campo nome="email" rotulo="E-mail" tipo="email" auto="email" modo="email" r={r} max={254} />
-      <Campo nome="senha" rotulo="Crie uma senha" tipo="password" auto="new-password" r={r} dica={DICA_SENHA} max={200} />
+      <Campo
+        nome="email"
+        rotulo="E-mail"
+        tipo="email"
+        auto="email"
+        modo="email"
+        r={r}
+        max={254}
+        dica={comprando ? 'O comprovante e o rastreio chegam neste e-mail.' : undefined}
+      />
+      {!comprando && <Campo nome="senha" rotulo="Crie uma senha" tipo="password" auto="new-password" r={r} dica={DICA_SENHA} max={200} />}
       {/* Armadilha pra robô: escondida de gente, fora da ordem do Tab. */}
       <div className="uni-conta-isca" aria-hidden="true">
         <label>
@@ -127,7 +192,18 @@ export function FormCadastro({ next }: { next?: string }) {
         </label>
       </div>
       <label className={'uni-conta-aceite' + (r && !r.ok && r.campos?.aceite ? ' has-erro' : '')}>
-        <input type="checkbox" name="aceite" required checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+        <input
+          type="checkbox"
+          name="aceite"
+          required
+          checked={aceite}
+          onChange={(e) => {
+            // O React limpa o formulário depois de cada envio e a caixinha volta ao
+            // valor inicial: sem isto, um erro no e-mail desmarcava o aceite.
+            e.target.defaultChecked = e.target.checked;
+            setAceite(e.target.checked);
+          }}
+        />
         <span>
           Li e aceito os <Link href="/termos" target="_blank">Termos de compra</Link> e a{' '}
           <Link href="/privacidade" target="_blank">Política de Privacidade</Link>. Usamos seus dados para atender seus
@@ -135,9 +211,12 @@ export function FormCadastro({ next }: { next?: string }) {
         </span>
       </label>
       {r && !r.ok && r.campos?.aceite && <small className="uni-conta-erro-solto">{r.campos.aceite}</small>}
-      <Enviar pendente={pendente}>{next?.startsWith('/finalizar') ? 'Criar conta e continuar' : 'Criar conta'}</Enviar>
+      {jaTem && r && !r.ok && <JaTemConta key={jaTem} email={jaTem} erro={r.erro} next={next} />}
+      <Enviar pendente={pendente} linha={!!jaTem}>
+        {jaTem ? 'Tentar com outro e-mail' : comprando ? 'Continuar a compra' : 'Criar conta'}
+      </Enviar>
       <p className="uni-conta-rodape">
-        Já tem conta?{' '}
+        {comprando ? 'Já tem senha?' : 'Já tem conta?'}{' '}
         <Link href={next ? `/conta/entrar?next=${encodeURIComponent(next)}` : '/conta/entrar'}>Entrar</Link>
       </p>
     </form>
@@ -199,6 +278,36 @@ export function FormNovaSenha() {
       <Campo nome="confirmar" rotulo="Repita a nova senha" tipo="password" auto="new-password" r={r} max={200} />
       <Enviar pendente={pendente}>Salvar nova senha</Enviar>
     </form>
+  );
+}
+
+/**
+ * Primeira senha de quem comprou sem criar uma: na página do pedido (depois
+ * de pagar) e em Minha conta. Fica sempre montada: ao salvar, a página
+ * recarrega os dados e `semSenha` vira falso, mas a confirmação continua.
+ */
+export function CriarSenha({ semSenha, email, texto }: { semSenha: boolean; email: string; texto: string }) {
+  const [r, acao, pendente] = useActionState(criarSenha, null);
+  if (r?.ok) {
+    return (
+      <p className="uni-conta-aviso is-ok uni-criar-senha-feito" role="status">
+        {r.mensagem}
+      </p>
+    );
+  }
+  if (!semSenha) return null;
+  return (
+    <section className="uni-criar-senha" id="criar-senha" aria-labelledby="criar-senha-t">
+      <h2 id="criar-senha-t">Crie sua senha</h2>
+      <p>{texto}</p>
+      <form action={acao} className="uni-conta-form" noValidate>
+        <Aviso r={r} />
+        {/* Só para o celular guardar a senha junto com o e-mail certo. */}
+        <input type="text" name="usuario" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" className="uni-conta-isca" />
+        <Campo nome="senha" rotulo="Sua senha" tipo="password" auto="new-password" r={r} dica={DICA_SENHA} max={200} />
+        <Enviar pendente={pendente}>Salvar senha</Enviar>
+      </form>
+    </section>
   );
 }
 

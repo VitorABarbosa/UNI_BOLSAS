@@ -278,16 +278,19 @@ export const emails = {
     botao: { texto: 'Confirmar meu e-mail', url },
     rodape: 'Se você não criou conta na Uni Bolsas, ignore este e-mail: sem a confirmação, a conta não é ativada.',
   }),
-  boasVindas: (para: string, nome: string): Email => ({
+  boasVindas: (para: string, nome: string, semSenha = false): Email => ({
     para,
     assunto: 'Sua conta na Uni Bolsas está pronta',
     titulo: `Olá, ${nome.split(' ')[0]}!`,
     paragrafos: [
       'Sua conta na Uni Bolsas foi criada. Seus dados ficam salvos para os próximos pedidos.',
       `${COMO_COMPRAR_FRASE} Qualquer dúvida, é só chamar no WhatsApp.`,
+      ...(semSenha ? ['Você não precisa de senha para terminar a compra. Quando quiser acompanhar seus pedidos em outro aparelho, crie a sua em Minha conta.'] : []),
     ],
     botao: { texto: 'Ver o catálogo', url: new URL('/#catalogo', SITE_URL).toString() },
-    rodape: 'Para entrar no site, use este e-mail e a senha que você criou. Se não foi você que criou a conta, responda este e-mail.',
+    rodape: semSenha
+      ? 'Se não foi você que fez este cadastro, responda este e-mail.'
+      : 'Para entrar no site, use este e-mail e a senha que você criou. Se não foi você que criou a conta, responda este e-mail.',
   }),
   contaJaExiste: (para: string): Email => ({
     para,
@@ -298,11 +301,19 @@ export const emails = {
   }),
   redefinirSenha: (para: string, url: string): Email => ({
     para,
-    assunto: 'Criar nova senha · Uni Bolsas',
-    titulo: 'Criar uma nova senha',
-    paragrafos: ['Recebemos um pedido para trocar a senha da sua conta.', 'O link só funciona uma vez, e um pedido novo cancela o anterior.'],
-    botao: { texto: 'Criar nova senha', url },
-    rodape: 'Se você não pediu, ignore este e-mail: sua senha continua a mesma.',
+    assunto: 'Crie sua senha · Uni Bolsas',
+    titulo: 'Crie sua senha',
+    paragrafos: ['Recebemos um pedido para criar uma senha nova para a sua conta. Toque no botão para escolher.', 'O link só funciona uma vez, e um pedido novo cancela o anterior.'],
+    botao: { texto: 'Criar minha senha', url },
+    rodape: 'Se você não pediu, ignore este e-mail: nada muda na sua conta.',
+  }),
+  senhaCriada: (para: string): Email => ({
+    para,
+    assunto: 'Sua senha foi criada · Uni Bolsas',
+    titulo: 'Sua senha foi criada',
+    paragrafos: ['Agora você entra na Uni Bolsas em qualquer aparelho, com este e-mail e a senha que acabou de criar.'],
+    botao: { texto: 'Ver meus pedidos', url: new URL('/conta', SITE_URL).toString() },
+    rodape: 'Se não foi você, use “Esqueci minha senha” na tela de entrar para recuperar a conta.',
   }),
   senhaAlterada: (para: string): Email => ({
     para,

@@ -1,5 +1,6 @@
 'use server';
 
+import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -12,9 +13,12 @@ import { registrarEtapa } from '@/lib/analytics/etapas';
 import { clienteAtual, supabaseSemSessao } from '@/lib/contas/sessao';
 import {
   cadastroSchema,
+  cadastroSemSenhaSchema,
+  criarSenhaSchema,
   destinoSeguro,
   entrarSchema,
   esqueciSchema,
+  indoComprar,
   novaSenhaSchema,
   perfilComEnderecoSchema,
   perfilSemEnderecoSchema,
@@ -30,6 +34,10 @@ import {
  *    está comprando segue direto pro pagamento no mesmo navegador. (Antes o
  *    link de confirmação abria em outro navegador — o do celular, fora do
  *    Instagram — onde a sacola estava vazia, e a compra morria ali.)
+ *  - Quem está comprando nem cria senha: a conta nasce com uma sorteada, que
+ *    ninguém vê (nem vai por e-mail), e a marca `sem_senha` no `app_metadata`.
+ *    Depois de pagar, a cliente cria a dela (`criarSenha`). Em outro aparelho,
+ *    entra pelo link do e-mail, o mesmo do "Esqueci a senha".
  *  - Por isso o cadastro avisa quando o e-mail já tem conta (manda entrar).
  *    "Esqueci a senha" continua respondendo igual nos dois casos.
  *  - Todo formulário tem freio de tentativas por IP e por e-mail.
@@ -40,7 +48,13 @@ import {
 
 export type Resultado =
   | { ok: true; mensagem?: string }
-  | { ok: false; erro: string; campos?: Record<string, string> };
+  | {
+      ok: false;
+      erro: string;
+      campos?: Record<string, string>;
+      /** O e-mail digitado já é de uma conta: a tela oferece entrar ou receber o link. */
+      jaTemConta?: string;
+    };
 
 const FECHADO: Resultado = { ok: false, erro: 'Contas ainda não estão disponíveis.' };
 const DEVAGAR: Resultado = { ok: false, erro: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.' };
@@ -64,22 +78,39 @@ function invalido(issues: { path: PropertyKey[]; message: string }[]): Resultado
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '');
 
+/** Senha de quem comprou sem criar uma: impossível de adivinhar, e ninguém a vê. */
+const senhaSorteada = () => `Aa1!${randomBytes(32).toString('base64url')}`;
+
+/**
+ * A conta passou a ter senha escolhida pela cliente. O Supabase junta estes
+ * campos com os que já existem (a lista de pedidos continua lá). Falhar não
+ * atrapalha: a caixa "Crie sua senha" só aparece mais uma vez.
+ */
+async function marcarComSenha(clienteId: string): Promise<void> {
+  const { error } = await createAdminClient().auth.admin.updateUserById(clienteId, { app_metadata: { sem_senha: false } });
+  if (error) console.error('[conta] marcar senha criada falhou:', error.code, error.message);
+}
+
 // ─── Cadastro ───────────────────────────────────────────────────────────────
 
 export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resultado> {
   if (!(await contasLiberadas())) return FECHADO;
-  const p = cadastroSchema.safeParse({
+  const destino = destinoSeguro(str(fd, 'next'));
+  const dados = {
     nome: str(fd, 'nome'),
     telefone: str(fd, 'telefone'),
     email: str(fd, 'email'),
-    senha: str(fd, 'senha'),
     aceite: fd.get('aceite') === 'on',
     site: str(fd, 'site'),
-  });
+  };
+  // No meio da compra o formulário não pede senha.
+  const semSenha = indoComprar(destino) && !str(fd, 'senha');
+  const p = semSenha ? cadastroSemSenhaSchema.safeParse(dados) : cadastroSchema.safeParse({ ...dados, senha: str(fd, 'senha') });
   // Robô preencheu o campo escondido: finge que deu certo e não faz nada.
   if (str(fd, 'site')) return { ok: true, mensagem: str(fd, 'email') };
   if (!p.success) return invalido(p.error.issues);
-  const { email, senha, nome, telefone } = p.data;
+  const { email, nome, telefone } = p.data;
+  const senha = semSenha ? senhaSorteada() : str(fd, 'senha');
 
   const ip = await ipDaRequisicao();
   if (!dentroDoLimite(`cad:ip:${ip}`, 5, 60 * MINUTO) || !dentroDoLimite(`cad:em:${email}`, 3, 60 * MINUTO)) return DEVAGAR;
@@ -90,14 +121,16 @@ export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resu
     password: senha,
     email_confirm: true,
     user_metadata: { nome, telefone },
+    ...(semSenha ? { app_metadata: { sem_senha: true } } : {}),
   });
 
   if (error) {
     if (error.code === 'email_exists' || error.code === 'user_already_exists') {
       return {
         ok: false,
-        erro: 'Este e-mail já tem conta. Entre com sua senha (ou use "Esqueci minha senha").',
-        campos: { email: 'Já existe uma conta com este e-mail' },
+        erro: 'Este e-mail já tem cadastro.',
+        campos: { email: 'Já existe um cadastro com este e-mail' },
+        jaTemConta: email,
       };
     }
     if (error.code === 'weak_password') {
@@ -112,11 +145,13 @@ export async function cadastrar(_: Resultado | null, fd: FormData): Promise<Resu
   const { error: erroLogin } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (erroLogin) {
     console.error('[conta] login após cadastro falhou:', erroLogin.code, erroLogin.message);
-    return { ok: false, erro: 'Conta criada! Entre com seu e-mail e senha para continuar.' };
+    return semSenha
+      ? { ok: false, erro: 'Seu cadastro foi feito, mas não conseguimos continuar.', jaTemConta: email }
+      : { ok: false, erro: 'Conta criada! Entre com seu e-mail e senha para continuar.' };
   }
   await registrarEtapa('cadastro');
-  void enviarEmail(emails.boasVindas(email, nome)).catch(() => false);
-  redirect(destinoSeguro(str(fd, 'next')));
+  void enviarEmail(emails.boasVindas(email, nome, semSenha)).catch(() => false);
+  redirect(destino);
 }
 
 // ─── Entrar ─────────────────────────────────────────────────────────────────
@@ -246,7 +281,10 @@ export async function definirNovaSenha(_: Resultado | null, fd: FormData): Promi
   // Quem tinha a senha antiga (se foi roubada) perde o acesso agora.
   await supabase.auth.signOut({ scope: 'others' });
   jar.delete({ name: COOKIE_REDEFINIR, path: '/conta' });
-  if (u.user.email) await enviarEmail(emails.senhaAlterada(u.user.email));
+  // Quem comprou sem senha e entrou pelo link acabou de criar a primeira.
+  const primeira = u.user.app_metadata?.sem_senha === true;
+  if (primeira) await marcarComSenha(u.user.id);
+  if (u.user.email) await enviarEmail(primeira ? emails.senhaCriada(u.user.email) : emails.senhaAlterada(u.user.email));
   redirect('/conta?senha=alterada');
 }
 
@@ -283,6 +321,34 @@ export async function salvarPerfil(_: Resultado | null, fd: FormData): Promise<R
   // O checkout mostra os mesmos dados: atualiza lá também.
   revalidatePath('/finalizar');
   return { ok: true, mensagem: 'Dados salvos.' };
+}
+
+/**
+ * Primeira senha de quem comprou sem criar uma. Não pede a senha atual (ela
+ * não existe para a cliente), por isso só vale enquanto a conta tem a marca
+ * `sem_senha`; depois, só `trocarSenha`.
+ */
+export async function criarSenha(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  if (!(await contasLiberadas())) return FECHADO;
+  const cliente = await clienteAtual();
+  if (!cliente) return { ok: false, erro: 'Sua sessão terminou. Na tela de entrar, peça o link por e-mail para criar a senha.' };
+  if (!cliente.semSenha) return { ok: false, erro: 'Sua conta já tem senha. Para trocar, vá em Minha conta.' };
+  if (!dentroDoLimite(`criar:${cliente.id}`, 8, 15 * MINUTO)) return DEVAGAR;
+  const p = criarSenhaSchema.safeParse({ senha: str(fd, 'senha') });
+  if (!p.success) return invalido(p.error.issues);
+
+  // Com a sessão dela (e não com a chave de serviço): assim ela continua logada.
+  const { error } = await (await createClient()).auth.updateUser({ password: p.data.senha });
+  // "Igual à anterior": a senha já tinha sido gravada, só faltou tirar a marca.
+  if (error && error.code !== 'same_password') {
+    if (error.code === 'weak_password') return { ok: false, erro: 'Escolha uma senha mais forte.', campos: { senha: 'Senha fraca demais' } };
+    console.error('[conta] criar senha falhou:', error.code, error.message);
+    return { ok: false, erro: 'Não foi possível criar a senha agora. Tente de novo em alguns minutos.' };
+  }
+  await marcarComSenha(cliente.id);
+  await enviarEmail(emails.senhaCriada(cliente.email));
+  revalidatePath('/conta');
+  return { ok: true, mensagem: `Senha criada! Para entrar em outro aparelho, use ${cliente.email} e essa senha.` };
 }
 
 export async function trocarSenha(_: Resultado | null, fd: FormData): Promise<Resultado> {

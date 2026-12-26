@@ -183,7 +183,8 @@ export function CalculadoraFrete({
                     <span>
                       {lugar === "peca" ? (
                         <>
-                          Chega em {o.prazo} <small>· {o.nome}</small>
+                          <span className="uni-frete-chega">Chega em </span>
+                          {o.prazo} <small>· {o.nome}</small>
                         </>
                       ) : (
                         <>

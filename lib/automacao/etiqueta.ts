@@ -95,6 +95,14 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
 
   let agencia: Agencia | undefined;
   if (ids.length === 0) {
+    // Fora dos Correios, a etiqueta já sai com o ponto onde deixar a caixa:
+    // sem ele o Melhor Envio recusa, e nem sempre diz que o motivo é esse.
+    if (m.frete && !/^correios/i.test(m.frete)) {
+      agencia = await agenciaPara(servicoId).catch((e: unknown) => {
+        console.error('[etiqueta] ponto de postagem:', e instanceof Error ? e.message : e);
+        return undefined;
+      });
+    }
     const destinatario = {
       name: m.empresa || m.cliente_nome,
       phone: soDigitos(m.telefone ?? ''),

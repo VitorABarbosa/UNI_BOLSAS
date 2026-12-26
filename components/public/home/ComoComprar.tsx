@@ -24,7 +24,7 @@ const PASSOS_SITE = [
   {
     titulo: 'Finalize aqui no site',
     texto:
-      'Crie sua conta com CPF ou CNPJ. Retire grátis no Brás ou receba com o frete calculado pelo CEP.',
+      'Só nome, WhatsApp e e-mail para começar, sem criar senha. Retire grátis no Brás ou receba com o frete calculado pelo CEP.',
     icone: 'checkout',
   },
   {
@@ -67,7 +67,7 @@ const CONDICOES_WHATS = [
   ['Quantidade', 'A partir de 1 peça'],
   ['Tabela de preço', 'Enviada pelo WhatsApp'],
   ['Pagamento', 'Pix, cartão ou boleto'],
-  ['Entrega', 'Correios ou retirada no Brás'],
+  ['Entrega', 'Todo o Brasil ou retirada no Brás'],
 ] as const;
 
 export function ComoComprar() {

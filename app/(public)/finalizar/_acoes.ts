@@ -10,7 +10,9 @@ import { cotarPedido } from '@/lib/checkout/cotacao';
 import { conferirDestino, criarPreferencia, mercadoPagoConfigurado } from '@/lib/checkout/mercadopago';
 import { registrarPedido } from '@/lib/checkout/meus-pedidos';
 import { embalar, resumoCaixas, type Volume } from '@/lib/frete/caixas';
-import { cotarFrete, melhorEnvioConfigurado, prazoEmTexto, type OpcaoFrete } from '@/lib/frete/melhorenvio';
+import { melhorEnvioConfigurado, prazoEmTexto, type OpcaoFrete } from '@/lib/frete/melhorenvio';
+import { opcoesDoSite } from '@/lib/frete/transportadoras';
+import { freteCompleto, freteCurto } from '@/lib/frete/rotulo';
 import { enderecoCompleto, identidadeCompleta, soDigitos } from '@/lib/contas/regras';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
@@ -63,7 +65,7 @@ function comFreteGratis(opcoes: OpcaoFrete[], totalPecas: number): OpcaoFrete[] 
 /** Volumes do pedido e as opções de frete pro CEP. Tudo recalculado aqui. */
 async function freteDoPedido(cotacao: Cotacao, cep: string): Promise<{ volumes: Volume[]; opcoes: OpcaoFrete[] }> {
   const volumes = embalar(cotacao.linhas.map((l) => ({ ...l.fisico, qty: l.qty })));
-  const opcoes = comFreteGratis(await cotarFrete({ cepDestino: cep, volumes, valorDeclarado: cotacao.total }), cotacao.total);
+  const opcoes = comFreteGratis(await opcoesDoSite({ cepDestino: cep, volumes, valorDeclarado: cotacao.total }), cotacao.total);
   return { volumes, opcoes };
 }
 
@@ -73,7 +75,7 @@ async function freteDoPedido(cotacao: Cotacao, cep: string): Promise<{ volumes: 
  * tarde", que não ia resolver.
  */
 const cepRecusado = (e: unknown) => e instanceof Error && /respondeu (400|422)\b/.test(e.message);
-const CEP_RECUSADO = 'Não achamos esse CEP nos Correios. Confira os números, ou use o de uma rua próxima.';
+const CEP_RECUSADO = 'Não achamos esse CEP. Confira os números, ou use o de uma rua próxima.';
 
 export async function cotarEnvio(itens: unknown, cep: string): Promise<ResultadoFrete> {
   if (!(await contasLiberadas())) return { ok: false, erro: 'Compra pelo site ainda não está disponível.' };
@@ -89,7 +91,7 @@ export async function cotarEnvio(itens: unknown, cep: string): Promise<Resultado
     if (cotacao.linhas.length === 0) return { ok: false, erro: 'Seu pedido está vazio.' };
     const { volumes, opcoes } = await freteDoPedido(cotacao, cep);
     if (opcoes.length === 0) {
-      return { ok: false, erro: 'Os Correios não atendem esse CEP com este pedido. Você pode retirar na loja ou falar com a gente no WhatsApp.', semCalculo: true };
+      return { ok: false, erro: 'Ainda não entregamos nesse CEP com este pedido. Você pode retirar na loja ou falar com a gente no WhatsApp.', semCalculo: true };
     }
     return { ok: true, opcoes, caixas: resumoCaixas(volumes) };
   } catch (e) {
@@ -121,13 +123,13 @@ export async function estimarFrete(itens: unknown, cep: string): Promise<Resulta
     const cotacao = await cotarPedido(p.data);
     if (cotacao.linhas.length === 0) return { ok: false, erro: 'Coloque uma peça no pedido para calcular.' };
     const { opcoes } = await freteDoPedido(cotacao, soDigitos(cep));
-    if (opcoes.length === 0) return { ok: false, erro: 'Os Correios não atendem esse CEP. Dá pra retirar na loja, no Brás.' };
+    if (opcoes.length === 0) return { ok: false, erro: 'Ainda não entregamos nesse CEP. Dá pra retirar na loja, no Brás.' };
     return {
       ok: true,
       opcoes: [...opcoes]
         .sort((a, b) => a.preco - b.preco)
         .slice(0, 3)
-        .map((o) => ({ nome: o.nome, preco: o.preco, precoOriginal: o.precoOriginal, prazo: prazoEmTexto(o) })),
+        .map((o) => ({ nome: freteCurto(o), preco: o.preco, precoOriginal: o.precoOriginal, prazo: prazoEmTexto(o) })),
     };
   } catch (e) {
     console.error('[frete] estimativa da sacola falhou:', e instanceof Error ? e.message : e);
@@ -251,7 +253,7 @@ export async function iniciarPagamento(entrada: {
         frete && frete.opcao.preco > 0
           ? [{
               id: 'frete',
-              title: `Frete · ${frete.opcao.transportadora} ${frete.opcao.nome} (${prazoEmTexto(frete.opcao)})`.slice(0, 250),
+              title: `Frete · ${freteCompleto(frete.opcao)} (${prazoEmTexto(frete.opcao)})`.slice(0, 250),
               quantity: 1,
               unit_price: frete.opcao.preco,
             }]
@@ -267,7 +269,7 @@ export async function iniciarPagamento(entrada: {
         telefone,
         entrega: entrada.entrega,
         endereco,
-        frete: frete ? `${frete.opcao.transportadora} ${frete.opcao.nome} · ${prazoEmTexto(frete.opcao)}${frete.opcao.precoOriginal ? ' · frete grátis' : ''}` : '',
+        frete: frete ? `${freteCompleto(frete.opcao)} · ${prazoEmTexto(frete.opcao)}${frete.opcao.precoOriginal ? ' · frete grátis' : ''}` : '',
         frete_valor: frete ? frete.opcao.preco : 0,
         caixas: frete?.caixas ?? '',
         frete_servico_id: frete?.opcao.id ?? 0,

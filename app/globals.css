@@ -4291,6 +4291,19 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-conta-feito p { margin: 0; overflow-wrap: anywhere; }
 .uni-conta-pequeno { font-family: var(--font-sans); font-size: 13px; color: var(--color-stone); margin: 0 0 14px; }
 .uni-conta-feito .uni-conta-pequeno { margin: 0; }
+/* E-mail que já tem cadastro: entrar ou receber o link, sem sair da tela. */
+.uni-ja-tem { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--color-whisper); border-left: 3px solid var(--color-leather, #6B4326); background: var(--color-pearl); font-family: var(--font-sans); font-size: 14.5px; line-height: 1.5; color: var(--color-charcoal); scroll-margin: 90px; }
+.uni-ja-tem strong { font-size: 16px; color: var(--color-ink); }
+.uni-ja-tem p { margin: 0; }
+.uni-ja-tem b { font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+.uni-ja-tem .uni-conta-btn { min-height: 48px; margin-top: 4px; }
+/* Primeira senha, depois da compra (página do pedido e Minha conta). */
+.uni-criar-senha { margin: 26px 0; padding: 20px; border: 1px solid var(--color-whisper); background: var(--color-pearl); scroll-margin-top: 90px; }
+.uni-criar-senha h2 { font-family: var(--font-serif); font-weight: 400; font-size: 24px; margin: 0 0 4px; color: var(--color-ink); }
+.uni-criar-senha > p { margin: 0 0 16px; font-family: var(--font-sans); font-size: 14.5px; line-height: 1.5; color: var(--color-charcoal); }
+.uni-criar-senha .uni-conta-input input { background: var(--color-bone); }
+.uni-conta-bloco .uni-criar-senha { margin: 0; }
+.uni-conta-aviso.uni-criar-senha-feito { margin: 22px 0; overflow-wrap: anywhere; }
 .uni-conta-bloco { margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--color-whisper); }
 .uni-conta-bloco h2 { font-family: var(--font-serif); font-weight: 400; font-size: 24px; margin: 0 0 4px; color: var(--color-ink); }
 .uni-conta-bloco h2 + .uni-conta-form { margin-top: 14px; }
@@ -5348,7 +5361,12 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 .uni-frete.is-peca .uni-frete-linha button { height: 44px; padding: 0 16px; letter-spacing: 0.04em; }
 .uni-frete.is-peca .uni-frete-res { font-size: 14px; }
 .uni-frete.is-peca .uni-frete-res li { align-items: baseline; }
-.uni-frete.is-peca .uni-frete-res strong { white-space: nowrap; }
+.uni-frete-res strong { white-space: nowrap; }
+.uni-frete-res small { white-space: nowrap; }
+/* Celular estreito: sem o "Chega em", o prazo e o nome do serviço cabem numa linha. */
+@media (max-width: 420px) {
+  .uni-frete-chega { display: none; }
+}
 .uni-pedido-app { margin-bottom: 14px; padding: 12px; border: 1px dashed var(--color-whisper); background: #fff; font-size: 12.5px; line-height: 1.45; color: var(--color-stone); }
 .uni-pedido-app p { margin: 0 0 8px; }
 .uni-pedido-app button { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }

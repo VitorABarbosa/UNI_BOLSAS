@@ -44,7 +44,7 @@ const FAQ_SITE = [
   },
   {
     q: 'Como eu compro?',
-    a: `Aqui no site: coloque as peças na sacola (${PEDIDO_MINIMO_FRASE}), crie sua conta (com CPF ou CNPJ) e pague com Pix (${DESCONTO_PIX}% de desconto), cartão ou boleto pelo Mercado Pago. Você acompanha o pedido na sua conta.`,
+    a: `Aqui no site: coloque as peças na sacola (${PEDIDO_MINIMO_FRASE}), preencha seus dados, sem precisar criar senha na hora (CPF ou CNPJ só para a nota fiscal), e pague com Pix (${DESCONTO_PIX}% de desconto), cartão ou boleto pelo Mercado Pago. Você acompanha o pedido na sua conta.`,
   },
   {
     q: 'Sou lojista. Posso comprar no atacado para revender?',
@@ -52,11 +52,11 @@ const FAQ_SITE = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: `Sim, pelos Correios (PAC ou SEDEX), com seguro e rastreio. Calcule o frete pelo CEP na página da bolsa ou na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
+    a: `Sim, para todo o Brasil, com seguro e rastreio, pelos Correios ou por uma transportadora quando sai mais barato. Calcule o frete pelo CEP na página da bolsa ou na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
   },
   {
     q: 'Em quanto tempo chega?',
-    a: 'Postamos em até 24h úteis depois do pagamento aprovado. Daí em diante vale o prazo dos Correios, que aparece junto do valor do frete (já contando a postagem), e o código de rastreio chega no seu e-mail assim que postamos.',
+    a: 'Postamos em até 24h úteis depois do pagamento aprovado. Daí em diante vale o prazo da entrega, que aparece junto do valor do frete (já contando a postagem), e o código de rastreio chega no seu e-mail assim que postamos.',
   },
   {
     q: 'É seguro comprar pelo site?',

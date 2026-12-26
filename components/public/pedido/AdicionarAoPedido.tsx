@@ -143,7 +143,7 @@ export function AdicionarAoPedido({
       {COMPRA_NO_SITE && (
         <p className="uni-postagem">
           <strong>{POSTAGEM}</strong>
-          <span>depois do pagamento, com rastreio no seu e-mail</span>
+          <span>depois do pagamento, com rastreio no seu e‑mail</span>
         </p>
       )}
       {COMPRA_NO_SITE && (
@@ -164,11 +164,11 @@ export function AdicionarAoPedido({
             <dd>Pode. Compre em qualquer quantidade, misturando modelos e cores, com nota fiscal.</dd>
             <dt>Quanto fica o frete?</dt>
             <dd>
-              Coloque o seu CEP logo acima, embaixo do botão Comprar, sem precisar de cadastro. Acima de {formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças, o frete pelos
-              Correios é grátis. Ou retire grátis no Brás.
+              Coloque o seu CEP logo acima, embaixo do botão Comprar, sem precisar de cadastro. Acima de {formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças, o frete
+              é grátis. Ou retire grátis no Brás.
             </dd>
             <dt>Em quanto tempo chega?</dt>
-            <dd>{POSTAGEM} depois do pagamento. Depois disso é o prazo dos Correios, que aparece no cálculo do frete (já contando a postagem).</dd>
+            <dd>{POSTAGEM} depois do pagamento. Depois disso é o prazo da entrega, que aparece no cálculo do frete (já contando a postagem).</dd>
             <dt>Como pago? É seguro?</dt>
             <dd>Pix, cartão ou boleto pelo Mercado Pago, com nota fiscal. Os dados do cartão não passam pelo nosso site.</dd>
             <dt>E se vier com defeito?</dt>

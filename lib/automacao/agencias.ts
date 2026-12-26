@@ -99,6 +99,42 @@ async function agenciasDa(transportadora: number): Promise<Agencia[]> {
   return (Array.isArray(lista) ? lista : Object.values(lista)).filter((a) => a && a.id && (!a.status || a.status === 'available'));
 }
 
+/** Resposta de `temAgencia` por transportadora: a lista quase não muda. */
+const comPonto = new Map<number, { ate: number; tem: boolean }>();
+const consultando = new Map<number, Promise<boolean>>();
+/** Quanto a cliente, esperando o frete, aguarda a lista de pontos. */
+const ESPERA_PONTOS = 3_000;
+
+/**
+ * A transportadora tem onde deixar a caixa na cidade da loja? Na dúvida (erro
+ * ou demora), não. A consulta que demorou continua, e vale para a próxima.
+ */
+export async function temAgencia(transportadora: number): Promise<boolean> {
+  if (!transportadora) return false;
+  const c = comPonto.get(transportadora);
+  if (c && c.ate > Date.now()) return c.tem;
+  let consulta = consultando.get(transportadora);
+  if (!consulta) {
+    consulta = agenciasDa(transportadora)
+      .then((l) => {
+        comPonto.set(transportadora, { ate: Date.now() + 12 * 60 * 60_000, tem: l.length > 0 });
+        return l.length > 0;
+      })
+      .catch((e: unknown) => {
+        console.error('[agencias] pontos da transportadora', transportadora, e instanceof Error ? e.message : e);
+        comPonto.set(transportadora, { ate: Date.now() + 5 * 60_000, tem: false });
+        return false;
+      })
+      .finally(() => consultando.delete(transportadora));
+    consultando.set(transportadora, consulta);
+  }
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const demorou = new Promise<boolean>((r) => {
+    relogio = setTimeout(() => r(false), ESPERA_PONTOS);
+  });
+  return Promise.race([consulta, demorou]).finally(() => clearTimeout(relogio));
+}
+
 /** As `n` agências com CEP mais perto do CEP dado (aproximação: CEPs vizinhos ficam no mesmo bairro). */
 function maisPerto(agencias: Agencia[], cep: string, n: number): Agencia[] {
   const alvo = Number(soDigitos(cep));

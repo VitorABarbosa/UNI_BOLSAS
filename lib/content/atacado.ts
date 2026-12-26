@@ -31,7 +31,7 @@ export const PARA_LOJISTA = 'Lojista? Compre em quantidade para revenda, com not
 
 /**
  * Frete grátis: pedido com peças a partir deste valor ganha a opção mais
- * barata dos Correios de graça (o SEDEX continua pago, pra quem tem pressa).
+ * barata de graça (o SEDEX continua pago, pra quem tem pressa).
  */
 export const FRETE_GRATIS_A_PARTIR = 500;
 
@@ -45,7 +45,7 @@ export const AVISO_FRETE_GRATIS_A_PARTIR = 300;
 /**
  * Prazo de POSTAGEM (não de entrega): saímos com o pedido em até 24h úteis
  * depois do pagamento aprovado. É o mesmo "1 dia útil" do painel ("Postar
- * até"). O prazo de entrega é o dos Correios, mostrado no frete, e já conta
+ * até"). O prazo de entrega é o da transportadora, mostrado no frete, e já conta
  * esse dia.
  */
 export const POSTAGEM = 'Postamos em até 24h úteis';

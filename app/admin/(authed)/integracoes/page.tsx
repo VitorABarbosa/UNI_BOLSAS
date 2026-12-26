@@ -14,6 +14,8 @@ import { agenciasDosCorreios, MAPA_CORREIOS, transportadorasComAgencias, type Op
 import { CorreiosPerto } from '@/components/admin/CorreiosPerto';
 import { STORE } from '@/lib/content/store';
 import { melhorEnvioConfigurado } from '@/lib/frete/melhorenvio';
+import { OUTRAS, transportadorasDesligadas } from '@/lib/frete/transportadoras';
+import { FreteTransportadoras } from '@/components/admin/FreteTransportadoras';
 
 export const metadata = { title: 'Integrações · Uni Bolsas Admin' };
 export const dynamic = 'force-dynamic';
@@ -39,6 +41,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
     if (c.status === 'fulfilled') correios = c.value;
     else console.error('[integracoes] agências dos Correios:', c.reason instanceof Error ? c.reason.message : c.reason);
   }
+  const desligadas = comEnvio ? await transportadorasDesligadas(true) : [];
   const bling = blingConfigurado() ? await blingConectado().catch(() => ({ conectado: false })) : null;
 
   return (
@@ -67,6 +70,19 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
             </li>
           ))}
         </ul>
+
+        {comEnvio && (
+          <section id="frete" className="space-y-3 rounded-lg border bg-white p-4 text-sm">
+            <div>
+              <h2 className="text-base font-semibold">🚚 Frete no site · transportadoras</h2>
+              <p className="mt-1 text-stone-600">
+                O cliente sempre vê os Correios. Das outras, vê só a mais barata, e só quando ela custa pelo menos R$ 2 a menos. Se ele
+                escolher uma delas, você deixa a caixa num ponto dessa transportadora, não nos Correios: o endereço aparece no pedido.
+              </p>
+            </div>
+            <FreteTransportadoras outras={OUTRAS.map((t) => ({ chave: t.chave, nome: t.nome, ligada: !desligadas.includes(t.chave) }))} />
+          </section>
+        )}
 
         {comEnvio && (
           <section id="correios" className="space-y-3 rounded-lg border-2 border-amber-300 bg-amber-50/40 p-4 text-sm">
@@ -126,7 +142,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
 
         {comEnvio && (
           <details id="agencias" className="rounded-lg border bg-white p-4 text-sm">
-            <summary className="cursor-pointer font-medium">Outras transportadoras (Jadlog e outras · não aparecem no site hoje)</summary>
+            <summary className="cursor-pointer font-medium">Onde deixar as caixas das outras transportadoras (Jadlog, Loggi, J&T…)</summary>
             <p className="mt-2 mb-3 text-stone-600">
               Os Correios aceitam a caixa em qualquer agência. As outras transportadoras pedem, na compra da etiqueta, a agência onde a
               loja vai deixar a caixa. Escolha a de cada uma: vale para os próximos pedidos e aparece no pedido como &ldquo;Levar a caixa
