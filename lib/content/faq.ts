@@ -52,7 +52,7 @@ const FAQ_SITE = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: `Sim, para todo o Brasil, com seguro e rastreio, pelos Correios ou por uma transportadora quando sai mais barato. Calcule o frete pelo CEP na página da bolsa ou na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
+    a: `Sim, para todo o Brasil, com seguro e rastreio, pelos Correios ou por outra transportadora: calcule pelo CEP na página da bolsa ou na sacola e escolha a opção mais barata ou a mais rápida. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
   },
   {
     q: 'Em quanto tempo chega?',

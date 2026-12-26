@@ -131,7 +131,7 @@ export function DetalhePedido({
           const foto = fotoDaPeca(fotos, i);
           return (
             <li key={k}>
-              <span className="uni-detalhe-foto">{foto && <Image src={publicImageUrl(foto)} alt="" fill sizes="64px" />}</span>
+              <span className="uni-detalhe-foto">{foto && <Image src={publicImageUrl(foto)} alt="" fill sizes="72px" />}</span>
               <span className="uni-detalhe-nome">
                 <strong>{nome}</strong>
                 <small>

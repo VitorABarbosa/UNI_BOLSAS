@@ -193,6 +193,7 @@ export default async function PagarPage({
     <Caixa
       largo
       checkout
+      compra
       rotulo={`Pedido ${ref}`}
       titulo={<>{primeiroNome ? `Olá, ${primeiroNome}!` : 'Seu pedido'}</>}
       sub="Confira as peças, preencha seus dados e pague com Pix, cartão ou boleto."

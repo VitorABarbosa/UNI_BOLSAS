@@ -140,10 +140,8 @@ export function PagarLink({
     >
       <div className="uni-checkout-grade">
         <div className="uni-checkout-principal">
-          <section className="uni-conta-bloco is-primeiro">
-            <h2>
-              Peças <small className="uni-checkout-conta">{contarPecas(pecas)}</small>
-            </h2>
+          <section className="uni-fin-bloco">
+            <h2>Seu pedido</h2>
             <ul className="uni-checkout-linhas">
               {juntarIguais(itens).map((i, k) => (
                 <li key={k} className="uni-checkout-linha">
@@ -155,17 +153,19 @@ export function PagarLink({
                     {(i.cor || i.tamanho) && (
                       <span className="uni-checkout-linha-var">{[i.cor, i.tamanho && `Tam. ${i.tamanho}`].filter(Boolean).join(' · ')}</span>
                     )}
-                    <span className="uni-checkout-linha-preco">
-                      {i.preco === null ? contarPecas(i.qty) : `${i.qty} × ${formatPriceBRL(i.preco)}`}
-                    </span>
+                    <div className="uni-checkout-linha-acoes">
+                      <span className="uni-checkout-linha-preco">
+                        {i.preco === null ? contarPecas(i.qty) : `${i.qty} × ${formatPriceBRL(i.preco)}`}
+                      </span>
+                      <span className="uni-checkout-linha-total">{formatPriceBRL(i.subtotal)}</span>
+                    </div>
                   </div>
-                  <b className="uni-checkout-linha-total">{formatPriceBRL(i.subtotal)}</b>
                 </li>
               ))}
             </ul>
           </section>
 
-          <section className="uni-conta-bloco">
+          <section className="uni-fin-bloco">
             <h2>Seus dados</h2>
             <p className="uni-conta-pequeno">Vão na nota fiscal. Não precisa criar conta.</p>
             <div className="uni-conta-form">
@@ -184,7 +184,7 @@ export function PagarLink({
             </div>
           </section>
 
-          <section className="uni-conta-bloco">
+          <section className="uni-fin-bloco">
             <h2>{entrega === 'envio' ? 'Endereço de entrega' : 'Seu endereço'}</h2>
             <p className="uni-conta-pequeno">
               {entrega === 'envio'
@@ -208,10 +208,11 @@ export function PagarLink({
         </div>
 
         <aside className="uni-checkout-resumo">
-          <h2>Resumo do pedido</h2>
+          <div className="uni-couro">
+          <h2>Resumo</h2>
           <div className="uni-checkout-total">
             <div>
-              <span>Peças ({pecas})</span>
+              <span>{contarPecas(pecas)}</span>
               <span>{formatPriceBRL(somaDasPecas(itens))}</span>
             </div>
             <div>
@@ -224,14 +225,15 @@ export function PagarLink({
             </div>
           </div>
           {erro && (
-            <p className="uni-conta-aviso is-erro" role="alert">
+            <p className="uni-fin-erro" role="alert">
               {erro.msg}
             </p>
           )}
-          <button type="submit" className="uni-conta-btn uni-checkout-pagar" disabled={pagando || indo}>
+          <button type="submit" className="uni-btn-compra uni-checkout-pagar" disabled={pagando || indo}>
             {pagando || indo ? 'Abrindo o Mercado Pago…' : `Pagar ${formatPriceBRL(total)}`}
           </button>
-          <p className="uni-conta-pequeno uni-checkout-nota">
+          </div>
+          <p className="uni-checkout-nota">
             Pix, cartão ou boleto na tela segura do Mercado Pago. Os dados do cartão não passam pelo nosso site. Este link vale até {vence}.
             <br />
             Ao pagar, você concorda com os{' '}

@@ -4,12 +4,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BagIcon, CloseIcon, WhatsAppIcon } from '@/components/public/icons';
+import { BagIcon, CloseIcon, TrashIcon, WhatsAppIcon } from '@/components/public/icons';
 import { usePedido } from '@/hooks/usePedido';
 import { marcarEtapa, sendHit } from '@/lib/analytics/client';
 import { gaEvent } from '@/lib/analytics/google';
 import { AVISO_FRETE_GRATIS_A_PARTIR, DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, precoNoPix, TEM_MINIMO } from '@/lib/content/atacado';
-import { useNatal } from '@/lib/sazonal';
+import { corDaBolinha } from '@/lib/content/cores';
 import { formatPriceBRL } from '@/lib/format';
 import {
   abrirPedido,
@@ -33,6 +33,7 @@ import {
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { useContasVisiveis } from '@/components/public/conta/ContaBotao';
 import { waGeneral } from '@/lib/whatsapp';
+import type { LinhaDeFrete } from '@/components/public/frete/ListaFretes';
 import { CalculadoraFrete } from './CalculadoraFrete';
 import { nomeCurto } from '@/lib/content/nome-curto';
 
@@ -127,12 +128,14 @@ export function PedidoDrawer() {
      "Finalizar compra" e o WhatsApp fica só para dúvidas. Desligadas, tudo
      continua como sempre, pelo WhatsApp. */
   const compraNoSite = useContasVisiveis();
-  const natal = useNatal();
+  /** O frete marcado na sacola: entra no total antes mesmo do checkout. */
+  const [frete, setFrete] = useState<LinhaDeFrete | null>(null);
   // Sem pedido mínimo, a barra mostra o caminho até o frete grátis — mas só de
   // quem já está perto dele. Com poucas peças, mostra o preço no Pix.
   const faltaFrete = Math.max(0, FRETE_GRATIS_A_PARTIR - total);
   const progresso = TEM_MINIMO ? Math.min(1, pecas / PEDIDO_MINIMO) : Math.min(1, total / FRETE_GRATIS_A_PARTIR);
   const mostraCaminho = TEM_MINIMO || total >= AVISO_FRETE_GRATIS_A_PARTIR;
+  const valorFrete = compraNoSite && frete ? frete.preco : 0;
   const totalPix = items.reduce((s, i) => s + precoNoPix(i.unitPrice) * i.qty, 0);
   const pathname = usePathname() ?? '';
   const escondeBarra = SEM_BARRA.some((r) => pathname === r || pathname.startsWith(r.endsWith('/') ? r : r + '/'));
@@ -159,13 +162,13 @@ export function PedidoDrawer() {
         <div
           className={'uni-pedido-fixa' + (progresso >= 1 ? ' is-pronto' : '')}
           role="region"
-          aria-label="Seu pedido"
+          aria-label="Sua sacola"
         >
           <button
             type="button"
             className="uni-pedido-fixa-info"
             onClick={abrirPedido}
-            aria-label={`Ver pedido: ${pecas} ${pecas === 1 ? 'peça' : 'peças'}, ${formatPriceBRL(total)}`}
+            aria-label={`Ver sacola: ${pecas} ${pecas === 1 ? 'peça' : 'peças'}, ${formatPriceBRL(total)}`}
           >
             <span className="uni-pedido-fixa-icone" aria-hidden="true">
               <BagIcon size={18} />
@@ -176,7 +179,7 @@ export function PedidoDrawer() {
                 <strong>
                   {pecas} {pecas === 1 ? 'peça' : 'peças'}
                 </strong>{' '}
-                · <span className="uni-pedido-fixa-total">{formatPriceBRL(total)}</span>
+                <span className="uni-pedido-fixa-total">{formatPriceBRL(total)}</span>
               </span>
               <span className="uni-pedido-fixa-linha2">
                 {faltam > 0
@@ -200,11 +203,11 @@ export function PedidoDrawer() {
           </button>
           {compraNoSite && faltam === 0 ? (
             <Link href="/finalizar" className="uni-pedido-fixa-cta" onClick={() => marcarEtapa('finalizar')}>
-              Finalizar compra
+              Finalizar
             </Link>
           ) : (
-            <button type="button" className="uni-pedido-fixa-cta is-secundario" onClick={abrirPedido}>
-              {faltam === 0 ? 'Enviar pedido' : 'Ver pedido'}
+            <button type="button" className="uni-pedido-fixa-cta" onClick={abrirPedido}>
+              {faltam === 0 ? 'Enviar pedido' : 'Ver sacola'}
             </button>
           )}
         </div>
@@ -221,12 +224,21 @@ export function PedidoDrawer() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="uni-pedido-head">
-              <h2 id="uni-pedido-titulo">Seu pedido{natal ? ' 🎁' : ''}</h2>
+              <div>
+                <h2 id="uni-pedido-titulo">Sua sacola</h2>
+                {items.length > 0 && (
+                  <p className={'uni-pedido-sub' + (aviso ? ' is-ok' : '')} role="status">
+                    {aviso
+                      ? `${aviso.qty > 1 ? `${aviso.qty} peças adicionadas` : 'Peça adicionada'}`
+                      : `${pecas} ${pecas === 1 ? 'peça' : 'peças'}`}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 className="uni-pedido-close"
                 onClick={fechar}
-                aria-label="Fechar pedido"
+                aria-label="Fechar sacola"
               >
                 <CloseIcon size={18} />
               </button>
@@ -235,22 +247,13 @@ export function PedidoDrawer() {
             {items.length === 0 ? (
               <div className="uni-pedido-vazio">
                 <BagIcon size={40} />
-                <p>
-                  Seu pedido está vazio. Escolha as peças no catálogo e toque em
-                  “Adicionar”.
-                </p>
+                <p>Ainda não tem nenhuma bolsa aqui.</p>
                 <Link href="/#catalogo" className="uni-pedido-btn" onClick={fechar}>
-                  Ver catálogo
+                  Ver as bolsas
                 </Link>
               </div>
             ) : (
               <>
-                {aviso && (
-                  <p className="uni-pedido-ok" role="status">
-                    <span aria-hidden="true">✓</span>
-                    {aviso.qty > 1 ? `${aviso.qty} peças adicionadas` : 'Peça adicionada'} à sua sacola
-                  </p>
-                )}
                 {mostraCaminho && (
                   <div className="uni-pedido-meta">
                     <p>
@@ -282,7 +285,7 @@ export function PedidoDrawer() {
                     aria-valuenow={Math.round(progresso * 100)}
                     aria-label={TEM_MINIMO ? 'Pedido mínimo' : 'Caminho até o frete grátis'}
                   >
-                    <span style={{ transform: `scaleX(${progresso})` }} />
+                    <span style={{ clipPath: `inset(0 ${(1 - progresso) * 100}% 0 0)` }} />
                   </div>
                 </div>
                 )}
@@ -313,7 +316,7 @@ export function PedidoDrawer() {
                                 src={publicImageUrl(item.image)}
                                 alt=""
                                 fill
-                                sizes="72px"
+                                sizes="112px"
                               />
                             )}
                           </Link>
@@ -325,55 +328,32 @@ export function PedidoDrawer() {
                             >
                               {nomeCurto(item.name)}
                             </Link>
-                            {v && <span className="uni-pedido-item-var">{v}</span>}
-                            <span className="uni-pedido-item-preco">
-                              {formatPriceBRL(item.unitPrice)} cada
-                            </span>
+                            {v && (
+                              <span className="uni-pedido-item-var">
+                                <i style={{ background: corDaBolinha(item.colorName) }} aria-hidden="true" />
+                                {v}
+                              </span>
+                            )}
                             <div className="uni-pedido-item-acoes">
-                              <div
-                                className="uni-qty is-small"
-                                role="group"
-                                aria-label={`Quantidade de ${nomeCurto(item.name)}`}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => mudarQuantidade(item.key, item.qty - 1)}
-                                  aria-label="Diminuir quantidade"
-                                >
-                                  −
-                                </button>
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  min={1}
-                                  max={QTD_MAXIMA}
-                                  value={item.qty}
-                                  onChange={(e) => {
-                                    const n = Number(e.target.value);
-                                    if (n >= 1) mudarQuantidade(item.key, n);
-                                  }}
-                                  aria-label="Quantidade"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => mudarQuantidade(item.key, item.qty + 1)}
-                                  aria-label="Aumentar quantidade"
-                                >
-                                  +
-                                </button>
-                              </div>
-                              <button
-                                type="button"
-                                className="uni-pedido-remover"
-                                onClick={() => removerDoPedido(item.key)}
-                              >
-                                Remover
-                              </button>
+                              <Quantidade
+                                nome={nomeCurto(item.name)}
+                                qty={item.qty}
+                                aoMudar={(n) => mudarQuantidade(item.key, n)}
+                              />
+                              <span className="uni-pedido-item-sub">
+                                {formatPriceBRL(item.qty * item.unitPrice)}
+                                {item.qty > 1 && <small>{formatPriceBRL(item.unitPrice)} cada</small>}
+                              </span>
                             </div>
                           </div>
-                          <span className="uni-pedido-item-sub">
-                            {formatPriceBRL(item.qty * item.unitPrice)}
-                          </span>
+                          <button
+                            type="button"
+                            className="uni-pedido-remover"
+                            onClick={() => removerDoPedido(item.key)}
+                            aria-label={`Remover ${nomeCurto(item.name)}`}
+                          >
+                            <TrashIcon size={18} />
+                          </button>
                         </li>
                       );
                     })}
@@ -403,17 +383,15 @@ export function PedidoDrawer() {
                   </div>
                   )}
                   <div className="uni-pedido-extras">
-                    {compraNoSite && <CalculadoraFrete items={items} lugar="sacola" />}
+                    {compraNoSite && <CalculadoraFrete items={items} lugar="sacola" aoMudar={setFrete} />}
                     {compraNoSite && <AvisoNavegadorDeApp items={items} />}
-                    <p className="uni-pedido-obs">
-                      {compraNoSite
-                        ? 'Pode misturar modelos e cores. Pix, cartão ou boleto no próximo passo.'
-                        : 'Preços do site. Disponibilidade e frete são confirmados na conversa.'}
-                    </p>
+                    {!compraNoSite && (
+                      <p className="uni-pedido-obs">Preços do site. Disponibilidade e frete são confirmados na conversa.</p>
+                    )}
                     <div className="uni-pedido-links">
                       {compraNoSite && (
                         <a href={waGeneral} target="_blank" rel="noopener noreferrer" className="uni-pedido-duvida">
-                          Dúvidas? Fale no WhatsApp
+                          Dúvidas no WhatsApp
                         </a>
                       )}
                       {!enviado && (
@@ -421,24 +399,36 @@ export function PedidoDrawer() {
                           type="button"
                           className="uni-pedido-limpar"
                           onClick={() => {
-                            if (window.confirm('Tirar todas as peças do pedido?')) {
+                            if (window.confirm('Tirar todas as peças da sacola?')) {
                               limparPedido();
                             }
                           }}
                         >
-                          Limpar pedido
+                          Esvaziar sacola
                         </button>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="uni-pedido-foot">
+                <div className="uni-pedido-foot uni-couro">
                   <div className="uni-pedido-total">
                     <span>
-                      Total estimado · {pecas} {pecas === 1 ? 'peça' : 'peças'}
+                      Total
+                      {compraNoSite && (
+                        <small>
+                          {frete
+                            ? frete.preco === 0
+                              ? `${frete.nome}, grátis`
+                              : `com frete ${frete.nome}, ${formatPriceBRL(frete.preco)}`
+                            : 'sem o frete'}
+                        </small>
+                      )}
                     </span>
-                    <strong>{formatPriceBRL(total)}</strong>
+                    <strong>
+                      {formatPriceBRL(total + valorFrete)}
+                      {compraNoSite && DESCONTO_PIX > 0 && <small>{formatPriceBRL(totalPix + valorFrete)} no Pix</small>}
+                    </strong>
                   </div>
                   {/* Sem mínimo, o topo da sacola já mostra o caminho até o frete grátis. */}
                   {compraNoSite && TEM_MINIMO && (
@@ -530,6 +520,32 @@ export function PedidoDrawer() {
   );
 }
 
+/** Menos, número e mais. O "menos" para em 1: tirar é na lixeira. */
+export function Quantidade({ nome, qty, aoMudar }: { nome: string; qty: number; aoMudar: (n: number) => void }) {
+  return (
+    <div className="uni-qty is-small" role="group" aria-label={`Quantidade de ${nome}`}>
+      <button type="button" onClick={() => aoMudar(qty - 1)} aria-label="Diminuir quantidade" disabled={qty <= 1}>
+        −
+      </button>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={QTD_MAXIMA}
+        value={qty}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          if (n >= 1) aoMudar(n);
+        }}
+        aria-label="Quantidade"
+      />
+      <button type="button" onClick={() => aoMudar(qty + 1)} aria-label="Aumentar quantidade">
+        +
+      </button>
+    </div>
+  );
+}
+
 /** O ícone do pedido no cabeçalho, com a contagem de peças. */
 export function PedidoBotao({ className }: { className?: string }) {
   const items = usePedido();
@@ -541,8 +557,8 @@ export function PedidoBotao({ className }: { className?: string }) {
       onClick={abrirPedido}
       aria-label={
         pecas > 0
-          ? `Abrir pedido, ${pecas} ${pecas === 1 ? 'peça' : 'peças'}`
-          : 'Abrir pedido'
+          ? `Abrir sacola, ${pecas} ${pecas === 1 ? 'peça' : 'peças'}`
+          : 'Abrir sacola'
       }
     >
       <BagIcon size={20} />

@@ -32,7 +32,7 @@ const SWIPE_THRESHOLD = 45;
 const isVideo = (s: HeroSlide) => s.video != null;
 
 export function HeroCarousel() {
-  // Os slides de hoje (o de Natal tem data pra sair). Calculado uma vez por
+  // Os slides de hoje (alguns têm data pra entrar e sair). Calculado uma vez por
   // visita: a home é refeita a cada minuto, então o HTML já vem com a lista do dia.
   const [HERO_SLIDES] = useState(() => slidesNoAr());
   const advanceMsFor = useCallback(
