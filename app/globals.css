@@ -5303,11 +5303,12 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-lb-palco { transition: none; }
 }
 
-/* Frete na sacola (FreteNaSacola): CEP → opções mais baratas + retirada. */
-.uni-frete-sacola { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--color-whisper); }
-.uni-frete-sacola-linha { display: flex; align-items: center; gap: 8px; }
-.uni-frete-sacola-linha label { flex: 1; font-size: 13px; color: var(--color-ink); }
-.uni-frete-sacola-linha input {
+/* Frete pelo CEP (CalculadoraFrete), na sacola e na página da bolsa: opções
+   mais baratas + retirada. */
+.uni-frete.is-sacola { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--color-whisper); }
+.uni-frete-linha { display: flex; align-items: center; gap: 8px; }
+.uni-frete-linha label { flex: 1; font-size: 13px; color: var(--color-ink); }
+.uni-frete-linha input {
   width: 118px;
   height: 40px;
   padding: 0 10px;
@@ -5317,7 +5318,7 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   font-size: 16px; /* 16px: o iPhone não dá zoom ao tocar */
   letter-spacing: 0.04em;
 }
-.uni-frete-sacola-linha button {
+.uni-frete-linha button {
   height: 40px;
   min-width: 48px;
   padding: 0 12px;
@@ -5327,12 +5328,27 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   font-size: 12px;
   letter-spacing: 0.12em;
 }
-.uni-frete-sacola-linha button:disabled { opacity: 0.45; }
-.uni-frete-sacola-res { margin-top: 10px; font-size: 13px; }
-.uni-frete-sacola-res ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.uni-frete-sacola-res li { display: flex; justify-content: space-between; gap: 12px; color: var(--color-ink); }
-.uni-frete-sacola-res small { color: var(--color-stone); }
-.uni-frete-sacola-res p { margin: 0; color: var(--color-stone); }
+.uni-frete-linha button:disabled { opacity: 0.45; }
+.uni-frete-res:not(:empty) { margin-top: 10px; font-size: 13px; }
+.uni-frete-res ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.uni-frete-res li { display: flex; justify-content: space-between; gap: 12px; color: var(--color-ink); }
+.uni-frete-res small { color: var(--color-stone); }
+.uni-frete-res p { margin: 0; color: var(--color-stone); }
+/* Na página da bolsa: logo abaixo do "Comprar", no mesmo tom do prazo de postagem. */
+.uni-frete.is-peca {
+  padding: 12px 14px;
+  border: 1px solid var(--color-whisper);
+  background: #fff;
+  font-family: var(--font-sans);
+}
+.uni-frete.is-peca .uni-frete-linha { flex-wrap: wrap; }
+.uni-frete.is-peca .uni-frete-linha label { flex: 1 0 100%; font-size: 14px; font-weight: 600; }
+.uni-frete.is-peca .uni-frete-linha input { flex: 1; min-width: 0; height: 44px; }
+.uni-frete.is-peca .uni-frete-linha input::placeholder { font-family: var(--font-sans); letter-spacing: 0; }
+.uni-frete.is-peca .uni-frete-linha button { height: 44px; padding: 0 16px; letter-spacing: 0.04em; }
+.uni-frete.is-peca .uni-frete-res { font-size: 14px; }
+.uni-frete.is-peca .uni-frete-res li { align-items: baseline; }
+.uni-frete.is-peca .uni-frete-res strong { white-space: nowrap; }
 .uni-pedido-app { margin-bottom: 14px; padding: 12px; border: 1px dashed var(--color-whisper); background: #fff; font-size: 12.5px; line-height: 1.45; color: var(--color-stone); }
 .uni-pedido-app p { margin: 0 0 8px; }
 .uni-pedido-app button { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -5347,7 +5363,7 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   color: var(--color-ink);
 }
 .uni-pedido-gratis.is-ok { background: #e7f1ea; color: #2F6B3E; font-weight: 600; }
-.uni-frete-sacola-res s,
+.uni-frete-res s,
 .uni-checkout-opcao em s { margin-right: 4px; font-weight: 400; opacity: 0.55; }
 
 /* Dúvidas rápidas na página da peça (antes de mandar pro WhatsApp). */
@@ -5399,8 +5415,8 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
 }
 .uni-postagem strong { color: #2F6B3E; font-size: 14px; }
 .uni-postagem strong::before { content: '⚡ '; }
-.uni-frete-sacola-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--color-stone); }
-.uni-frete-sacola-nota strong { color: #2F6B3E; }
+.uni-frete-res .uni-frete-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--color-stone); }
+.uni-frete-nota strong { color: #2F6B3E; }
 .uni-hero-facts li.is-destaque strong { color: #2F6B3E; }
 
 /* Topo só com o filme: sem o bloco de texto, menos respiro em volta. */
@@ -5614,6 +5630,7 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   font-weight: 400;
   color: var(--color-ink);
 }
+.uni-pdp-nome-completo { margin: 0 0 12px; font-family: var(--font-sans); font-size: 14px; line-height: 1.5; font-weight: 600; color: var(--color-ink); }
 .uni-pdp-buybar { transition: transform 0.25s ease, opacity 0.25s ease; }
 .uni-pdp-buybar.is-escondida { transform: translateY(110%); opacity: 0; pointer-events: none; }
 @media (max-width: 768px) {

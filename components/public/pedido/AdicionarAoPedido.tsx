@@ -5,12 +5,13 @@ import { marcarEtapa } from '@/lib/analytics/client';
 import { BagIcon, WhatsAppIcon } from '@/components/public/icons';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { usePedido } from '@/hooks/usePedido';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, PEDIDO_MINIMO_FRASE, POSTAGEM, DESCONTO_PIX, PRECO_DE_ATACADO, TEM_MINIMO } from '@/lib/content/atacado';
+import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, PEDIDO_MINIMO_FRASE, POSTAGEM, DESCONTO_PIX, TEM_MINIMO } from '@/lib/content/atacado';
 import { formatPriceBRL } from '@/lib/format';
 import { adicionarAoPedido, abrirPedido, itemKey, QTD_MAXIMA } from '@/lib/pedido';
 import { productPrice, type ShopeePricing } from '@/lib/product-price';
 import { waProduct } from '@/lib/whatsapp';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
+import { CalculadoraFrete } from './CalculadoraFrete';
 import type { Database } from '@/types/db';
 
 type ProductRow = Database['public']['Tables']['products']['Row'];
@@ -130,9 +131,15 @@ export function AdicionarAoPedido({
             </button>
           </>
         ) : (
-          <>{TEM_MINIMO ? `Pedido mínimo de ${PEDIDO_MINIMO} peças, somando todos os modelos.` : `${PRECO_DE_ATACADO}. Lojista? Leve quantas quiser.`}</>
+          <>{TEM_MINIMO ? `Pedido mínimo de ${PEDIDO_MINIMO} peças, somando todos os modelos.` : 'Lojista? Mesmo preço de atacado em qualquer quantidade, com nota fiscal.'}</>
         )}
       </p>
+      {COMPRA_NO_SITE && !esgotada && (
+        <CalculadoraFrete
+          lugar="peca"
+          items={[{ productId: product.id, colorName: color?.name ?? null, size: size ?? null, qty }]}
+        />
+      )}
       {COMPRA_NO_SITE && (
         <p className="uni-postagem">
           <strong>{POSTAGEM}</strong>
@@ -157,7 +164,7 @@ export function AdicionarAoPedido({
             <dd>Pode. Compre em qualquer quantidade, misturando modelos e cores, com nota fiscal.</dd>
             <dt>Quanto fica o frete?</dt>
             <dd>
-              Calcule pelo CEP na sacola, antes de criar conta. Acima de {formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças, o frete pelos
+              Coloque o seu CEP logo acima, embaixo do botão Comprar, sem precisar de cadastro. Acima de {formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças, o frete pelos
               Correios é grátis. Ou retire grátis no Brás.
             </dd>
             <dt>Em quanto tempo chega?</dt>

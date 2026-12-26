@@ -8,7 +8,8 @@ import { AdicionarAoPedido } from '@/components/public/pedido/AdicionarAoPedido'
 import { corEsgotada } from '@/lib/esgotadas';
 import { cardCoverImage } from '@/lib/product-images';
 import { productPrice } from '@/lib/product-price';
-import { DESCONTO_PIX, PEDIDO_MINIMO_FRASE, PRECO_DE_ATACADO, precoNoPix } from '@/lib/content/atacado';
+import { DESCONTO_PIX, PEDIDO_MINIMO_FRASE, PRECO_DE_TODOS, precoNoPix } from '@/lib/content/atacado';
+import { nomeCurto } from '@/lib/content/nome-curto';
 import { formatPriceBRL } from '@/lib/format';
 import { SITE_URL } from '@/lib/seo';
 import { BotaoFavoritar } from '@/components/public/favoritos/BotaoFavorito';
@@ -42,7 +43,7 @@ export function ProductInfo({
         {product.category?.label ?? ''}
         {product.badge ? ' · ' + product.badge : ''}
       </div>
-      <h1 className="uni-pdp-name">{product.name}</h1>
+      <h1 className="uni-pdp-name">{nomeCurto(product.name)}</h1>
       <div className="uni-qv-price-row">
         <span className="uni-qv-price">{price.currentLabel}</span>
         {price.originalLabel && (
@@ -60,7 +61,7 @@ export function ProductInfo({
           </span>
         )}
         <span className="uni-qv-price-w">
-          {product.price_wholesale ? `Atacado · ${product.price_wholesale}` : `${PRECO_DE_ATACADO} · varejo e atacado`}
+          {product.price_wholesale ? `Atacado · ${product.price_wholesale}` : PRECO_DE_TODOS}
         </span>
       </div>
       <div className="uni-pdp-acoes">
@@ -109,9 +110,10 @@ export function ProductInfo({
       />
       {/* Descrição DEPOIS da cor e do botão: as da Shopee são longas e, no
           celular, empurravam a escolha da cor e o "Comprar" pra muito longe. */}
-      {[product.description, product.tagline, product.dimensions, product.weight, product.material].some((v) => v?.trim()) && (
+      {[nomeCurto(product.name) !== product.name ? product.name : null, product.description, product.tagline, product.dimensions, product.weight, product.material].some((v) => v?.trim()) && (
         <section className="uni-pdp-descricao" aria-label="Descrição da peça">
           <h2 className="uni-pdp-descricao-titulo">Sobre a peça</h2>
+          {nomeCurto(product.name) !== product.name && <p className="uni-pdp-nome-completo">{product.name}</p>}
           <FichaPeca ficha={product} resumida limite={{ chars: 320, linhas: 6 }} />
         </section>
       )}

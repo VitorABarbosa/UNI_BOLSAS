@@ -13,7 +13,8 @@ import { cardCoverImage, galleryImages } from '@/lib/product-images';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { PEDIDO_CONTINUAR_EVENT } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
-import { DESCONTO_PIX, PEDIDO_MINIMO_FRASE, PRECO_DE_ATACADO, precoNoPix } from '@/lib/content/atacado';
+import { DESCONTO_PIX, PEDIDO_MINIMO_FRASE, PRECO_DE_TODOS, precoNoPix } from '@/lib/content/atacado';
+import { nomeCurto } from '@/lib/content/nome-curto';
 import { formatPriceBRL } from '@/lib/format';
 import { SITE_URL } from '@/lib/seo';
 import { BotaoFavoritar } from '@/components/public/favoritos/BotaoFavorito';
@@ -209,7 +210,7 @@ export function QuickView({
             {product.category?.label ?? ''}
             {product.badge ? ' · ' + product.badge : ''}
           </div>
-          <h2 className="uni-qv-name">{product.name}</h2>
+          <h2 className="uni-qv-name">{nomeCurto(product.name)}</h2>
           <div className="uni-qv-price-row">
             <span className="uni-qv-price">{price.currentLabel}</span>
             {price.originalLabel && (
@@ -224,7 +225,7 @@ export function QuickView({
               </span>
           )}
           <span className="uni-qv-price-w">
-              {product.price_wholesale ? `Atacado · ${product.price_wholesale}` : `${PRECO_DE_ATACADO} · varejo e atacado`}
+              {product.price_wholesale ? `Atacado · ${product.price_wholesale}` : PRECO_DE_TODOS}
             </span>
           </div>
           <div className="uni-pdp-acoes">

@@ -1,5 +1,6 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { leituraValida, semLeituras, type Leitura, type LeiturasDaPagina } from './leitura';
 import { RETAIN_DAYS } from './policy';
 
 /**
@@ -59,16 +60,16 @@ export function spDayHour(d: Date = new Date()): { day: string; hour: string } {
   };
 }
 
-/** Tipo de evento: página vista, clique no WhatsApp ou etapa da compra. */
-export type HitKind = 'view' | 'wa' | 'etapa';
+/** Tipo de evento: página vista, clique no WhatsApp, etapa da compra ou leitura da página da bolsa. */
+export type HitKind = 'view' | 'wa' | 'etapa' | 'leitura';
 
 /**
  * Etapas do caminho de compra, contadas uma vez por visita (o navegador só
  * avisa a primeira de cada; cadastro e pagamento são contados no servidor).
  */
-export const ETAPAS = ['detalhe', 'sacola', 'finalizar', 'cadastro', 'pagamento'] as const;
+export const ETAPAS = ['detalhe', 'frete', 'sacola', 'finalizar', 'cadastro', 'pagamento'] as const;
 export type Etapa = (typeof ETAPAS)[number];
-const LETRA_DA_ETAPA: Record<Etapa, string> = { detalhe: 'd', sacola: 's', finalizar: 'f', cadastro: 'c', pagamento: 'p' };
+const LETRA_DA_ETAPA: Record<Etapa, string> = { detalhe: 'd', frete: 'r', sacola: 's', finalizar: 'f', cadastro: 'c', pagamento: 'p' };
 const ETAPA_DA_LETRA = Object.fromEntries(Object.entries(LETRA_DA_ETAPA).map(([e, l]) => [l, e])) as Record<string, Etapa>;
 
 export type Hit = {
@@ -83,6 +84,8 @@ export type Hit = {
   kind: HitKind;
   /** Só quando kind = 'etapa'. */
   etapa?: Etapa;
+  /** Só quando kind = 'leitura'. */
+  leitura?: Leitura;
   /** true quando o id acabou de ser criado (primeira visita com cookie). */
   isNew: boolean;
 };
@@ -108,6 +111,8 @@ export type DaySummary = {
   returning: number;
   /** Quantas visitas chegaram a cada etapa da compra. */
   etapas: Record<string, number>;
+  /** Tempo e rolagem na página de cada bolsa. */
+  leituras: Record<string, LeiturasDaPagina>;
 };
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
@@ -132,6 +137,7 @@ export const emptyDay = (): DaySummary => ({
   newVisitors: 0,
   returning: 0,
   etapas: {},
+  leituras: {},
 });
 
 async function ensureBucket(
@@ -163,10 +169,12 @@ export async function recordHit(hit: Hit): Promise<void> {
     // do objeto ("Invalid key"), e com isso toda visita sem referrer ou sem
     // cookie aceito era descartada em silêncio. A primeira letra do 2º campo
     // é o tipo do evento, a segunda diz se o visitante é novo (n), recorrente
-    // (r) ou sem cookie (-).
-    const flags =
-      (hit.kind === 'wa' ? 'w' : hit.kind === 'etapa' && hit.etapa ? LETRA_DA_ETAPA[hit.etapa] : 'v') +
-      (hit.vid ? (hit.isNew ? 'n' : 'r') : '-');
+    // (r) ou sem cookie (-). A leitura é "l" + faixa de tempo + parte da
+    // página, sempre sem visitante: é só uma soma por bolsa.
+    const flags = hit.leitura
+      ? `l${hit.leitura.tempo}${hit.leitura.parte}`
+      : (hit.kind === 'wa' ? 'w' : hit.kind === 'etapa' && hit.etapa ? LETRA_DA_ETAPA[hit.etapa] : 'v') +
+        (hit.vid ? (hit.isNew ? 'n' : 'r') : '-');
     const name = [
       Date.now().toString(36) + rand,
       flags,
@@ -225,6 +233,16 @@ function parseRawName(name: string, into: DaySummary): void {
   const etapa = ETAPA_DA_LETRA[flags[0] ?? ''];
   if (etapa) {
     into.etapas[etapa] = (into.etapas[etapa] ?? 0) + 1;
+    return;
+  }
+
+  if (flags[0] === 'l') {
+    const l = leituraValida(Number(flags[1]), Number(flags[2]));
+    const p = unb64(path);
+    if (!l || !p) return;
+    const soma = (into.leituras[p] ??= semLeituras());
+    soma.tempo[l.tempo]! += 1;
+    soma.parte[l.parte]! += 1;
     return;
   }
 

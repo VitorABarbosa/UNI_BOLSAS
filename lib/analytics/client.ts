@@ -1,4 +1,8 @@
 import { gaEvent } from './google';
+import type { Leitura } from './leitura';
+
+/** Etapas que o navegador avisa; as outras o servidor conta. */
+type EtapaDoNavegador = 'detalhe' | 'frete' | 'sacola' | 'finalizar';
 
 /**
  * Avisos de medição mandados pelo navegador. Não roda no servidor.
@@ -14,7 +18,7 @@ export function sendHit(body: {
   path: string;
   ref?: string;
   kind?: 'view' | 'wa' | 'consent' | 'etapa';
-  etapa?: 'detalhe' | 'sacola' | 'finalizar';
+  etapa?: EtapaDoNavegador;
 }): void {
   // O mesmo clique vai pros dois lugares: pro painel da casa, que conta até
   // quem recusou cookies, e pro Google Analytics, onde ele fecha o funil
@@ -32,11 +36,11 @@ export function sendHit(body: {
 }
 
 /**
- * Etapa do caminho de compra (abriu uma peça, pôs na sacola, tocou em
- * finalizar). Avisada uma vez por visita: o painel conta quantas visitas
+ * Etapa do caminho de compra (abriu uma peça, calculou o frete, pôs na sacola,
+ * tocou em finalizar). Avisada uma vez por visita: o painel conta quantas visitas
  * chegaram em cada etapa, não quantos cliques.
  */
-export function marcarEtapa(etapa: 'detalhe' | 'sacola' | 'finalizar'): void {
+export function marcarEtapa(etapa: EtapaDoNavegador): void {
   try {
     const chave = `uni-etapa-${etapa}`;
     if (window.sessionStorage.getItem(chave)) return;
@@ -46,4 +50,23 @@ export function marcarEtapa(etapa: 'detalhe' | 'sacola' | 'finalizar'): void {
   }
   gaEvent(`etapa_${etapa}`, {});
   sendHit({ path: window.location.pathname, kind: 'etapa', etapa });
+}
+
+/**
+ * Tempo e rolagem na página da bolsa (MedeLeitura). Vai por `sendBeacon`, que
+ * é feito pra isto: a página está fechando e um `fetch` comum se perderia.
+ */
+export function enviarLeitura(path: string, leitura: Leitura): void {
+  const corpo = JSON.stringify({ path, kind: 'leitura', ...leitura });
+  try {
+    if (navigator.sendBeacon?.('/api/hit', new Blob([corpo], { type: 'application/json' }))) return;
+  } catch {
+    /* navegador sem sendBeacon: tenta o fetch */
+  }
+  void fetch('/api/hit', {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'content-type': 'application/json' },
+    body: corpo,
+  }).catch(() => {});
 }

@@ -8,7 +8,7 @@ import { BagIcon, CloseIcon, WhatsAppIcon } from '@/components/public/icons';
 import { usePedido } from '@/hooks/usePedido';
 import { marcarEtapa, sendHit } from '@/lib/analytics/client';
 import { gaEvent } from '@/lib/analytics/google';
-import { FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, TEM_MINIMO } from '@/lib/content/atacado';
+import { AVISO_FRETE_GRATIS_A_PARTIR, DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, precoNoPix, TEM_MINIMO } from '@/lib/content/atacado';
 import { useNatal } from '@/lib/sazonal';
 import { formatPriceBRL } from '@/lib/format';
 import {
@@ -33,7 +33,8 @@ import {
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { useContasVisiveis } from '@/components/public/conta/ContaBotao';
 import { waGeneral } from '@/lib/whatsapp';
-import { FreteNaSacola } from './FreteNaSacola';
+import { CalculadoraFrete } from './CalculadoraFrete';
+import { nomeCurto } from '@/lib/content/nome-curto';
 
 /** Páginas em que a barra do pedido sairia do caminho (ou já é o próprio pedido). */
 const SEM_BARRA = ['/finalizar', '/pedido/', '/pagar/', '/conta'];
@@ -127,9 +128,12 @@ export function PedidoDrawer() {
      continua como sempre, pelo WhatsApp. */
   const compraNoSite = useContasVisiveis();
   const natal = useNatal();
-  // Sem pedido mínimo, a barra mostra o caminho até o frete grátis.
+  // Sem pedido mínimo, a barra mostra o caminho até o frete grátis — mas só de
+  // quem já está perto dele. Com poucas peças, mostra o preço no Pix.
   const faltaFrete = Math.max(0, FRETE_GRATIS_A_PARTIR - total);
   const progresso = TEM_MINIMO ? Math.min(1, pecas / PEDIDO_MINIMO) : Math.min(1, total / FRETE_GRATIS_A_PARTIR);
+  const mostraCaminho = TEM_MINIMO || total >= AVISO_FRETE_GRATIS_A_PARTIR;
+  const totalPix = items.reduce((s, i) => s + precoNoPix(i.unitPrice) * i.qty, 0);
   const pathname = usePathname() ?? '';
   const escondeBarra = SEM_BARRA.some((r) => pathname === r || pathname.startsWith(r.endsWith('/') ? r : r + '/'));
 
@@ -179,13 +183,19 @@ export function PedidoDrawer() {
                   ? `Falta${faltam === 1 ? '' : 'm'} ${faltam} ${faltam === 1 ? 'peça' : 'peças'} (qualquer modelo) pro mínimo de ${PEDIDO_MINIMO}`
                   : TEM_MINIMO
                     ? 'Pedido mínimo atingido ✓'
-                    : faltaFrete > 0
-                      ? `Faltam ${formatPriceBRL(faltaFrete)} pro frete grátis`
-                      : 'Frete grátis pelos Correios ✓'}
+                    : !mostraCaminho
+                      ? compraNoSite && DESCONTO_PIX > 0
+                        ? `${formatPriceBRL(totalPix)} no Pix`
+                        : 'Toque para ver'
+                      : faltaFrete > 0
+                        ? `Faltam ${formatPriceBRL(faltaFrete)} pro frete grátis`
+                        : 'Frete grátis pelos Correios ✓'}
               </span>
-              <span className="uni-pedido-fixa-progresso" aria-hidden="true">
-                <span style={{ width: `${progresso * 100}%` }} />
-              </span>
+              {mostraCaminho && (
+                <span className="uni-pedido-fixa-progresso" aria-hidden="true">
+                  <span style={{ width: `${progresso * 100}%` }} />
+                </span>
+              )}
             </span>
           </button>
           {compraNoSite && faltam === 0 ? (
@@ -241,26 +251,27 @@ export function PedidoDrawer() {
                     {aviso.qty > 1 ? `${aviso.qty} peças adicionadas` : 'Peça adicionada'} à sua sacola
                   </p>
                 )}
-                <div className="uni-pedido-meta">
-                  <p>
-                    {faltam > 0 ? (
-                      <>
-                        Faltam <strong>{faltam}</strong>{' '}
-                        {faltam === 1 ? 'peça' : 'peças'} pro pedido mínimo de{' '}
-                        {PEDIDO_MINIMO}.
-                      </>
-                    ) : TEM_MINIMO ? (
-                      <>
-                        Pedido mínimo atingido · <strong>{pecas} peças</strong>
-                      </>
-                    ) : faltaFrete > 0 ? (
-                      <>
-                        Faltam <strong>{formatPriceBRL(faltaFrete)}</strong> pro frete grátis pelos Correios.
-                      </>
-                    ) : (
-                      <>
-                        <strong>Frete grátis</strong> pelos Correios ✓
-                      </>
+                {mostraCaminho && (
+                  <div className="uni-pedido-meta">
+                    <p>
+                      {faltam > 0 ? (
+                        <>
+                          Faltam <strong>{faltam}</strong>{' '}
+                          {faltam === 1 ? 'peça' : 'peças'} pro pedido mínimo de{' '}
+                          {PEDIDO_MINIMO}.
+                        </>
+                      ) : TEM_MINIMO ? (
+                        <>
+                          Pedido mínimo atingido · <strong>{pecas} peças</strong>
+                        </>
+                      ) : faltaFrete > 0 ? (
+                        <>
+                          Faltam <strong>{formatPriceBRL(faltaFrete)}</strong> pro frete grátis pelos Correios.
+                        </>
+                      ) : (
+                        <>
+                          <strong>Frete grátis</strong> pelos Correios ✓
+                        </>
                     )}
                   </p>
                   <div
@@ -274,6 +285,7 @@ export function PedidoDrawer() {
                     <span style={{ transform: `scaleX(${progresso})` }} />
                   </div>
                 </div>
+                )}
 
                 {/* Peças, frete e o resto rolam juntos; no rodapé fica só o
                     total e os dois botões. Com o frete e os links também
@@ -311,7 +323,7 @@ export function PedidoDrawer() {
                               className="uni-pedido-item-nome"
                               onClick={fecharTudo}
                             >
-                              {item.name}
+                              {nomeCurto(item.name)}
                             </Link>
                             {v && <span className="uni-pedido-item-var">{v}</span>}
                             <span className="uni-pedido-item-preco">
@@ -321,7 +333,7 @@ export function PedidoDrawer() {
                               <div
                                 className="uni-qty is-small"
                                 role="group"
-                                aria-label={`Quantidade de ${item.name}`}
+                                aria-label={`Quantidade de ${nomeCurto(item.name)}`}
                               >
                                 <button
                                   type="button"
@@ -391,7 +403,7 @@ export function PedidoDrawer() {
                   </div>
                   )}
                   <div className="uni-pedido-extras">
-                    {compraNoSite && <FreteNaSacola items={items} />}
+                    {compraNoSite && <CalculadoraFrete items={items} lugar="sacola" />}
                     {compraNoSite && <AvisoNavegadorDeApp items={items} />}
                     <p className="uni-pedido-obs">
                       {compraNoSite

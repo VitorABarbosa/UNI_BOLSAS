@@ -13,6 +13,8 @@ import {
   variacao,
 } from '@/lib/analytics/resumo';
 import { RETAIN_DAYS } from '@/lib/analytics/policy';
+import { FAIXAS_DE_TEMPO, PARTES_DA_PAGINA, semLeituras, somarLeituras, type LeiturasDaPagina } from '@/lib/analytics/leitura';
+import { nomeCurto } from '@/lib/content/nome-curto';
 import { carregarPedidos } from '@/lib/admin/pedidos';
 
 export const metadata = {
@@ -124,6 +126,8 @@ export default async function DadosPage({ searchParams }: { searchParams: Promis
           <>
             <Funil etapas={atual.etapas} pagos={pagos} />
 
+            <Leitura leituras={atual.leituras} rotulo={rotulo} />
+
             <Card>
               <CardHeader className="flex-row items-baseline justify-between gap-3 space-y-0 pb-1">
                 <CardTitle className="font-serif text-lg font-normal text-ink">Visitas por dia</CardTitle>
@@ -223,6 +227,8 @@ export default async function DadosPage({ searchParams }: { searchParams: Promis
                 <li>· celular ou computador</li>
                 <li>· site de origem (só o domínio)</li>
                 <li>· clique no WhatsApp e em qual peça</li>
+                <li>· etapas da compra: abrir a bolsa, calcular o frete, sacola, finalizar</li>
+                <li>· na página da bolsa: faixa de tempo e até onde desceu, sem saber quem foi</li>
                 <li>
                   · um código sorteado, <strong>só de quem aceitou</strong> o aviso de cookies
                 </li>
@@ -306,6 +312,108 @@ function Funil({ etapas, pagos }: { etapas: Record<string, number>; pagos: numbe
         )}
         <p className="mt-3 text-xs text-stone">
           Cada etapa conta uma vez por visita. &ldquo;Pagaram&rdquo; vem do Mercado Pago (pedidos aprovados no período).
+          {(etapas['frete'] ?? 0) > 0 && <> No caminho, {n(etapas['frete']!)} calcularam o frete.</>}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * Dentro da página da bolsa: quem abre lê ou sai logo? Responde se o anúncio
+ * traz gente interessada e se a página mostra o "Comprar" antes de a pessoa ir
+ * embora.
+ */
+function Leitura({
+  leituras,
+  rotulo,
+}: {
+  leituras: Record<string, LeiturasDaPagina>;
+  rotulo: (cam: string) => string;
+}) {
+  const soma = (v: number[]) => v.reduce((t, x) => t + x, 0);
+  const todas: Record<string, LeiturasDaPagina> = {};
+  for (const l of Object.values(leituras)) somarLeituras(todas, { total: l });
+  const { tempo, parte } = todas['total'] ?? semLeituras();
+  const total = soma(tempo);
+  const parteDe = (v: number, de: number) => `${Math.round((v / Math.max(1, de)) * 100)}%`;
+  // Quem chegou à descrição também passou pelo "Comprar": soma dali pra baixo.
+  const chegou = (l: number[], i: number) => soma(l.slice(i));
+  const bolsas = Object.entries(leituras)
+    .map(([cam, l]) => ({ cam, l, abriu: soma(l.tempo) }))
+    .sort((a, b) => b.abriu - a.abriu)
+    .slice(0, 6);
+  const barra = (rot: string, v: number, forte: boolean) => (
+    <li key={rot} className="text-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-ink">{rot}</span>
+        <span className="shrink-0 font-mono text-xs text-ink">
+          {parteDe(v, total)} <span className="text-stone">· {n(v)}</span>
+        </span>
+      </div>
+      <div className="mt-1 h-2 rounded-full bg-whisper/70">
+        <div
+          className={'h-full rounded-full ' + (forte ? 'bg-leather' : 'bg-leather/55')}
+          style={{ width: `${(v / Math.max(1, total)) * 100}%` }}
+        />
+      </div>
+    </li>
+  );
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="font-serif text-lg font-normal text-ink">Dentro da página da bolsa</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {total === 0 ? (
+          <p className="text-sm text-stone">
+            O tempo e a rolagem começaram a ser medidos agora. Conforme as pessoas abrirem as bolsas, aparece aqui
+            quanto tempo ficam e até onde descem.
+          </p>
+        ) : (
+          <>
+            <div className="grid gap-6 md:grid-cols-2">
+              <div>
+                <p className="mb-2.5 text-xs uppercase tracking-wider text-stone">Quanto tempo ficam</p>
+                <ol className="space-y-2.5">
+                  {FAIXAS_DE_TEMPO.map((f, i) => barra(f.nome, tempo[i] ?? 0, i >= 2))}
+                </ol>
+              </div>
+              <div>
+                <p className="mb-2.5 text-xs uppercase tracking-wider text-stone">Até onde descem</p>
+                <ol className="space-y-2.5">
+                  {PARTES_DA_PAGINA.map((x, i) =>
+                    barra(x.nome, i === 0 ? (parte[0] ?? 0) : chegou(parte, i), i > 0),
+                  )}
+                </ol>
+              </div>
+            </div>
+            <div className="mt-5 overflow-x-auto border-t border-whisper pt-4">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-stone">
+                    <th className="pb-2 pr-3 font-normal">Bolsa</th>
+                    <th className="pb-2 pr-3 text-right font-normal">Leituras</th>
+                    <th className="pb-2 pr-3 text-right font-normal">15 s ou mais</th>
+                    <th className="pb-2 text-right font-normal">Viram o Comprar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bolsas.map(({ cam, l, abriu }) => (
+                    <tr key={cam} className="border-t border-whisper/70">
+                      <td className="py-2 pr-3 text-ink">{nomeCurto(rotulo(cam))}</td>
+                      <td className="py-2 pr-3 text-right font-mono text-xs">{n(abriu)}</td>
+                      <td className="py-2 pr-3 text-right font-mono text-xs">{parteDe(chegou(l.tempo, 2), abriu)}</td>
+                      <td className="py-2 text-right font-mono text-xs">{parteDe(chegou(l.parte, 1), abriu)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        <p className="mt-3 text-xs text-stone">
+          Conta uma vez por abertura, até a pessoa sair da página pela primeira vez. Não identifica ninguém.
         </p>
       </CardContent>
     </Card>

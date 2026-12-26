@@ -14,7 +14,8 @@ import { publicImageUrl } from '@/lib/supabase/image-url';
 import { cotar, cotarEnvio, iniciarPagamento } from '@/app/(public)/finalizar/_acoes';
 import { enderecoCompleto, identidadeCompleta, soDigitos, type Perfil } from '@/lib/contas/regras';
 import { buscarCep } from '@/lib/frete/cep';
-import { CHAVE_CEP } from '@/components/public/pedido/FreteNaSacola';
+import { CHAVE_CEP } from '@/components/public/pedido/CalculadoraFrete';
+import { nomeCurto } from '@/lib/content/nome-curto';
 import type { Cotacao } from '@/lib/checkout/tipos';
 import { FormPerfil } from '@/components/public/conta/Formularios';
 
@@ -31,7 +32,8 @@ const ENDERECO_VAZIO: EnderecoForm = { cep: '', rua: '', numero: '', complemento
  * (`cotar`), não do que o navegador guardou: é exatamente o que o Mercado
  * Pago vai cobrar.
  *
- * Entrega: retirada na loja ou envio com frete calculado (Melhor Envio).
+ * Entrega: envio com frete calculado (Melhor Envio), que já vem marcado — quem
+ * chega pelo Instagram quer receber em casa —, ou retirada na loja.
  * Não existe "frete a combinar": se o frete não puder ser calculado, a
  * cliente retira na loja ou tira a dúvida no WhatsApp.
  */
@@ -46,7 +48,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
 
   const [cotacao, setCotacao] = useState<{ chave: string; c: Cotacao } | null>(null);
   const [erroCotacao, setErroCotacao] = useState<string | null>(null);
-  const [modo, setModo] = useState<'retirada' | 'enviar'>('retirada');
+  const [modo, setModo] = useState<'retirada' | 'enviar'>(freteDisponivel ? 'enviar' : 'retirada');
   // `?forma=cartao` (vindo do "Prefiro pagar com cartão") já abre no cartão.
   const [forma, setForma] = useState<'pix' | 'cartao'>(() =>
     DESCONTO_PIX > 0 && !(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('forma') === 'cartao') ? 'pix' : 'cartao',
@@ -78,7 +80,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   const cepBuscado = useRef(soDigitos(perfil.cep ?? ''));
   const numeroRef = useRef<HTMLInputElement>(null);
 
-  // CEP digitado na sacola (antes do cadastro): já entra no endereço.
+  // CEP digitado na página da bolsa ou na sacola (antes do cadastro): já entra no endereço.
   useEffect(() => {
     if (perfil.cep) return;
     try {
@@ -98,6 +100,46 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só na abertura
   }, []);
 
+  const calcularFrete = (valor = end.cep) => {
+    setFreteMsg(null);
+    const cep = soDigitos(valor);
+    if (cep.length !== 8) {
+      setFreteMsg('Digite o CEP com 8 números.');
+      return;
+    }
+    startCalcular(async () => {
+      const r = await cotarEnvio(enviados, cep);
+      if (r.ok) {
+        setFretes({ cep, chave, opcoes: r.opcoes });
+        setServico(r.opcoes[0]?.id ?? null);
+      } else {
+        setFretes(null);
+        setServico(null);
+        setFreteMsg(r.erro);
+      }
+    });
+  };
+
+  /**
+   * Calcula o frete sozinho sempre que faltar: ao abrir com o CEP já
+   * preenchido, ao completar o CEP, ao marcar "Receber pelos Correios" e
+   * quando a quantidade muda (espera parar de mexer). Cada combinação de CEP e
+   * pedido é tentada uma vez; se falhar, o botão "Calcular frete" repete.
+   */
+  const cepDigitado = soDigitos(end.cep);
+  const pedidoPronto = cotacao?.chave === chave;
+  const tentado = useRef('');
+  useEffect(() => {
+    const alvo = `${cepDigitado}|${chave}`;
+    if (modo !== 'enviar' || cepDigitado.length !== 8 || !pedidoPronto || tentado.current === alvo) return;
+    if (fretes && fretes.cep === cepDigitado && fretes.chave === chave) return;
+    const t = window.setTimeout(() => {
+      tentado.current = alvo;
+      calcularFrete(cepDigitado);
+    }, 400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `calcularFrete` só usa o que está na lista
+  }, [modo, cepDigitado, chave, pedidoPronto, fretes]);
 
   useEffect(() => {
     if (enviados.length === 0) return;
@@ -150,32 +192,11 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   const totalCartao = c.total + fretePreco;
   const totalAgora = noPix ? totalPix : totalCartao;
 
-  const calcularFrete = (cepDigitado = end.cep) => {
-    setFreteMsg(null);
-    const cep = soDigitos(cepDigitado);
-    if (cep.length !== 8) {
-      setFreteMsg('Digite o CEP com 8 números.');
-      return;
-    }
-    startCalcular(async () => {
-      const r = await cotarEnvio(enviados, cep);
-      if (r.ok) {
-        setFretes({ cep, chave, opcoes: r.opcoes });
-        setServico(r.opcoes[0]?.id ?? null);
-      } else {
-        setFretes(null);
-        setServico(null);
-        setFreteMsg(r.erro);
-      }
-    });
-  };
-
-  /** CEP completo: busca rua/bairro/cidade e, no envio, já calcula o frete. */
+  /** CEP completo: busca rua/bairro/cidade (o frete se calcula sozinho). */
   const mudouCep = (valor: string) => {
     const d = soDigitos(valor);
     if (d.length !== 8 || d === cepBuscado.current) return;
     cepBuscado.current = d;
-    if (modo === 'enviar') calcularFrete(d);
     setBuscandoCep(true);
     buscarCep(d)
       .then((a) => {
@@ -185,12 +206,6 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
         numeroRef.current?.focus();
       })
       .finally(() => setBuscandoCep(false));
-  };
-
-  const escolherEnvio = () => {
-    setModo('enviar');
-    // Já tem CEP (da conta ou digitado): calcula sem precisar de clique.
-    if (soDigitos(end.cep).length === 8 && !fretesValidos) calcularFrete();
   };
 
   const mostraEndereco = modo === 'enviar' || !temEnderecoSalvo || trocandoEndereco;
@@ -276,7 +291,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                     </Link>
                     <div className="uni-checkout-linha-info">
                       <Link href={`/produtos/${l.slug}`} className="uni-checkout-linha-nome">
-                        {l.nome}
+                        {nomeCurto(l.nome)}
                       </Link>
                       {(l.cor || l.tamanho) && (
                         <span className="uni-checkout-linha-var">
@@ -286,7 +301,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                       )}
                       <span className="uni-checkout-linha-preco">{formatPriceBRL(l.unitPrice)} cada</span>
                       <div className="uni-checkout-linha-acoes">
-                        <div className="uni-qty is-small" role="group" aria-label={`Quantidade de ${l.nome}`}>
+                        <div className="uni-qty is-small" role="group" aria-label={`Quantidade de ${nomeCurto(l.nome)}`}>
                           <button type="button" onClick={() => mudarQuantidade(l.key, qty - 1)} aria-label="Diminuir quantidade" disabled={qty <= 1}>
                             −
                           </button>
@@ -354,16 +369,6 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
           <section className="uni-conta-bloco">
             <h2>Como receber</h2>
             <div className="uni-checkout-opcoes" role="radiogroup" aria-label="Como receber">
-              <label className={'uni-checkout-opcao' + (modo === 'retirada' ? ' is-sel' : '')}>
-                <input type="radio" name="entrega" checked={modo === 'retirada'} onChange={() => setModo('retirada')} />
-                <span>
-                  <strong>Retirar na loja</strong>
-                  <small>
-                    {STORE.name}, {STORE.unitText} · {STORE.street}, {STORE.district}. Avisamos quando estiver separado.
-                  </small>
-                </span>
-                <em className="is-gratis">Grátis</em>
-              </label>
               <label
                 className={'uni-checkout-opcao' + (modo === 'enviar' ? ' is-sel' : '') + (freteDisponivel ? '' : ' is-off')}
               >
@@ -371,7 +376,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   type="radio"
                   name="entrega"
                   checked={modo === 'enviar'}
-                  onChange={escolherEnvio}
+                  onChange={() => setModo('enviar')}
                   disabled={!freteDisponivel}
                 />
                 <span>
@@ -385,6 +390,16 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   </small>
                 </span>
                 <em>{opcaoSel ? precoFrete(opcaoSel) : freteDisponivel ? 'pelo CEP' : ''}</em>
+              </label>
+              <label className={'uni-checkout-opcao' + (modo === 'retirada' ? ' is-sel' : '')}>
+                <input type="radio" name="entrega" checked={modo === 'retirada'} onChange={() => setModo('retirada')} />
+                <span>
+                  <strong>Retirar na loja</strong>
+                  <small>
+                    {STORE.name}, {STORE.unitText} · {STORE.street}, {STORE.district}. Avisamos quando estiver separado.
+                  </small>
+                </span>
+                <em className="is-gratis">Grátis</em>
               </label>
             </div>
 

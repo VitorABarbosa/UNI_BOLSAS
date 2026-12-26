@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 /** Atualize junto com qualquer mudança no que é coletado. */
-const ATUALIZADO_EM = '24 de novembro de 2026';
+const ATUALIZADO_EM = '26 de dezembro de 2026';
 
 const CONTATO = waLink(
   'Olá! É sobre privacidade / meus dados no site da Uni Bolsas.',
@@ -85,8 +85,23 @@ export default function PrivacidadePage() {
                 o endereço do site de onde você chegou, quando existe (só o
                 domínio, como “google.com” ou “instagram.com”);
               </li>
-              <li>o clique no botão do WhatsApp e em qual peça ele estava.</li>
+              <li>o clique no botão do WhatsApp e em qual peça ele estava;</li>
+              <li>
+                até que etapa da compra a visita chegou (abrir uma bolsa,
+                calcular o frete, pôr na sacola, finalizar);
+              </li>
+              <li>
+                na página de cada bolsa, a faixa de tempo em que ela ficou
+                aberta (por exemplo, “15 a 45 segundos”) e até que parte da
+                página se desceu.
+              </li>
             </ul>
+            <p>
+              <strong>De quem calcula o frete</strong>: o CEP digitado vai para
+              o Melhor Envio, que responde o preço e o prazo, e fica guardado
+              só no seu aparelho, para você não digitar de novo. Nós não o
+              gravamos nessa hora.
+            </p>
             <p>
               <strong>De quem cria conta e compra pelo site</strong>: nome, nome
               da loja ou razão social (se houver), CPF ou CNPJ, WhatsApp, e-mail e senha; e, em
