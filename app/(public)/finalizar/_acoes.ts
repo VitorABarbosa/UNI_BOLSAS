@@ -67,6 +67,14 @@ async function freteDoPedido(cotacao: Cotacao, cep: string): Promise<{ volumes: 
   return { volumes, opcoes };
 }
 
+/**
+ * O Melhor Envio recusou os dados (400/422). Caixas e valor saem do nosso
+ * banco, então o que está errado é o CEP: dizer isso, em vez de "tente mais
+ * tarde", que não ia resolver.
+ */
+const cepRecusado = (e: unknown) => e instanceof Error && /respondeu (400|422)\b/.test(e.message);
+const CEP_RECUSADO = 'Não achamos esse CEP nos Correios. Confira os números, ou use o de uma rua próxima.';
+
 export async function cotarEnvio(itens: unknown, cep: string): Promise<ResultadoFrete> {
   if (!(await contasLiberadas())) return { ok: false, erro: 'Compra pelo site ainda não está disponível.' };
   const cliente = await clienteAtual();
@@ -86,6 +94,7 @@ export async function cotarEnvio(itens: unknown, cep: string): Promise<Resultado
     return { ok: true, opcoes, caixas: resumoCaixas(volumes) };
   } catch (e) {
     console.error('[frete] cotação falhou:', e instanceof Error ? e.message : e);
+    if (cepRecusado(e)) return { ok: false, erro: CEP_RECUSADO };
     return { ok: false, erro: 'Não conseguimos calcular o frete agora. Tente de novo em instantes ou retire na loja.', semCalculo: true };
   }
 }
@@ -95,8 +104,8 @@ export type ResultadoEstimativa =
   | { ok: false; erro: string };
 
 /**
- * Frete na sacola, ANTES de criar conta: quem chega pelo Instagram quer saber
- * quanto fica com o frete antes de preencher qualquer coisa. Mesmo cálculo do
+ * Frete na página da bolsa e na sacola, ANTES de criar conta: quem chega pelo
+ * Instagram quer saber quanto fica com o frete antes de preencher qualquer coisa. Mesmo cálculo do
  * checkout (peças e caixas lidas do banco), só que sem login — por isso o
  * freio é por IP. Devolve as 3 opções mais baratas.
  */
@@ -105,7 +114,7 @@ export async function estimarFrete(itens: unknown, cep: string): Promise<Resulta
   if (!melhorEnvioConfigurado()) return { ok: false, erro: 'O frete é calculado no próximo passo.' };
   if (soDigitos(String(cep ?? '')).length !== 8) return { ok: false, erro: 'Digite o CEP com 8 números.' };
   const ip = await ipDaRequisicao();
-  if (!dentroDoLimite(`frete-sacola:${ip}`, 15, 10 * MINUTO)) return { ok: false, erro: 'Muitas consultas seguidas. Espere alguns minutos.' };
+  if (!dentroDoLimite(`frete-sacola:${ip}`, 40, 10 * MINUTO)) return { ok: false, erro: 'Muitas consultas seguidas. Espere alguns minutos.' };
   const p = itensEnviadosSchema.safeParse(itens);
   if (!p.success) return { ok: false, erro: 'Coloque uma peça no pedido para calcular.' };
   try {
@@ -122,6 +131,7 @@ export async function estimarFrete(itens: unknown, cep: string): Promise<Resulta
     };
   } catch (e) {
     console.error('[frete] estimativa da sacola falhou:', e instanceof Error ? e.message : e);
+    if (cepRecusado(e)) return { ok: false, erro: CEP_RECUSADO };
     return { ok: false, erro: 'Não conseguimos calcular agora. O frete aparece no próximo passo.' };
   }
 }

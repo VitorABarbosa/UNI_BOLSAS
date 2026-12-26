@@ -12,7 +12,7 @@ const FAQ_WHATS = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: 'Sim. Os pedidos seguem pelos Correios (PAC ou SEDEX) ou ficam para retirada no Brás. O frete é calculado pelo CEP na sacola, antes de fechar o pedido, e é grátis (opção mais barata dos Correios) em pedidos a partir de R$ 500.',
+    a: 'Sim. Os pedidos seguem pelos Correios (PAC ou SEDEX) ou ficam para retirada no Brás. O frete é calculado pelo CEP na página de cada bolsa e na sacola, antes de fechar o pedido, e é grátis (opção mais barata dos Correios) em pedidos a partir de R$ 500.',
   },
   {
     q: 'Quais formas de pagamento aceitam?',
@@ -52,7 +52,7 @@ const FAQ_SITE = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: `Sim, pelos Correios (PAC ou SEDEX), com seguro e rastreio. Calcule o frete pelo CEP direto na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
+    a: `Sim, pelos Correios (PAC ou SEDEX), com seguro e rastreio. Calcule o frete pelo CEP na página da bolsa ou na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
   },
   {
     q: 'Em quanto tempo chega?',

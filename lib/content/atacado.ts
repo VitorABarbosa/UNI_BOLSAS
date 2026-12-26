@@ -20,6 +20,12 @@ export const POSICIONAMENTO = 'Varejo e atacado';
  */
 export const PRECO_DE_ATACADO = 'Preço de atacado a partir de 1 peça';
 
+/**
+ * O mesmo recado ao lado do preço, dito pra quem quer uma bolsa só: "preço de
+ * atacado" ali fazia parecer que a compra não era pra ela.
+ */
+export const PRECO_DE_TODOS = 'Leve 1 ou quantas quiser, pelo mesmo preço';
+
 /** Pro lojista: o mesmo preço, em qualquer quantidade, pra revender. */
 export const PARA_LOJISTA = 'Lojista? Compre em quantidade para revenda, com nota fiscal';
 
@@ -28,6 +34,13 @@ export const PARA_LOJISTA = 'Lojista? Compre em quantidade para revenda, com not
  * barata dos Correios de graça (o SEDEX continua pago, pra quem tem pressa).
  */
 export const FRETE_GRATIS_A_PARTIR = 500;
+
+/**
+ * A partir daqui a sacola mostra "Faltam R$ X pro frete grátis". Com uma bolsa
+ * só, "Faltam R$ 460,01" era a primeira frase que a pessoa lia depois de tocar
+ * em Comprar — parecia que ela estava fazendo pouco. Perto do valor, ajuda.
+ */
+export const AVISO_FRETE_GRATIS_A_PARTIR = 300;
 
 /**
  * Prazo de POSTAGEM (não de entrega): saímos com o pedido em até 24h úteis

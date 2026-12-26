@@ -11,6 +11,8 @@ import { usePedido } from '@/hooks/usePedido';
 import { useRolandoPraBaixo } from '@/hooks/useRolandoPraBaixo';
 import { abrirPedido, adicionarAoPedido, resumoPedido } from '@/lib/pedido';
 import { productPrice } from '@/lib/product-price';
+import { DESCONTO_PIX, precoNoPix } from '@/lib/content/atacado';
+import { formatPriceBRL } from '@/lib/format';
 import { corEsgotada } from '@/lib/esgotadas';
 import type { Database } from '@/types/db';
 
@@ -114,7 +116,9 @@ function BarraConteudo({ product, color, size, image }: PdpBuyBarProps) {
         <span className="uni-pdp-buybar-label">
           {price.isPromo
             ? `${price.originalLabel} · -${price.discountPct}%`
-            : 'Preço de atacado'}
+            : COMPRA_NO_SITE && DESCONTO_PIX > 0
+              ? `${formatPriceBRL(precoNoPix(price.current))} no Pix`
+              : 'Preço de atacado'}
         </span>
         <strong className={price.isPromo ? 'is-promo' : undefined}>
           {price.currentLabel}

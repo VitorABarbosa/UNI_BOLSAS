@@ -6,6 +6,7 @@ import type { ProductWithRelations } from '@/lib/queries/products';
 import { Gallery } from './Gallery';
 import { ProductInfo } from './ProductInfo';
 import { PdpBuyBar } from './PdpBuyBar';
+import { MedeLeitura } from './MedeLeitura';
 import { cardCoverImage, galleryImages } from '@/lib/product-images';
 
 type PdpContentProps = {
@@ -25,6 +26,7 @@ export function PdpContent({ product }: PdpContentProps) {
 
   return (
     <section className="uni-pdp uni-section">
+      <MedeLeitura path={`/produtos/${product.slug}`} />
       <div className="uni-container">
         {/* Quem chega pelo link do WhatsApp cai direto aqui, sem ter passado
             pelo catálogo — este é o caminho de volta pra ver o resto. */}
