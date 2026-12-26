@@ -70,10 +70,8 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
   {
     key: 'colecao',
     image: '/hero/slide-1.jpg',
-    alt: 'Coleção Uni Bolsas 2026',
-    tag: 'Coleção · 2026',
-    // Descansa durante o Natal e volta sozinha.
-    desde: '2026-12-27',
+    alt: 'Coleção Uni Bolsas',
+    tag: 'Coleção',
   },
   {
     key: 'atacado',

@@ -23,12 +23,10 @@ import type { ProductWithRelations } from '@/lib/queries/products';
 export function Featured({
   products,
   newIds,
-  natal,
   onOpenQuickView,
 }: {
   products: ProductWithRelations[];
   newIds: string[];
-  natal: boolean;
   onOpenQuickView: (product: ProductWithRelations, colorIdx: number) => void;
 }) {
   const [selectedColors, setSelectedColors] = useState<Record<string, number>>(
@@ -71,23 +69,18 @@ export function Featured({
           <div className="uni-featured-head">
             {/* Celular: um título só, encostado na foto do topo, e as bolsas em
                 seguida. Antes eram dois títulos (um em cima da foto, outro aqui)
-                e nenhuma bolsa aparecia na primeira tela. No Natal quem faz
-                esse papel é o TopoNatal, com os enfeites. */}
-            {!natal && (
-              <div className="uni-featured-topo">
-                <h2 className="uni-featured-topo-h">As mais pedidas</h2>
-                <p className="uni-featured-topo-p">Direto da nossa loja no Brás</p>
-                <a href="#catalogo" className="uni-featured-topo-todas">
-                  Ver todas
-                </a>
-              </div>
-            )}
+                e nenhuma bolsa aparecia na primeira tela. */}
+            <div className="uni-featured-topo">
+              <h2 className="uni-featured-topo-h">As mais pedidas</h2>
+              <p className="uni-featured-topo-p">Direto da nossa loja no Brás</p>
+              <a href="#catalogo" className="uni-featured-topo-todas">
+                Ver todas
+              </a>
+            </div>
             <div className="uni-section-head uni-featured-head-text">
-              <div className="uni-eyebrow uni-eyebrow-wide">
-                {natal ? 'Os presentes que mais saem' : 'As mais pedidas'}
-              </div>
+              <div className="uni-eyebrow uni-eyebrow-wide">As mais pedidas</div>
               <h2 className="uni-h2">
-                {natal ? 'Presentes' : 'Destaques'} <em>da casa.</em>
+                Destaques <em>da casa.</em>
               </h2>
               <p className="uni-section-lede">
                 As peças que mais saem do nosso stand no Brás — escolhidas a
@@ -150,12 +143,6 @@ export function Featured({
           ))}
           </div>
         </div>
-        {/* No celular, a fita de Natal entra no lugar do link de baixo. */}
-        {natal && (
-          <a href="#catalogo" className="uni-topo-natal-cta">
-            Ver presentes
-          </a>
-        )}
         <a href="#catalogo" className="uni-featured-catalogo">
           <span>
             <strong>Ver o catálogo completo</strong>

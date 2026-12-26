@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNatal } from '@/lib/sazonal';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { Reveal } from '@/components/public/primitives/Reveal';
 import { CategoryFilter, type CategoryOption } from './CategoryFilter';
@@ -73,6 +72,9 @@ type CatalogProps = {
   /** Categoria escolhida: 'todos', 'novidades' ou o slug de uma categoria. */
   activeCat: string;
   onActiveCat: (id: string) => void;
+  /** Família de cor do filtro (lib/content/cores), ou null. */
+  cor: string | null;
+  onCor: (id: string | null) => void;
   onOpenQuickView: (product: ProductWithRelations, colorIdx: number) => void;
 };
 
@@ -82,11 +84,11 @@ export function Catalog({
   newIds,
   activeCat,
   onActiveCat,
+  cor,
+  onCor,
   onOpenQuickView,
 }: CatalogProps) {
-  const natal = useNatal();
   const [query, setQuery] = useState('');
-  const [cor, setCor] = useState<string | null>(null);
   const [faixa, setFaixa] = useState<string | null>(null);
   const [ordem, setOrdem] = useState<Ordem>('relevancia');
   const gridTopRef = useRef<HTMLDivElement>(null);
@@ -284,7 +286,7 @@ export function Catalog({
   }, [categories, counts, newIds.length]);
 
   const limparFiltros = () => {
-    setCor(null);
+    onCor(null);
     setFaixa(null);
     setOrdem('relevancia');
     backToGridTop();
@@ -303,7 +305,7 @@ export function Catalog({
           <div className="uni-section-head">
             <div className="uni-eyebrow uni-eyebrow-wide">O catálogo</div>
             <h2 className="uni-h2">
-              {natal ? 'Presentes' : 'Bolsas'} <em>em foco.</em>
+              Bolsas <em>em foco.</em>
             </h2>
             <p className="uni-section-lede">
               {COMPRA_NO_SITE
@@ -316,8 +318,8 @@ export function Catalog({
             não teria espaço pra grudar, porque sticky só desliza dentro do
             pai direto — e o pai seria o próprio Reveal, do tamanho dele. */}
         {/* Âncora de "voltar pro começo da grade" — fica acima da barra pra
-            ela não cobrir a primeira fileira depois do salto. Os enfeites do
-            topo (Natal) também pulam pra cá, já com a categoria escolhida. */}
+            ela não cobrir a primeira fileira depois do salto. "A cor do seu
+            ano" também pula pra cá, já com a cor filtrada. */}
         <div ref={gridTopRef} id="catalogo-lista" className="uni-cat-anchor" />
         {/* No celular a busca fica solta, acima da barra que gruda: os dois
             juntos tomariam um quinto da tela durante a rolagem inteira. */}
@@ -347,7 +349,7 @@ export function Catalog({
           contagemCor={contagemCor}
           contagemFaixa={contagemFaixa}
           onCor={(v) => {
-            setCor(v);
+            onCor(v);
             backToGridTop();
           }}
           onFaixa={(v) => {

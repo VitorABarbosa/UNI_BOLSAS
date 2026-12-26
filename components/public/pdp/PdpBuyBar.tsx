@@ -34,7 +34,7 @@ type PdpBuyBarProps = {
  *    em cima do outro, confundiam);
  *  - enquanto a pessoa ROLA PRA BAIXO lendo (a descrição e as medidas ficam
  *    livres) — basta subir um pouco que ela volta;
- *  - quando chegam as outras peças, o "Boas festas" ou o rodapé: ali a pessoa
+ *  - quando chegam as outras peças ou o rodapé: ali a pessoa
  *    já passou desta bolsa, e a barra cobria os cards e os links;
  *  - (no CSS) com sacola, menu ou foto ampliada abertos, e com o teclado
  *    aberto num campo.
@@ -59,7 +59,7 @@ export function PdpBuyBar({ product, color, size, image }: PdpBuyBarProps) {
       }
       setPassouDaPeca(naTela.size > 0);
     });
-    document.querySelectorAll('.uni-pdp-related, .uni-boas-festas, .uni-footer').forEach((el) => obsFim.observe(el));
+    document.querySelectorAll('.uni-pdp-related, .uni-footer').forEach((el) => obsFim.observe(el));
     return () => {
       obsBotao.disconnect();
       obsFim.disconnect();
