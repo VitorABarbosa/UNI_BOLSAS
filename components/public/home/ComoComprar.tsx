@@ -67,7 +67,7 @@ const CONDICOES_WHATS = [
   ['Quantidade', 'A partir de 1 peça'],
   ['Tabela de preço', 'Enviada pelo WhatsApp'],
   ['Pagamento', 'Pix, cartão ou boleto'],
-  ['Entrega', 'Correios ou retirada no Brás'],
+  ['Entrega', 'Todo o Brasil ou retirada no Brás'],
 ] as const;
 
 export function ComoComprar() {

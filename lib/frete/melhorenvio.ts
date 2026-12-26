@@ -35,6 +35,8 @@ export type OpcaoFrete = {
   id: number;
   nome: string;
   transportadora: string;
+  /** id da transportadora no Melhor Envio (1 = Correios). */
+  empresaId: number;
   preco: number;
   /** dias úteis, já com o dia de separação somado */
   prazoMin: number;
@@ -52,29 +54,29 @@ type RespostaServico = {
   custom_delivery_time?: number;
   delivery_range?: { min: number; max: number };
   custom_delivery_range?: { min: number; max: number };
-  company?: { name: string };
+  company?: { id?: number; name: string };
   error?: string;
 };
 
+export type PedidoDeFrete = { cepDestino: string; volumes: Volume[]; valorDeclarado: number };
+
 /**
- * Transportadoras oferecidas no site. Por padrão só os Correios (a loja posta
- * em qualquer agência). MELHORENVIO_TRANSPORTADORAS muda: "Correios,Jadlog",
- * ou "todas" para liberar todas as do Melhor Envio. null = sem filtro.
+ * Serviços que a loja não consegue despachar sozinha: os de coleta (alguém
+ * teria que esperar o caminhão) e o "Centralizado" da Jadlog, que só aceita a
+ * caixa num ponto específico do Melhor Envio.
  */
-function transportadorasAceitas(): string[] | null {
-  const v = (process.env.MELHORENVIO_TRANSPORTADORAS ?? 'Correios').trim().toLowerCase();
-  if (!v || v === 'todas') return null;
-  return v.split(',').map((n) => n.trim()).filter(Boolean);
-}
+const SERVICO_FORA = /coleta|centraliz/i;
 
 /** Dia útil que a loja leva pra separar antes de postar. */
 const DIAS_SEPARACAO = 1;
 
 /**
  * Cota o envio de `volumes` (as caixas já montadas) da origem da loja até o
- * CEP. Devolve as opções sem erro, da mais barata pra mais cara.
+ * CEP. Devolve as opções sem erro de TODAS as transportadoras ativas na conta
+ * do Melhor Envio, da mais barata pra mais cara. O que a cliente vê é
+ * decidido em `opcoesDoSite` (lib/frete/transportadoras.ts).
  */
-export async function cotarFrete(p: { cepDestino: string; volumes: Volume[]; valorDeclarado: number }): Promise<OpcaoFrete[]> {
+export async function cotarFrete(p: PedidoDeFrete): Promise<OpcaoFrete[]> {
   const token = process.env.MELHORENVIO_TOKEN;
   if (!token) throw new Error('MELHORENVIO_TOKEN não configurado');
   const corpo = {
@@ -103,10 +105,9 @@ export async function cotarFrete(p: { cepDestino: string; volumes: Volume[]; val
   });
   if (!r.ok) throw new Error(`Melhor Envio respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const lista = (await r.json()) as RespostaServico[];
-  const aceita = transportadorasAceitas();
   return (Array.isArray(lista) ? lista : [])
     .filter((s) => !s.error && Number(s.custom_price ?? s.price) > 0)
-    .filter((s) => !aceita || aceita.some((n) => (s.company?.name ?? '').toLowerCase().includes(n)))
+    .filter((s) => !SERVICO_FORA.test(s.name))
     .map((s) => {
       const faixa = s.custom_delivery_range ?? s.delivery_range;
       const dias = s.custom_delivery_time ?? s.delivery_time ?? faixa?.max ?? 0;
@@ -114,6 +115,7 @@ export async function cotarFrete(p: { cepDestino: string; volumes: Volume[]; val
         id: s.id,
         nome: s.name,
         transportadora: s.company?.name ?? '',
+        empresaId: s.company?.id ?? 0,
         preco: Math.round(Number(s.custom_price ?? s.price) * 100) / 100,
         prazoMin: (faixa?.min ?? dias) + DIAS_SEPARACAO,
         prazoMax: (faixa?.max ?? dias) + DIAS_SEPARACAO,

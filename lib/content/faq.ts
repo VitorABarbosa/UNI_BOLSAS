@@ -52,11 +52,11 @@ const FAQ_SITE = [
   },
   {
     q: 'Vocês entregam pra todo o Brasil?',
-    a: `Sim, pelos Correios (PAC ou SEDEX), com seguro e rastreio. Calcule o frete pelo CEP na página da bolsa ou na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
+    a: `Sim, para todo o Brasil, com seguro e rastreio, pelos Correios ou por uma transportadora quando sai mais barato. Calcule o frete pelo CEP na página da bolsa ou na sacola, antes de criar conta. Pedidos a partir de R$ ${FRETE_GRATIS_A_PARTIR} em peças têm frete grátis. Se preferir, retire grátis no Brás.`,
   },
   {
     q: 'Em quanto tempo chega?',
-    a: 'Postamos em até 24h úteis depois do pagamento aprovado. Daí em diante vale o prazo dos Correios, que aparece junto do valor do frete (já contando a postagem), e o código de rastreio chega no seu e-mail assim que postamos.',
+    a: 'Postamos em até 24h úteis depois do pagamento aprovado. Daí em diante vale o prazo da entrega, que aparece junto do valor do frete (já contando a postagem), e o código de rastreio chega no seu e-mail assim que postamos.',
   },
   {
     q: 'É seguro comprar pelo site?',

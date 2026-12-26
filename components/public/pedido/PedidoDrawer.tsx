@@ -189,7 +189,7 @@ export function PedidoDrawer() {
                         : 'Toque para ver'
                       : faltaFrete > 0
                         ? `Faltam ${formatPriceBRL(faltaFrete)} pro frete grátis`
-                        : 'Frete grátis pelos Correios ✓'}
+                        : 'Frete grátis ✓'}
               </span>
               {mostraCaminho && (
                 <span className="uni-pedido-fixa-progresso" aria-hidden="true">
@@ -266,11 +266,11 @@ export function PedidoDrawer() {
                         </>
                       ) : faltaFrete > 0 ? (
                         <>
-                          Faltam <strong>{formatPriceBRL(faltaFrete)}</strong> pro frete grátis pelos Correios.
+                          Faltam <strong>{formatPriceBRL(faltaFrete)}</strong> pro frete grátis.
                         </>
                       ) : (
                         <>
-                          <strong>Frete grátis</strong> pelos Correios ✓
+                          <strong>Frete grátis</strong> neste pedido ✓
                         </>
                     )}
                   </p>
@@ -444,7 +444,7 @@ export function PedidoDrawer() {
                   {compraNoSite && TEM_MINIMO && (
                     <p className={'uni-pedido-gratis' + (total >= FRETE_GRATIS_A_PARTIR ? ' is-ok' : '')}>
                       {total >= FRETE_GRATIS_A_PARTIR
-                        ? 'Frete grátis pelos Correios neste pedido ✓'
+                        ? 'Frete grátis neste pedido ✓'
                         : `Faltam ${formatPriceBRL(FRETE_GRATIS_A_PARTIR - total)} para frete grátis (pedidos a partir de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)})`}
                     </p>
                   )}

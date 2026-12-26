@@ -107,10 +107,10 @@ export default function TermosPage() {
                 {STORE.district}. Avisamos pelo WhatsApp quando estiver separado. Horário: {STORE.hours.join(' · ')}.
               </li>
               <li>
-                <strong>Envio pelos Correios:</strong> o frete é calculado pelo CEP na hora de
-                fechar o pedido (Correios, pelo Melhor Envio) e pago junto com as peças, com seguro
+                <strong>Envio:</strong> o frete é calculado pelo CEP na hora de fechar o pedido
+                (Correios ou transportadora, pelo Melhor Envio) e pago junto com as peças, com seguro
                 pelo valor delas. Os pedidos saem de São Paulo/SP; o prazo mostrado já conta o dia de separação.
-                Mandamos o código de rastreio. Se os Correios não atenderem o seu CEP, a retirada na loja continua
+                Mandamos o código de rastreio. Se não houver entrega para o seu CEP, a retirada na loja continua
                 disponível.
               </li>
               <li>

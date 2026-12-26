@@ -131,8 +131,8 @@ async function emailDaSacola(s: SacolaGuardada): Promise<boolean> {
       faltam > 0
         ? `Faltam ${faltam} ${faltam === 1 ? 'peça' : 'peças'} para o mínimo de ${PEDIDO_MINIMO}, e pode misturar modelos e cores.`
         : faltaFrete > 0
-          ? `Faltam ${formatPriceBRL(faltaFrete)} para o frete grátis pelos Correios.`
-          : 'Seu pedido já tem frete grátis pelos Correios.',
+          ? `Faltam ${formatPriceBRL(faltaFrete)} para o frete grátis.`
+          : 'Seu pedido já tem frete grátis.',
     ],
     itens,
     resumo: [

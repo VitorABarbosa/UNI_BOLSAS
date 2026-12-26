@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { usePedido } from '@/hooks/usePedido';
 import { mudarQuantidade, QTD_MAXIMA, removerDoPedido } from '@/lib/pedido';
+import { freteCompleto } from '@/lib/frete/rotulo';
 import { formatPriceBRL } from '@/lib/format';
 import { DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
@@ -122,7 +123,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
 
   /**
    * Calcula o frete sozinho sempre que faltar: ao abrir com o CEP já
-   * preenchido, ao completar o CEP, ao marcar "Receber pelos Correios" e
+   * preenchido, ao completar o CEP, ao marcar "Receber em casa" e
    * quando a quantidade muda (espera parar de mexer). Cada combinação de CEP e
    * pedido é tentada uma vez; se falhar, o botão "Calcular frete" repete.
    */
@@ -380,7 +381,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   disabled={!freteDisponivel}
                 />
                 <span>
-                  <strong>Receber pelos Correios</strong>
+                  <strong>Receber em casa</strong>
                   <small>
                     {freteDisponivel
                       ? c.total >= FRETE_GRATIS_A_PARTIR
@@ -444,7 +445,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                         <input type="radio" name="frete" checked={servico === o.id} onChange={() => setServico(o.id)} />
                         <span>
                           <strong>
-                            {o.transportadora} {o.nome}
+                            {freteCompleto(o)}
                           </strong>
                           <small>Chega em {prazo(o)} depois do pagamento</small>
                         </span>
@@ -518,7 +519,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
               </div>
             )}
             <div>
-              <span>Frete{modo === 'enviar' && opcaoSel ? ` · ${opcaoSel.transportadora} ${opcaoSel.nome}` : ''}</span>
+              <span>Frete{modo === 'enviar' && opcaoSel ? ` · ${freteCompleto(opcaoSel)}` : ''}</span>
               <span>{modo === 'retirada' ? 'Grátis' : opcaoSel ? precoFrete(opcaoSel) : 'Calcule pelo CEP'}</span>
             </div>
             <div className="is-grande">
