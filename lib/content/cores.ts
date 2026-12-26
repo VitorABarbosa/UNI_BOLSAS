@@ -33,3 +33,9 @@ export function familiasDaCor(nome: string): string[] {
   // "off white" / "off-white" vira "off" + "white" ou "offwhite": os dois casam.
   return FAMILIAS_COR.filter((f) => f.palavras.some((p) => palavras.includes(p))).map((f) => f.id);
 }
+
+/** Cor da bolinha ao lado do nome, quando só temos o nome da cor ("Preto Com Rosa" → preto). */
+export function corDaBolinha(nome: string | null): string {
+  const f = nome ? familiasDaCor(nome.split(/\s+(?:com|logo)\s+/i)[0] ?? nome)[0] : undefined;
+  return FAMILIAS_COR.find((x) => x.id === f)?.hex ?? 'transparent';
+}

@@ -12,7 +12,7 @@ import { registrarPedido } from '@/lib/checkout/meus-pedidos';
 import { embalar, resumoCaixas, type Volume } from '@/lib/frete/caixas';
 import { melhorEnvioConfigurado, prazoEmTexto, type OpcaoFrete } from '@/lib/frete/melhorenvio';
 import { opcoesDoSite } from '@/lib/frete/transportadoras';
-import { freteCompleto, freteCurto } from '@/lib/frete/rotulo';
+import { freteCompleto, freteCurto, selosDoFrete } from '@/lib/frete/rotulo';
 import { enderecoCompleto, identidadeCompleta, soDigitos } from '@/lib/contas/regras';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
@@ -102,14 +102,14 @@ export async function cotarEnvio(itens: unknown, cep: string): Promise<Resultado
 }
 
 export type ResultadoEstimativa =
-  | { ok: true; opcoes: { nome: string; preco: number; precoOriginal?: number; prazo: string }[] }
+  | { ok: true; opcoes: { id: number; nome: string; preco: number; precoOriginal?: number; prazo: string; selo?: string }[] }
   | { ok: false; erro: string };
 
 /**
  * Frete na página da bolsa e na sacola, ANTES de criar conta: quem chega pelo
  * Instagram quer saber quanto fica com o frete antes de preencher qualquer coisa. Mesmo cálculo do
  * checkout (peças e caixas lidas do banco), só que sem login — por isso o
- * freio é por IP. Devolve as 3 opções mais baratas.
+ * freio é por IP. Devolve todas as opções, da mais barata para a mais cara.
  */
 export async function estimarFrete(itens: unknown, cep: string): Promise<ResultadoEstimativa> {
   if (!(await contasLiberadas())) return { ok: false, erro: 'Frete calculado no próximo passo.' };
@@ -124,12 +124,17 @@ export async function estimarFrete(itens: unknown, cep: string): Promise<Resulta
     if (cotacao.linhas.length === 0) return { ok: false, erro: 'Coloque uma peça no pedido para calcular.' };
     const { opcoes } = await freteDoPedido(cotacao, soDigitos(cep));
     if (opcoes.length === 0) return { ok: false, erro: 'Ainda não entregamos nesse CEP. Dá pra retirar na loja, no Brás.' };
+    const selos = selosDoFrete(opcoes);
     return {
       ok: true,
-      opcoes: [...opcoes]
-        .sort((a, b) => a.preco - b.preco)
-        .slice(0, 3)
-        .map((o) => ({ nome: freteCurto(o), preco: o.preco, precoOriginal: o.precoOriginal, prazo: prazoEmTexto(o) })),
+      opcoes: opcoes.map((o) => ({
+        id: o.id,
+        nome: freteCurto(o),
+        preco: o.preco,
+        precoOriginal: o.precoOriginal,
+        prazo: prazoEmTexto(o),
+        selo: selos.get(o.id),
+      })),
     };
   } catch (e) {
     console.error('[frete] estimativa da sacola falhou:', e instanceof Error ? e.message : e);

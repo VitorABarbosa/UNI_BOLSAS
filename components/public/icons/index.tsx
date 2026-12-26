@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 type IconProps = {
   size?: number;
@@ -439,5 +439,59 @@ export function ShareIcon({ size = 18, color = 'currentColor', className, style 
       <path d="m7.5 7.5 4.5-4.5 4.5 4.5" />
       <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
     </svg>
+  );
+}
+
+/** Traço único, para os ícones pequenos da sacola e do checkout. */
+function Traco({ size = 20, color = 'currentColor', className, style, children }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      style={style}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function TrashIcon(p: IconProps) {
+  return (
+    <Traco {...p}>
+      <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 11v5M13.8 11v5" />
+    </Traco>
+  );
+}
+
+export function LockIcon(p: IconProps) {
+  return (
+    <Traco {...p}>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+    </Traco>
+  );
+}
+
+export function HomeIcon(p: IconProps) {
+  return (
+    <Traco {...p}>
+      <path d="M4 11.2 12 4.5l8 6.7M6 9.8V19.5h12V9.8M10 19.5v-5h4v5" />
+    </Traco>
+  );
+}
+
+export function StoreIcon(p: IconProps) {
+  return (
+    <Traco {...p}>
+      <path d="M4.5 9.5 6 4.5h12l1.5 5M4.5 9.5a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0M6 12v7.5h12V12M10 19.5V15h4v4.5" />
+    </Traco>
   );
 }

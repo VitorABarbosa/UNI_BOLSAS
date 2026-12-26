@@ -7,11 +7,9 @@ import { ehCorreios } from '@/lib/frete/rotulo';
 /**
  * Quais transportadoras o site oferece além dos Correios.
  *
- * Para outros estados elas costumam sair mais em conta que o PAC, mas a caixa
- * precisa ser deixada num ponto delas (os Correios aceitam em qualquer
- * agência). Por isso só entram quando compensa: a mais barata de todas, e só
- * se custar pelo menos ECONOMIA_MINIMA a menos que os Correios. A loja liga e desliga
- * cada uma em Integrações.
+ * A cliente vê todas e escolhe. A caixa de uma delas precisa ser deixada num
+ * ponto da própria transportadora (os Correios aceitam em qualquer agência);
+ * por isso a loja liga e desliga cada uma em Integrações.
  *
  * Transportadora que a conta do Melhor Envio não ativou simplesmente não vem
  * na cotação: nada muda no site até a loja ativar lá.
@@ -22,9 +20,6 @@ export const OUTRAS = [
   { chave: 'jt', nome: 'J&T Express', reconhece: /^(j\s*&\s*t|jet)\b/i },
 ] as const;
 export type ChaveTransportadora = (typeof OUTRAS)[number]['chave'];
-
-/** Diferença mínima, em reais, para valer a ida a outro ponto de postagem. */
-const ECONOMIA_MINIMA = 2;
 
 const ARQUIVO = 'config/transportadoras.json';
 type Config = { desligadas?: string[] };
@@ -51,20 +46,25 @@ export async function ligarTransportadora(chave: ChaveTransportadora, ligada: bo
 /** A transportadora da opção, com o nome que a cliente conhece. */
 export const qualOutra = (o: OpcaoFrete) => OUTRAS.find((t) => t.reconhece.test(o.transportadora));
 
-/** As opções que a cliente vê: os Correios e, quando compensa, a mais barata das outras. */
+/**
+ * As opções que a cliente vê, da mais barata para a mais cara: os serviços dos
+ * Correios e um de cada transportadora ligada (o mais barato dela, porque no
+ * site a opção aparece só com o nome da transportadora).
+ */
 export async function opcoesDoSite(p: PedidoDeFrete): Promise<OpcaoFrete[]> {
   const [todas, desligadas] = await Promise.all([cotarFrete(p), transportadorasDesligadas()]);
   const correios = todas.filter(ehCorreios);
   // Mais de uma caixa: a etiqueta é comprada caixa por caixa, e nas outras
   // transportadoras isso pode custar mais que o cotado junto. Fica nos Correios.
   if (p.volumes.length > 1 && correios.length > 0) return correios;
-  const teto = correios[0] ? correios[0].preco - ECONOMIA_MINIMA : Infinity;
+  const porChave = new Map<string, OpcaoFrete>();
   for (const o of todas) {
     const t = ehCorreios(o) ? undefined : qualOutra(o);
-    if (!t || o.preco > teto || desligadas.includes(t.chave)) continue;
-    // Sem ponto de postagem na cidade da loja, não teria onde deixar a caixa.
-    if (!(await temAgencia(o.empresaId))) continue;
-    return [{ ...o, transportadora: t.nome }, ...correios].sort((a, b) => a.preco - b.preco);
+    if (!t || desligadas.includes(t.chave)) continue;
+    const ja = porChave.get(t.chave);
+    if (!ja || o.preco < ja.preco) porChave.set(t.chave, { ...o, transportadora: t.nome });
   }
-  return correios;
+  // Sem ponto de postagem na cidade da loja, não teria onde deixar a caixa.
+  const outras = await Promise.all([...porChave.values()].map(async (o) => ((await temAgencia(o.empresaId)) ? [o] : [])));
+  return [...correios, ...outras.flat()].sort((a, b) => a.preco - b.preco);
 }

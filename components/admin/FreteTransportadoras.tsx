@@ -40,7 +40,7 @@ export function FreteTransportadoras({ outras }: { outras: Outra[] }) {
             <label className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5">
               <span className="font-medium">{o.nome}</span>
               <span className="flex items-center gap-2 text-xs text-stone-500">
-                {ligadas[o.chave] ? 'no site, quando sai mais barata' : 'desligada'}
+                {ligadas[o.chave] ? 'no site' : 'desligada'}
                 <input
                   type="checkbox"
                   className="h-5 w-5 accent-stone-900"

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Caixa } from '@/components/public/conta/Caixa';
+import { Etapas } from '@/components/public/checkout/Etapas';
+import { MiniSacola } from '@/components/public/checkout/MiniSacola';
 import { FormCadastro } from '@/components/public/conta/Formularios';
 import { clienteAtual } from '@/lib/contas/sessao';
 import { destinoSeguro, indoComprar } from '@/lib/contas/regras';
@@ -16,14 +18,21 @@ export default async function CadastroPage({ searchParams }: { searchParams: Pro
   return (
     <Caixa
       largo
-      rotulo={comprando ? 'Finalizar compra' : 'Varejo e atacado'}
-      titulo={<>{comprando ? 'Seus dados para o pedido' : 'Criar conta'}</>}
+      compra={comprando}
+      rotulo={comprando ? undefined : 'Varejo e atacado'}
+      titulo={comprando ? 'Seus dados' : 'Criar conta'}
       sub={
         comprando
-          ? 'Só isto, sem criar senha. Depois é escolher a entrega e pagar: suas peças continuam na sacola.'
+          ? 'Não precisa criar senha. Na próxima tela você escolhe a entrega e paga.'
           : `Com CPF ou CNPJ: compre ${PEDIDO_MINIMO_FRASE}, com preço de atacado e seus dados salvos para os próximos pedidos.`
       }
     >
+      {comprando && (
+        <>
+          <Etapas atual={1} />
+          <MiniSacola />
+        </>
+      )}
       <FormCadastro next={comprando ? destino : undefined} />
     </Caixa>
   );

@@ -76,8 +76,9 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
             <div>
               <h2 className="text-base font-semibold">🚚 Frete no site · transportadoras</h2>
               <p className="mt-1 text-stone-600">
-                O cliente sempre vê os Correios. Das outras, vê só a mais barata, e só quando ela custa pelo menos R$ 2 a menos. Se ele
-                escolher uma delas, você deixa a caixa num ponto dessa transportadora, não nos Correios: o endereço aparece no pedido.
+                O cliente vê os Correios e todas as que estiverem ligadas aqui, com preço e prazo, e escolhe. Se for uma destas, você deixa a
+                caixa num ponto dessa transportadora, não nos Correios: o endereço aparece no pedido. Pedido grande, com mais de uma caixa,
+                vai só pelos Correios.
               </p>
             </div>
             <FreteTransportadoras outras={OUTRAS.map((t) => ({ chave: t.chave, nome: t.nome, ligada: !desligadas.includes(t.chave) }))} />

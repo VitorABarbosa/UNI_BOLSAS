@@ -213,7 +213,7 @@ export function FormCadastro({ next }: { next?: string }) {
       {r && !r.ok && r.campos?.aceite && <small className="uni-conta-erro-solto">{r.campos.aceite}</small>}
       {jaTem && r && !r.ok && <JaTemConta key={jaTem} email={jaTem} erro={r.erro} next={next} />}
       <Enviar pendente={pendente} linha={!!jaTem}>
-        {jaTem ? 'Tentar com outro e-mail' : comprando ? 'Continuar a compra' : 'Criar conta'}
+        {jaTem ? 'Tentar com outro e-mail' : comprando ? 'Continuar para a entrega' : 'Criar conta'}
       </Enviar>
       <p className="uni-conta-rodape">
         {comprando ? 'Já tem senha?' : 'Já tem conta?'}{' '}

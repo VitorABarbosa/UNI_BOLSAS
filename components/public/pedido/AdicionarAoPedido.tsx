@@ -125,9 +125,9 @@ export function AdicionarAoPedido({
       <p className="uni-add-note">
         {naLista > 0 ? (
           <>
-            Você já tem <strong>{naLista}</strong> desta no pedido.{' '}
+            Você já tem <strong>{naLista}</strong> desta na sacola.{' '}
             <button type="button" className="uni-add-link" onClick={abrirPedido}>
-              Ver pedido
+              Ver sacola
             </button>
           </>
         ) : (

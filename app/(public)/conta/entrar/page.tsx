@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { Etapas } from '@/components/public/checkout/Etapas';
 import { Caixa } from '@/components/public/conta/Caixa';
 import { FormEntrar } from '@/components/public/conta/Formularios';
 import { clienteAtual } from '@/lib/contas/sessao';
@@ -14,7 +15,8 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   const comprando = indoComprar(destino);
   return (
     <Caixa
-      rotulo={comprando ? 'Finalizar compra' : 'Sua conta'}
+      compra={comprando}
+      rotulo={comprando ? undefined : 'Sua conta'}
       titulo={<>Entrar</>}
       sub={
         comprando
@@ -24,6 +26,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
             : 'Acesse com o e-mail e a senha da sua conta.'
       }
     >
+      {comprando && <Etapas atual={1} />}
       <FormEntrar next={destino} />
     </Caixa>
   );

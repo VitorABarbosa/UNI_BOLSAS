@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { clienteAtual } from '@/lib/contas/sessao';
 import { Caixa } from '@/components/public/conta/Caixa';
+import { Etapas } from '@/components/public/checkout/Etapas';
 import { Finalizar } from '@/components/public/checkout/Finalizar';
 import { melhorEnvioConfigurado } from '@/lib/frete/melhorenvio';
 
@@ -19,12 +20,8 @@ export default async function FinalizarPage() {
   // (que já entra na conta), com o link "Já tem conta? Entrar".
   if (!cliente) redirect('/conta/cadastro?next=/finalizar');
   return (
-    <Caixa largo checkout rotulo="Compra segura" titulo={<>Finalizar compra</>}>
-      <ol className="uni-etapas" aria-label="Etapas da compra">
-        <li className="is-feita">Sacola</li>
-        <li className="is-atual" aria-current="step">Dados e entrega</li>
-        <li>Pagamento</li>
-      </ol>
+    <Caixa largo checkout compra titulo="Finalizar compra">
+      <Etapas atual={2} />
       <Finalizar perfil={cliente.perfil} email={cliente.email} freteDisponivel={melhorEnvioConfigurado()} />
     </Caixa>
   );

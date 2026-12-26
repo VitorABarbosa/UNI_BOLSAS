@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   estimarFrete,
   type ResultadoEstimativa,
 } from "@/app/(public)/finalizar/_acoes";
 import { marcarEtapa } from "@/lib/analytics/client";
-import { formatPriceBRL } from "@/lib/format";
+import { ListaFretes, type LinhaDeFrete } from "@/components/public/frete/ListaFretes";
 import { POSTAGEM } from "@/lib/content/atacado";
+import { guardarEscolha, RETIRADA, useEscolhaDeFrete } from "@/lib/frete/escolha";
 import type { PedidoItem } from "@/lib/pedido";
 
 /** CEP digitado na página da bolsa ou na sacola: o checkout já abre com ele. */
@@ -32,8 +33,8 @@ const calculados = new Map<string, ResultadoEstimativa>();
 
 /**
  * "Quanto fica o frete e quando chega?", antes de qualquer cadastro: na página
- * da bolsa (`lugar="peca"`) e na sacola. Mostra as opções mais baratas pro CEP
- * e lembra que dá pra retirar no Brás sem frete.
+ * da bolsa (`lugar="peca"`) e na sacola. Mostra todas as opções pro CEP, mais a
+ * retirada no Brás sem frete, e a que ela marcar já vai escolhida pro checkout.
  *
  * Quem já digitou o CEP uma vez não digita de novo: nas próximas bolsas e na
  * sacola o frete aparece sozinho.
@@ -41,9 +42,12 @@ const calculados = new Map<string, ResultadoEstimativa>();
 export function CalculadoraFrete({
   items,
   lugar,
+  aoMudar,
 }: {
   items: ItemDoFrete[];
   lugar: "peca" | "sacola";
+  /** A opção marcada (a sacola soma no total); null enquanto não há cálculo. */
+  aoMudar?: (o: LinhaDeFrete | null) => void;
 }) {
   const id = useId();
   const [cep, setCep] = useState("");
@@ -113,6 +117,23 @@ export function CalculadoraFrete({
   const res = r && r.chave === chave ? r.res : null;
   const calculando = cepUsado.length === 8 && !res;
 
+  const marcada = useEscolhaDeFrete();
+  const opcoes = useMemo<LinhaDeFrete[]>(
+    () =>
+      res?.ok
+        ? [
+            ...res.opcoes.map((o) => ({ ...o, id: String(o.id) })),
+            { id: RETIRADA, nome: "Retirar na loja", prazo: "No Brás, São Paulo", preco: 0 },
+          ]
+        : [],
+    [res],
+  );
+  // Sem escolha guardada (ou a guardada não atende este CEP): a mais barata.
+  const atual = opcoes.find((o) => o.id === marcada) ?? opcoes[0] ?? null;
+  useEffect(() => {
+    aoMudar?.(atual);
+  }, [atual, aoMudar]);
+
   // Na sacola o resultado aparece abaixo do campo, dentro da parte que rola:
   // só leva a tela até ele se foi ela quem pediu.
   const caixaRef = useRef<HTMLDivElement>(null);
@@ -152,15 +173,13 @@ export function CalculadoraFrete({
           calcular();
         }}
       >
-        <label htmlFor={id}>
-          {lugar === "peca" ? "Frete e prazo de entrega" : "Calcular frete"}
-        </label>
+        <label htmlFor={id}>Frete e prazo de entrega</label>
         <input
           id={id}
           name="cep"
           inputMode="numeric"
           autoComplete="postal-code"
-          placeholder={lugar === "peca" ? "Seu CEP" : "00000-000"}
+          placeholder="Seu CEP"
           value={cep}
           onChange={(e) => setCep(mascara(e.target.value))}
           maxLength={9}
@@ -169,58 +188,40 @@ export function CalculadoraFrete({
           type="submit"
           disabled={calculando || digitos(cep).length !== 8}
         >
-          {calculando ? "…" : lugar === "peca" ? "Calcular" : "OK"}
+          {calculando ? "Calculando" : "Calcular"}
         </button>
       </form>
-      <div className="uni-frete-res" role="status">
-        {calculando && <p>Calculando o frete…</p>}
+      <div className="uni-frete-res" aria-live="polite">
+        {calculando && <FretesCarregando />}
         {res &&
-          (res.ok ? (
+          (res.ok && atual ? (
             <>
-              <ul>
-                {res.opcoes.map((o) => (
-                  <li key={o.nome}>
-                    <span>
-                      {lugar === "peca" ? (
-                        <>
-                          <span className="uni-frete-chega">Chega em </span>
-                          {o.prazo} <small>· {o.nome}</small>
-                        </>
-                      ) : (
-                        <>
-                          {o.nome} <small>· {o.prazo}</small>
-                        </>
-                      )}
-                    </span>
-                    <strong>
-                      {o.preco === 0 ? (
-                        <>
-                          {o.precoOriginal ? (
-                            <s>{formatPriceBRL(o.precoOriginal)}</s>
-                          ) : null}{" "}
-                          Grátis
-                        </>
-                      ) : (
-                        formatPriceBRL(o.preco)
-                      )}
-                    </strong>
-                  </li>
-                ))}
-                <li>
-                  <span>Retirar na loja (Brás)</span>
-                  <strong>Grátis</strong>
-                </li>
-              </ul>
+              <ListaFretes grupo={`frete-${lugar}`} opcoes={opcoes} escolhida={atual.id} aoEscolher={guardarEscolha} />
               <p className="uni-frete-nota">
                 {/* Na página da bolsa a postagem já aparece logo abaixo. */}
-                {lugar === "sacola" && <strong>{POSTAGEM}. </strong>}
-                Os prazos acima já contam o dia da postagem.
+                {lugar === "sacola" && `${POSTAGEM}. `}
+                Os prazos já contam o dia da postagem.
               </p>
             </>
           ) : (
-            <p>{res.erro}</p>
+            <p className="uni-frete-erro">{res.ok ? "" : res.erro}</p>
           ))}
       </div>
+    </div>
+  );
+}
+
+/** Lugar das opções enquanto a cotação não chega: a tela não pula quando vem. */
+export function FretesCarregando() {
+  return (
+    <div className="uni-fretes is-carregando" role="status" aria-label="Buscando as opções de frete">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="uni-fretes-op" aria-hidden="true">
+          <i className="uni-esq" />
+          <i className="uni-esq uni-esq-linha" />
+          <i className="uni-esq uni-esq-linha" />
+        </span>
+      ))}
     </div>
   );
 }
