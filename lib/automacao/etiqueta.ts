@@ -2,6 +2,7 @@ import 'server-only';
 import { STORE } from '@/lib/content/store';
 import { WHATSAPP_NUMBER } from '@/lib/tokens';
 import { ehCpf, soDigitos } from '@/lib/contas/regras';
+import { formatPriceBRL } from '@/lib/format';
 import { base, cabecalhosME } from '@/lib/frete/melhorenvio';
 import { embalar, fisicoDaPeca, type Volume } from '@/lib/frete/caixas';
 import { pecasDoPagamento, type Pagamento } from '@/lib/checkout/mercadopago';
@@ -45,6 +46,21 @@ function mensagemME(texto: string): string {
   }
 }
 
+type EnvioME = { id: string; status?: string; price?: number | string };
+
+/**
+ * Envios deste pedido numa lista do Melhor Envio (a resposta vem paginada ou
+ * como lista). Reconhece pela tag do pedido ou pela chave da nota.
+ */
+async function doPedido(caminho: string, ref: string, chaveNota: string): Promise<EnvioME[]> {
+  const r = await me<{ data?: EnvioME[] } | EnvioME[]>(caminho);
+  return (Array.isArray(r) ? r : (r.data ?? [])).filter((o) => {
+    if (!o?.id || o.status === 'canceled') return false;
+    const texto = JSON.stringify(o);
+    return texto.includes(`"${ref}"`) || (!!chaveNota && texto.includes(chaveNota));
+  });
+}
+
 export type EtiquetaGerada = { envios: string[]; servico: string; /** Onde postar (transportadoras com agência). */ agencia?: string };
 
 /** Remetente: a loja, saindo do ponto de coleta. */
@@ -86,15 +102,22 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
   const valorPecas = pecasDoPagamento(p).reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0);
 
   // Já comprado antes (repetição do aviso, "tentar de novo")? Reaproveita.
-  const anteriores = await me<{ data?: { id: string; status: string; tags?: { tag: string }[] }[] }>(
-    `/api/v2/me/orders?q=${encodeURIComponent(ref)}`,
-  ).catch(() => ({ data: [] }));
-  let ids = (anteriores.data ?? [])
-    .filter((o) => o.tags?.some((t) => t.tag === ref) && o.status !== 'canceled')
-    .map((o) => o.id);
+  // A busca pode não olhar as tags: sem resultado, procura entre os mais recentes.
+  let comprados = await doPedido(`/api/v2/me/orders?q=${encodeURIComponent(ref)}`, ref, chaveNota).catch(() => []);
+  if (comprados.length === 0) comprados = await doPedido('/api/v2/me/orders', ref, chaveNota).catch(() => []);
+  let ids = comprados.map((o) => o.id);
+  let custo = 0;
+
+  // Ficou no carrinho sem pagar (faltou saldo)? Usa a mesma: o Melhor Envio
+  // recusa pôr de novo uma nota que já está no carrinho.
+  if (ids.length === 0) {
+    const noCarrinho = await doPedido('/api/v2/me/cart', ref, chaveNota);
+    ids = noCarrinho.map((o) => o.id);
+    custo = noCarrinho.reduce((s, o) => s + (Number(o.price) || 0), 0);
+  }
 
   let agencia: Agencia | undefined;
-  if (ids.length === 0) {
+  if (ids.length === 0 || (comprados.length === 0 && ids.length < caixas.length)) {
     // Fora dos Correios, a etiqueta já sai com o ponto onde deixar a caixa:
     // sem ele o Melhor Envio recusa, e nem sempre diz que o motivo é esse.
     if (m.frete && !/^correios/i.test(m.frete)) {
@@ -120,7 +143,7 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
       postal_code: soDigitos(m.ent_cep ?? ''),
     };
     if (!destinatario.address || !destinatario.postal_code) throw new ErroAutomacao('Pedido sem endereço de entrega completo.');
-    for (const v of caixas) {
+    for (const v of caixas.slice(ids.length)) {
       const corpo = (agencia?: number) =>
         JSON.stringify({
           service: servicoId,
@@ -140,16 +163,20 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
             tags: [{ tag: ref, url: null }],
           },
         });
-      let item: { id: string };
+      let item: EnvioME;
       try {
-        item = await me<{ id: string }>('/api/v2/me/cart', { method: 'POST', body: corpo(agencia?.id) });
+        item = await me<EnvioME>('/api/v2/me/cart', { method: 'POST', body: corpo(agencia?.id) });
       } catch (e) {
         // Transportadora que exige agência: escolhe uma e tenta de novo.
+        if (e instanceof Error && /j[áa] est[áa] em outro item do seu carrinho/i.test(e.message)) {
+          throw new ErroAutomacao('A etiqueta deste pedido já está no carrinho do Melhor Envio, sem pagar. Abra o carrinho por lá, pague e imprima; depois informe aqui o código de rastreio.');
+        }
         if (agencia || !(e instanceof Error && /ag[êe]ncia|agency/i.test(e.message))) throw e;
         agencia = await agenciaPara(servicoId);
-        item = await me<{ id: string }>('/api/v2/me/cart', { method: 'POST', body: corpo(agencia.id) });
+        item = await me<EnvioME>('/api/v2/me/cart', { method: 'POST', body: corpo(agencia.id) });
       }
       ids.push(item.id);
+      custo += Number(item.price) || 0;
     }
   }
 
@@ -162,7 +189,7 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
     await me('/api/v2/me/shipment/checkout', { method: 'POST', body: JSON.stringify({ orders: aComprar }) }).catch((e: Error) => {
       throw new ErroAutomacao(
         /saldo|balance|insufficient/i.test(e.message)
-          ? 'Saldo insuficiente na Carteira do Melhor Envio. Coloque saldo e clique em "Tentar de novo".'
+          ? `Saldo insuficiente na Carteira do Melhor Envio${custo > 0 ? `: a etiqueta custa ${formatPriceBRL(custo)}` : ''}. Coloque saldo e clique em "Tentar de novo".`
           : e.message,
       );
     });
