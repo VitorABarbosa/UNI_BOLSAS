@@ -23,7 +23,24 @@ async function garantirBucket(supabase: ReturnType<typeof createAdminClient>) {
   if (error && !/already exists/i.test(error.message)) throw new Error(`não consegui criar ${BUCKET}: ${error.message}`);
 }
 
+/**
+ * O que este servidor gravou há pouco. A CDN do Supabase continua devolvendo a
+ * versão antiga de um arquivo por até um minuto depois da gravação, mesmo com
+ * `no-cache` ou com um endereço diferente: quem grava e relê em seguida pegava
+ * o arquivo velho e, ao salvar, apagava o que tinha acabado de gravar.
+ */
+const VALE_POR = 90_000;
+const global = globalThis as typeof globalThis & { __jsonGravado?: Map<string, { texto: string; em: number }> };
+const gravados = (global.__jsonGravado ??= new Map());
+
+function gravadoHaPouco(caminho: string): string | null {
+  for (const [k, g] of gravados) if (Date.now() - g.em > VALE_POR) gravados.delete(k);
+  return gravados.get(caminho)?.texto ?? null;
+}
+
 export async function lerJson<T>(caminho: string): Promise<T | null> {
+  const recente = gravadoHaPouco(caminho);
+  if (recente !== null) return JSON.parse(recente) as T;
   const supabase = createAdminClient();
   const { data, error } = await supabase.storage.from(BUCKET).download(caminho);
   if (error || !data) return null;
@@ -37,12 +54,14 @@ export async function lerJson<T>(caminho: string): Promise<T | null> {
 export async function gravarJson(caminho: string, valor: unknown): Promise<void> {
   const supabase = createAdminClient();
   await garantirBucket(supabase);
-  const { error } = await supabase.storage.from(BUCKET).upload(caminho, JSON.stringify(valor), {
+  const texto = JSON.stringify(valor);
+  const { error } = await supabase.storage.from(BUCKET).upload(caminho, texto, {
     upsert: true,
     contentType: 'application/json',
     cacheControl: '0',
   });
   if (error) throw new Error(`gravação de ${caminho} falhou: ${error.message}`);
+  gravados.set(caminho, { texto, em: Date.now() });
 }
 
 /** Arquivos .json de uma pasta, dos mais recentes pros mais antigos. */

@@ -86,19 +86,21 @@ function lerVolumes(txt: string | undefined): Volume[] | undefined {
 /** Um processamento por pedido de cada vez (avisos chegam em rajada). */
 const emAndamento = new Map<string, Promise<EstadoPedido | null>>();
 
-export function processarPedido(p: Pagamento): Promise<EstadoPedido | null> {
+export function processarPedido(p: Pagamento, ie?: string): Promise<EstadoPedido | null> {
   const ref = p.external_reference;
   if (!ref || p.status !== 'approved') return Promise.resolve(null);
   const atual = emAndamento.get(ref);
   if (atual) return atual;
-  const tarefa = processar(p).finally(() => emAndamento.delete(ref));
+  const tarefa = processar(p, ie).finally(() => emAndamento.delete(ref));
   emAndamento.set(ref, tarefa);
   return tarefa;
 }
 
-async function processar(pago: Pagamento): Promise<EstadoPedido | null> {
+async function processar(pago: Pagamento, ie?: string): Promise<EstadoPedido | null> {
   const ref = pago.external_reference!;
   const estado: EstadoPedido = (await lerEstado(ref)) ?? { ref, pagamentoId: pago.id, atualizadoEm: '' };
+  // A que a loja acabou de digitar vale sem depender da releitura do arquivo.
+  if (ie) estado.ie = ie;
   const p: Pagamento = estado.ie ? { ...pago, metadata: { ...pago.metadata, nf_ie: estado.ie } } : pago;
   const m = p.metadata ?? {};
   estado.pagamentoId = p.id;
@@ -182,7 +184,7 @@ export async function corrigirInscricao(ref: string, ie: string): Promise<Estado
   if (estado.nota) throw new ErroAutomacao('A nota deste pedido já foi emitida.');
   estado.ie = ie;
   await salvar(estado);
-  return (await processarPedido(pago)) ?? estado;
+  return (await processarPedido(pago, ie)) ?? estado;
 }
 
 async function falhou(estado: EstadoPedido, etapa: 'nota' | 'etiqueta', e: unknown): Promise<EstadoPedido> {
@@ -425,6 +427,9 @@ export async function checarPedidos(): Promise<{ vistos: number; rastreados: num
     if (!e || e.cancelado) continue;
     try {
       const soConfiguracao = e.erro?.etapa === 'nota' && /não está configurad|não está conectad/i.test(e.erro.mensagem);
+      // Nota recusada pela Inscrição Estadual: repetir igual dá o mesmo erro, e
+      // a SEFAZ bloqueia quem insiste ("consumo indevido"). Espera a loja.
+      if (e.erro?.etapa === 'nota' && recusaPorInscricao(e.erro.mensagem)) continue;
       if (e.erro && refeitos < 10 && (!soConfiguracao || notaLigada)) {
         const pago = (await pagamentosDoPedido(ref)).find((p) => p.status === 'approved');
         if (pago) {
