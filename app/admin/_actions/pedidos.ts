@@ -4,8 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { pagamentosDoPedido } from '@/lib/checkout/mercadopago';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
-import { cancelarNota, cancelarPedido, lerEstado, marcarEntregue, marcarEnviado, marcarProntoParaRetirar, marcarRetirado, processarPedido } from '@/lib/automacao/pedido';
+import { cancelarNota, cancelarPedido, corrigirInscricao, lerEstado, marcarEntregue, marcarEnviado, marcarProntoParaRetirar, marcarRetirado, processarPedido } from '@/lib/automacao/pedido';
 import { linkDeImpressao } from '@/lib/automacao/etiqueta';
+import { ieSchema } from '@/lib/contas/regras';
 
 export type RespostaAdmin = { ok: true; url?: string } | { ok: false; erro: string };
 
@@ -18,6 +19,24 @@ export async function tentarDeNovo(ref: string): Promise<RespostaAdmin> {
   const e = await processarPedido(pago);
   revalidatePath('/admin/pedidos', 'layout');
   return e?.erro ? { ok: false, erro: e.erro.mensagem } : { ok: true };
+}
+
+/**
+ * Inscrição Estadual da empresa que comprou, quando a SEFAZ recusou a nota:
+ * guarda no pedido, emite a nota e compra a etiqueta.
+ */
+export async function salvarInscricao(ref: string, valor: string): Promise<RespostaAdmin> {
+  await requireAdmin();
+  if (!REF_PEDIDO.test(ref)) return { ok: false, erro: 'Pedido inválido.' };
+  const ie = ieSchema.safeParse(String(valor ?? ''));
+  if (!ie.success || !ie.data) return { ok: false, erro: 'Digite a Inscrição Estadual, só os números (de 8 a 14).' };
+  try {
+    const e = await corrigirInscricao(ref, ie.data);
+    revalidatePath('/admin/pedidos', 'layout');
+    return e.erro ? { ok: false, erro: e.erro.mensagem } : { ok: true };
+  } catch (err) {
+    return { ok: false, erro: err instanceof Error ? err.message : 'Não deu certo.' };
+  }
 }
 
 /** Link do PDF da etiqueta (o Melhor Envio gera um link novo a cada pedido). */

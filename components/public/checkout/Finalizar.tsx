@@ -14,7 +14,18 @@ import { waGeneral } from '@/lib/whatsapp';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { cotar, cotarEnvio, iniciarPagamento } from '@/app/(public)/finalizar/_acoes';
 import { salvarPerfil } from '@/app/(public)/conta/_acoes';
-import { documentoValido, enderecoCompleto, formatarDocumento, identidadeCompleta, rotuloDocumento, soDigitos, type Perfil } from '@/lib/contas/regras';
+import {
+  documentoValido,
+  enderecoCompleto,
+  FALTA_IE,
+  formatarDocumento,
+  identidadeCompleta,
+  rotuloDocumento,
+  SEM_IE,
+  soDigitos,
+  type Perfil,
+} from '@/lib/contas/regras';
+import { DICA_IE, SemInscricao } from '@/components/public/checkout/SemInscricao';
 import { buscarCep } from '@/lib/frete/cep';
 import { HomeIcon, LockIcon, StoreIcon, TrashIcon } from '@/components/public/icons';
 import { ListaFretes } from '@/components/public/frete/ListaFretes';
@@ -83,8 +94,8 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   const [pagando, startPagar] = useTransition();
   const [indo, setIndo] = useState(false);
   const [editandoDados, setEditandoDados] = useState(false);
-  /** CPF ou CNPJ da nota, para a conta que ainda não tem. */
-  const [doc, setDoc] = useState({ cnpj: '', empresa: '', ie: '' });
+  /** CPF ou CNPJ da nota (e a inscrição da empresa), para a conta que ainda não tem. */
+  const [doc, setDoc] = useState(() => ({ cnpj: perfil.cnpj ?? '', empresa: perfil.empresa ?? '', ie: perfil.ie ?? '' }));
   const temEnderecoSalvo = enderecoCompleto(perfil);
   // Com um endereço completo na conta ele aparece resumido, e o formulário só
   // abre se a cliente pedir pra trocar.
@@ -273,6 +284,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
     if (soFaltaDoc && !documentoValido(doc.cnpj)) {
       return falta('cnpj', soDigitos(doc.cnpj) ? 'Confira os números do CPF ou CNPJ.' : 'Falta o CPF ou CNPJ, que vai na nota fiscal.');
     }
+    if (soFaltaDoc && docEmpresa && !doc.ie.trim()) return falta('ie', FALTA_IE);
     if (!dadosOk && !soFaltaDoc) return { msg: 'Complete e salve seus dados para a nota fiscal.', campos: {}, ir: 'cnpj' };
     return null;
   };
@@ -577,14 +589,30 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
                   `A nota sai em nome de ${perfil.nome} e chega em ${email}.`,
                 )}
                 {docEmpresa && (
-                  <div className="uni-conta-grade">
-                    {entrada('empresa', 'Nome da loja ou razão social', doc.empresa, (v) => setDoc((x) => ({ ...x, empresa: v })), {
-                      autoComplete: 'organization',
-                      maxLength: 120,
-                      placeholder: 'Opcional',
-                    })}
-                    {entrada('ie', 'Inscrição Estadual', doc.ie, (v) => setDoc((x) => ({ ...x, ie: v })), { autoComplete: 'off', maxLength: 20, placeholder: 'Opcional' })}
-                  </div>
+                  <>
+                    <div className="uni-conta-grade">
+                      {entrada('empresa', 'Nome da loja ou razão social', doc.empresa, (v) => setDoc((x) => ({ ...x, empresa: v })), {
+                        autoComplete: 'organization',
+                        maxLength: 120,
+                        placeholder: 'Opcional',
+                      })}
+                      {entrada(
+                        'ie',
+                        'Inscrição Estadual',
+                        doc.ie === SEM_IE ? '' : doc.ie,
+                        (v) => setDoc((x) => ({ ...x, ie: v })),
+                        { inputMode: 'numeric', autoComplete: 'off', maxLength: 20, disabled: doc.ie === SEM_IE },
+                        DICA_IE,
+                      )}
+                    </div>
+                    <SemInscricao
+                      ie={doc.ie}
+                      mudar={(ie) => {
+                        setDoc((x) => ({ ...x, ie }));
+                        if (erro?.campos?.ie) setErro(null);
+                      }}
+                    />
+                  </>
                 )}
               </div>
             ) : (

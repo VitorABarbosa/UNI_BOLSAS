@@ -15,6 +15,7 @@ import { estornarPagamento, formaDePagamento, pagamentosDoPedido, type Pagamento
 import { formatPriceBRL } from '@/lib/format';
 import { STORE } from '@/lib/content/store';
 import type { Volume } from '@/lib/frete/caixas';
+import { ehCpf, recusaPorInscricao } from '@/lib/contas/regras';
 
 /**
  * O que acontece depois que um pedido é pago, sozinho:
@@ -37,6 +38,11 @@ export type EstadoPedido = {
   etiqueta?: { envios: string[]; servico: string; em: string; /** Agência onde postar (Jadlog e outras). */ agencia?: string };
   rastreio?: string[];
   erro?: { etapa: 'nota' | 'etiqueta'; mensagem: string; em: string };
+  /**
+   * Inscrição Estadual corrigida pela loja depois que a SEFAZ recusou a nota.
+   * Vale no lugar da que veio no pagamento, que não dá para mudar.
+   */
+  ie?: string;
   notaAvisada?: boolean;
   /** Pra mandar os e-mails de atualização sem consultar o Mercado Pago. */
   cliente?: { email: string; nome?: string; entrega?: string };
@@ -90,10 +96,11 @@ export function processarPedido(p: Pagamento): Promise<EstadoPedido | null> {
   return tarefa;
 }
 
-async function processar(p: Pagamento): Promise<EstadoPedido | null> {
-  const ref = p.external_reference!;
+async function processar(pago: Pagamento): Promise<EstadoPedido | null> {
+  const ref = pago.external_reference!;
+  const estado: EstadoPedido = (await lerEstado(ref)) ?? { ref, pagamentoId: pago.id, atualizadoEm: '' };
+  const p: Pagamento = estado.ie ? { ...pago, metadata: { ...pago.metadata, nf_ie: estado.ie } } : pago;
   const m = p.metadata ?? {};
-  const estado: EstadoPedido = (await lerEstado(ref)) ?? { ref, pagamentoId: p.id, atualizadoEm: '' };
   estado.pagamentoId = p.id;
   if (m.cliente_email) estado.cliente = { email: m.cliente_email, nome: m.cliente_nome, entrega: m.entrega };
 
@@ -159,6 +166,25 @@ async function processar(p: Pagamento): Promise<EstadoPedido | null> {
   return estado;
 }
 
+/**
+ * A SEFAZ recusou a nota por causa da Inscrição Estadual: a loja informa a
+ * certa (ou que não tem) e a nota é emitida de novo; a etiqueta vem em seguida.
+ */
+export async function corrigirInscricao(ref: string, ie: string): Promise<EstadoPedido> {
+  const pago = (await pagamentosDoPedido(ref)).find((p) => p.status === 'approved');
+  if (!pago) throw new ErroAutomacao('Este pedido não tem pagamento aprovado.');
+  if (ehCpf(pago.metadata?.cnpj)) throw new ErroAutomacao('Esta compra foi com CPF: a nota não leva Inscrição Estadual.');
+  // Se a checagem de hora em hora estiver neste pedido, espera: ela regravaria
+  // o andamento sem a correção.
+  await emAndamento.get(ref);
+  const estado = await estadoOuNovo(ref);
+  if (estado.cancelado) throw new ErroAutomacao('Este pedido foi cancelado.');
+  if (estado.nota) throw new ErroAutomacao('A nota deste pedido já foi emitida.');
+  estado.ie = ie;
+  await salvar(estado);
+  return (await processarPedido(pago)) ?? estado;
+}
+
 async function falhou(estado: EstadoPedido, etapa: 'nota' | 'etiqueta', e: unknown): Promise<EstadoPedido> {
   const mensagem = e instanceof ErroAutomacao ? e.message : e instanceof Error ? `Erro inesperado: ${e.message}` : 'Erro inesperado';
   console.error(`[automacao] ${estado.ref} ${etapa}:`, mensagem);
@@ -200,7 +226,9 @@ async function avisarLojaDoProblema(estado: EstadoPedido): Promise<void> {
         : 'Abra o pedido no painel e clique em "Tentar de novo". Se continuar, envie por fora e informe o código de rastreio no painel.'
       : /não está configurad/i.test(erro.mensagem)
         ? 'Confira em Integrações o que falta configurar. Depois, clique em "Tentar de novo" no pedido.'
-        : 'Abra o pedido no painel, confira o motivo e clique em "Tentar de novo". Se a SEFAZ recusou a nota, mande o motivo para o contador.';
+        : recusaPorInscricao(erro.mensagem)
+          ? 'Peça a Inscrição Estadual à cliente, abra o pedido no painel, preencha em "Inscrição Estadual da empresa" e clique em "Salvar e emitir a nota". A etiqueta sai em seguida.'
+          : 'Abra o pedido no painel, confira o motivo e clique em "Tentar de novo". Se a SEFAZ recusou a nota, mande o motivo para o contador.';
   const ok = await enviarEmail({
     para: loja,
     assunto: `⚠ Pedido ${estado.ref} travou: ${erro.etapa === 'nota' ? 'nota fiscal' : 'etiqueta'}`,

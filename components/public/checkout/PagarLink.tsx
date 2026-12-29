@@ -8,7 +8,8 @@ import { pagarLink } from '@/app/(public)/pagar/[ref]/_acoes';
 import { juntarIguais, pecasDoLink, somaDasPecas, totalDoLink, type ItemDoLink } from '@/lib/checkout/links-tipos';
 import { contarPecas } from '@/lib/content/atacado';
 import { STORE } from '@/lib/content/store';
-import { formatarDocumento, formatarTelefone, soDigitos, type Perfil } from '@/lib/contas/regras';
+import { formatarDocumento, formatarTelefone, SEM_IE, soDigitos, type Perfil } from '@/lib/contas/regras';
+import { DICA_IE, SemInscricao } from '@/components/public/checkout/SemInscricao';
 import { formatPriceBRL } from '@/lib/format';
 import { buscarCep } from '@/lib/frete/cep';
 import { publicImageUrl } from '@/lib/supabase/image-url';
@@ -112,7 +113,7 @@ export function PagarLink({
         <div className="uni-conta-input">
           <input
             name={k}
-            value={d[k]}
+            value={k === 'ie' && d.ie === SEM_IE ? '' : d[k]}
             onChange={(e) => {
               const v = MASCARA[k]?.(e.target.value) ?? e.target.value;
               setD((x) => ({ ...x, [k]: v }));
@@ -176,10 +177,19 @@ export function PagarLink({
               </div>
               {campo('email', 'E-mail', { type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 }, 'A confirmação e a nota fiscal chegam nele.')}
               {empresa && (
-                <div className="uni-conta-grade">
-                  {campo('empresa', 'Nome da loja ou razão social (opcional)', { autoComplete: 'organization', maxLength: 120 })}
-                  {campo('ie', 'Inscrição Estadual (opcional)', { autoComplete: 'off', maxLength: 20 })}
-                </div>
+                <>
+                  <div className="uni-conta-grade">
+                    {campo('empresa', 'Nome da loja ou razão social (opcional)', { autoComplete: 'organization', maxLength: 120 })}
+                    {campo('ie', 'Inscrição Estadual', { inputMode: 'numeric', autoComplete: 'off', maxLength: 20, disabled: d.ie === SEM_IE }, DICA_IE)}
+                  </div>
+                  <SemInscricao
+                    ie={d.ie}
+                    mudar={(ie) => {
+                      setD((x) => ({ ...x, ie }));
+                      limparErros(['ie']);
+                    }}
+                  />
+                </>
               )}
             </div>
           </section>

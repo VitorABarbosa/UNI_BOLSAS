@@ -136,8 +136,11 @@ export function montarNota(p: Pagamento, ncms: Map<string, string>, opcoes: { te
   // Inscrição Estadual da cliente: com ela, é venda para revenda (contribuinte).
   // Comprador com CPF não tem IE (é sempre não contribuinte).
   const cpf = ehCpf(m.cnpj);
-  const ie = cpf ? '' : (m.nf_ie ?? '').toUpperCase();
-  const indicadorIE = ie === 'ISENTO' ? '2' : ie ? '1' : '9';
+  // "ISENTO" (a empresa não tem) vai como não contribuinte (9): o indicador 2,
+  // de contribuinte isento, é recusado em SP, MG e vários outros estados
+  // (rejeição 805).
+  const ie = cpf ? '' : soDigitos(m.nf_ie ?? '');
+  const indicadorIE = ie ? '1' : '9';
   // Não contribuinte (sem IE) é sempre consumidor final para a SEFAZ.
   const consumidorFinal = indicadorIE === '1' ? '0' : '1';
   // CFOP: dentro de SP 5102; para outro estado, 6102 se o comprador é

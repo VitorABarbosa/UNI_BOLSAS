@@ -166,7 +166,7 @@ export async function iniciarPagamento(entrada: {
   const perfil = cliente.perfil;
   const { nome, empresa, cnpj, telefone } = perfil;
   if (!identidadeCompleta(perfil) || !nome || !cnpj || !telefone) {
-    return { ok: false, erro: 'Complete seu nome, CPF ou CNPJ e WhatsApp antes de pagar.' };
+    return { ok: false, erro: 'Complete seus dados da nota fiscal antes de pagar: nome, WhatsApp e CPF ou CNPJ (com CNPJ, também a Inscrição Estadual).' };
   }
   if (!dentroDoLimite(`pagar:${cliente.id}`, 10, 10 * MINUTO)) {
     return { ok: false, erro: 'Muitas tentativas seguidas. Espere alguns minutos.' };

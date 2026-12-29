@@ -171,29 +171,53 @@ export const enderecoLojaSchema = z.object({
 export type EnderecoLoja = z.output<typeof enderecoLojaSchema>;
 
 /**
- * Inscrição Estadual da loja da cliente (opcional). Vai na nota fiscal: com
- * ela, a nota sai como venda para revenda (contribuinte do ICMS). Aceita só
- * números ou "ISENTO".
+ * Inscrição Estadual da loja da cliente. Vai na nota fiscal: com ela, a nota
+ * sai como venda para revenda (contribuinte do ICMS). Aceita só números ou
+ * "ISENTO" (a empresa não tem). Com CNPJ é obrigatória: ver `faltaInscricao`.
  */
 export const ieSchema = z
   .string()
   .trim()
   .toUpperCase()
   .transform((v) => (/^ISENT/.test(v) ? 'ISENTO' : soDigitos(v)))
-  .refine((v) => v === '' || v === 'ISENTO' || (v.length >= 8 && v.length <= 14), 'Inscrição Estadual: só números (ou ISENTO)')
+  .refine((v) => v === '' || v === 'ISENTO' || (v.length >= 8 && v.length <= 14), 'Confira a Inscrição Estadual: são de 8 a 14 números')
   .optional()
   .default('');
+
+/** Como fica guardada a resposta "a empresa não tem Inscrição Estadual". */
+export const SEM_IE = 'ISENTO';
+export const FALTA_IE = 'Digite a Inscrição Estadual. Se a empresa não tem, marque abaixo.';
+
+/**
+ * Comprou com CNPJ e não disse a Inscrição Estadual (nem que não tem)? A SEFAZ
+ * confere o CNPJ no cadastro dos estados: se a empresa tem inscrição ativa e
+ * ela não está na nota, a nota é recusada (rejeição 232) e, sem nota, a
+ * etiqueta também não sai. Por isso o campo não pode ficar em branco calado.
+ */
+export function faltaInscricao(p: { cnpj?: string; ie?: string }): boolean {
+  return !!p.cnpj && !ehCpf(p.cnpj) && !p.ie;
+}
+
+/** O motivo da SEFAZ é a Inscrição Estadual da cliente (rejeições 210, 232, 233, 234, 306, 805…)? */
+export function recusaPorInscricao(motivo: string): boolean {
+  return /\bIE do destinat|inscri[çc][ãa]o estadual/i.test(motivo);
+}
+
+export function exigirInscricao(p: { cnpj: string; ie: string }, ctx: z.RefinementCtx): void {
+  if (faltaInscricao(p)) ctx.addIssue({ code: 'custom', path: ['ie'], message: FALTA_IE });
+}
 
 /** Perfil completo, com o endereço: é o que o checkout salva. */
 export const perfilComEnderecoSchema = perfilSchema
   .extend(enderecoLojaSchema.shape)
   .extend({ ie: ieSchema })
+  .superRefine(exigirInscricao)
   // Inscrição Estadual é de empresa: com CPF, fica vazia.
   .transform((p) => (ehCpf(p.cnpj) ? { ...p, ie: '' } : p));
 
-/** Nome, CPF/CNPJ e WhatsApp: o que o cadastro já pede. */
+/** Nome, WhatsApp e CPF/CNPJ (empresa: também a Inscrição Estadual, ou que não tem). */
 export function identidadeCompleta(p: Partial<Perfil>): boolean {
-  return !!(p.nome && p.cnpj && p.telefone);
+  return !!(p.nome && p.cnpj && p.telefone) && !faltaInscricao(p);
 }
 
 /** Endereço guardado na conta (vem da última compra ou de "Minha conta"). */
@@ -209,6 +233,7 @@ export function perfilCompleto(p: Partial<Perfil>): boolean {
 /** Perfil sem endereço (Minha conta, quando a cliente ainda não comprou). */
 export const perfilSemEnderecoSchema = perfilSchema
   .extend({ ie: ieSchema })
+  .superRefine(exigirInscricao)
   .transform((p) => (ehCpf(p.cnpj) ? { ...p, ie: '' } : p));
 
 /** Quem veio da sacola: o destino depois da conta é o checkout. */
