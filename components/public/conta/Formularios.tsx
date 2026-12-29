@@ -13,7 +13,8 @@ import {
   trocarSenha,
   type Resultado,
 } from '@/app/(public)/conta/_acoes';
-import { formatarDocumento, formatarTelefone, indoComprar, SENHA_MIN, type Perfil } from '@/lib/contas/regras';
+import { DICA_IE, SemInscricao } from '@/components/public/checkout/SemInscricao';
+import { formatarDocumento, formatarTelefone, indoComprar, SEM_IE, SENHA_MIN, soDigitos, type Perfil } from '@/lib/contas/regras';
 
 /* ─── Peças ─────────────────────────────────────────────────────────────── */
 
@@ -36,9 +37,11 @@ type CampoProps = {
   max?: number;
   /** Campo que pode ficar vazio. */
   opcional?: boolean;
+  /** Avisa quem está em volta do que foi digitado. */
+  aoMudar?: (v: string) => void;
 };
 
-function Campo({ nome, rotulo, r, tipo = 'text', auto, valor, dica, mascara, modo, max, opcional }: CampoProps) {
+function Campo({ nome, rotulo, r, tipo = 'text', auto, valor, dica, mascara, modo, max, opcional, aoMudar }: CampoProps) {
   const id = useId();
   const erro = r && !r.ok ? r.campos?.[nome] : undefined;
   const [v, setV] = useState(valor ?? '');
@@ -56,7 +59,11 @@ function Campo({ nome, rotulo, r, tipo = 'text', auto, valor, dica, mascara, mod
           inputMode={modo}
           maxLength={max}
           value={v}
-          onChange={(e) => setV(mascara ? mascara(e.target.value) : e.target.value)}
+          onChange={(e) => {
+            const novo = mascara ? mascara(e.target.value) : e.target.value;
+            setV(novo);
+            aoMudar?.(novo);
+          }}
           aria-invalid={erro ? true : undefined}
           aria-describedby={erro || dica ? `${id}-d` : undefined}
           required={!opcional}
@@ -327,15 +334,25 @@ export function FormPerfil({
     if (res.ok) aoSalvar?.();
     return res;
   }, null);
+  const [cnpj, setCnpj] = useState(perfil.cnpj ?? '');
+  const [semIe, setSemIe] = useState(perfil.ie === SEM_IE);
+  // CPF não tem Inscrição Estadual: a pergunta só aparece com CNPJ.
+  const empresa = soDigitos(cnpj).length > 11;
   return (
     <form action={acao} className="uni-conta-form" noValidate>
       <Aviso r={r} />
       <div className="uni-conta-grade">
         <Campo nome="nome" rotulo="Seu nome" auto="name" valor={perfil.nome} r={r} max={80} />
         <Campo nome="empresa" rotulo="Loja ou razão social (se tiver)" auto="organization" valor={perfil.empresa} r={r} max={120} opcional />
-        <Campo nome="cnpj" rotulo="CPF ou CNPJ" modo="numeric" mascara={formatarDocumento} valor={perfil.cnpj} r={r} max={18} />
+        <Campo nome="cnpj" rotulo="CPF ou CNPJ" modo="numeric" mascara={formatarDocumento} valor={perfil.cnpj} r={r} max={18} aoMudar={setCnpj} />
         <Campo nome="telefone" rotulo="WhatsApp com DDD" tipo="tel" auto="tel-national" modo="tel" mascara={formatarTelefone} valor={perfil.telefone} r={r} max={16} />
       </div>
+      {empresa && !semIe && (
+        <Campo nome="ie" rotulo="Inscrição Estadual" modo="numeric" valor={perfil.ie === SEM_IE ? '' : perfil.ie} r={r} max={20} dica={DICA_IE} />
+      )}
+      {empresa && <SemInscricao ie={semIe ? SEM_IE : ''} mudar={(ie) => setSemIe(ie === SEM_IE)} />}
+      {/* Vai no formulário mesmo quando o campo não aparece: "não tem", ou vazio para CPF. */}
+      {(!empresa || semIe) && <input type="hidden" name="ie" value={empresa ? SEM_IE : ''} />}
       {!semEndereco && (
         <>
           <p className="uni-conta-pequeno" style={{ margin: '4px 0 -4px' }}>
@@ -356,10 +373,6 @@ export function FormPerfil({
           </div>
         </>
       )}
-      <Campo nome="ie" rotulo="Inscrição Estadual (só CNPJ, se tiver)" valor={perfil.ie} r={r} max={20} opcional />
-      <p className="uni-conta-pequeno" style={{ margin: '-6px 0 2px' }}>
-        Com a Inscrição Estadual, a nota sai como compra para revenda. Se a loja não tiver, deixe em branco.
-      </p>
       <Enviar pendente={pendente}>{textoBotao}</Enviar>
     </form>
   );

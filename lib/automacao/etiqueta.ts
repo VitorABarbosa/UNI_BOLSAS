@@ -109,6 +109,7 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
       email: m.cliente_email,
       // Melhor Envio: CPF vai em `document`, CNPJ em `company_document`.
       ...(ehCpf(m.cnpj) ? { document: soDigitos(m.cnpj ?? '') } : { company_document: soDigitos(m.cnpj ?? '') }),
+      ...(!ehCpf(m.cnpj) && soDigitos(m.nf_ie ?? '') ? { state_register: soDigitos(m.nf_ie ?? '') } : {}),
       address: m.ent_rua,
       number: m.ent_numero,
       complement: m.ent_complemento ?? '',

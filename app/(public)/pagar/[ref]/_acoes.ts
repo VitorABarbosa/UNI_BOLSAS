@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { dentroDoLimite, ipDaRequisicao, MINUTO } from '@/lib/contas/limite';
-import { ehCpf, enderecoLojaSchema, entrarSchema, ieSchema, perfilSchema } from '@/lib/contas/regras';
+import { ehCpf, enderecoLojaSchema, entrarSchema, exigirInscricao, ieSchema, perfilSchema } from '@/lib/contas/regras';
 import { clienteAtual } from '@/lib/contas/sessao';
 import { lerLink, urlDoLink } from '@/lib/checkout/links';
 import { situacaoDoLink, tituloDoItem, totalDoLink } from '@/lib/checkout/links-tipos';
@@ -18,7 +18,10 @@ import { SITE_URL } from '@/lib/seo';
  * só o painel escreve.
  */
 
-const dadosSchema = perfilSchema.extend(enderecoLojaSchema.shape).extend({ ie: ieSchema, email: entrarSchema.shape.email });
+const dadosSchema = perfilSchema
+  .extend(enderecoLojaSchema.shape)
+  .extend({ ie: ieSchema, email: entrarSchema.shape.email })
+  .superRefine(exigirInscricao);
 
 export type ResultadoLink = { ok: true; url: string } | { ok: false; erro: string; campos?: Record<string, string> };
 

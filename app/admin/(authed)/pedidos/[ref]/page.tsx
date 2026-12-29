@@ -1,4 +1,4 @@
-import { rotuloDocumento } from '@/lib/contas/regras';
+import { ehCpf, recusaPorInscricao, rotuloDocumento, SEM_IE } from '@/lib/contas/regras';
 import Image from 'next/image';
 import { Suspense } from 'react';
 import { EmailsDaCliente } from '@/components/admin/EmailsDaCliente';
@@ -11,6 +11,7 @@ import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { BotaoImprimir, PedidoAcoes } from '@/components/admin/PedidoAcoes';
 import { CancelarNota } from '@/components/admin/CancelarNota';
 import { CancelarPedido } from '@/components/admin/CancelarPedido';
+import { InscricaoEstadual } from '@/components/admin/InscricaoEstadual';
 import { formaDePagamento, pagamentosDoPedido, pecasDoPagamento, statusEmPortugues, type Pagamento } from '@/lib/checkout/mercadopago';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
 import { fotoDaPeca, fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
@@ -73,6 +74,11 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
   const retirada = m.entrega === 'retirada';
   const whats = whatsDaCliente(m.telefone, `Olá, ${String(m.cliente_nome ?? '').split(' ')[0] || 'tudo bem'}! Aqui é da Uni Bolsas, sobre o seu pedido ${ref}.`);
 
+  // A inscrição que vale: a corrigida pela loja ou a que a cliente informou.
+  const ie = e?.ie || m.nf_ie || '';
+  const recusada = pago && !e?.cancelado && !e?.nota && e?.erro?.etapa === 'nota' && /rejeitada|recusou a nota/i.test(e.erro.mensagem);
+  const pedirInscricao = recusada && !ehCpf(m.cnpj) && (!ie || recusaPorInscricao(e!.erro!.mensagem));
+
   const etapas: { feito: boolean; titulo: string; quando?: string }[] = [
     { feito: true, titulo: 'Pedido feito', quando: dataHora.format(new Date(p.date_created)) },
     { feito: pago, titulo: pago ? `Pago · ${formaDePagamento(p)}` : statusEmPortugues(p.status), quando: p.date_approved ? dataHora.format(new Date(p.date_approved)) : undefined },
@@ -127,6 +133,19 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
             {e.erro.mensagem}
             {erroDeConfiguracao(e) && !retirada ? ' Enquanto isso, você pode enviar por fora e informar o código de rastreio abaixo.' : ''}
           </p>
+        )}
+
+        {pedirInscricao && (
+          <InscricaoEstadual
+            refPedido={ref}
+            cnpj={m.cnpj ?? ''}
+            atual={ie}
+            temEnvio={m.entrega === 'envio' && !m.link}
+            whats={whatsDaCliente(
+              m.telefone,
+              `Olá, ${String(m.cliente_nome ?? '').split(' ')[0] || 'tudo bem'}! Aqui é da Uni Bolsas. Seu pedido ${ref} está pago. Para emitir a nota fiscal, preciso da Inscrição Estadual da empresa (CNPJ ${m.cnpj}). Pode me mandar o número, por favor?`,
+            )}
+          />
         )}
 
         {pago && (
@@ -250,6 +269,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
           <Bloco titulo="Cliente">
             {m.empresa && <div className="font-medium">{m.empresa}</div>}
             <div>{rotuloDocumento(m.cnpj)} {m.cnpj}</div>
+            {!ehCpf(m.cnpj) && ie && <div>{ie === SEM_IE ? 'Sem Inscrição Estadual' : `Inscrição Estadual ${ie}`}</div>}
             <div>{m.cliente_nome}</div>
             <div>{m.telefone}</div>
             <div className="break-all">{m.cliente_email}</div>
