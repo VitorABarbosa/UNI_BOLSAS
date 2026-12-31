@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { destinoDoPainel } from '@/lib/auth/destino';
 import { AuthForm } from '@/components/admin/AuthForm';
 
 export const metadata = {
@@ -26,7 +27,7 @@ export default async function LoginPage({
       .eq('user_id', user.id)
       .maybeSingle();
     if (admin) {
-      redirect(next || '/admin');
+      redirect(destinoDoPainel(next));
     }
   }
 
