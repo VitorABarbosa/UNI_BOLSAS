@@ -51,7 +51,7 @@ export function ProductGrid({
           </button>
         </div>
       ) : (
-        displayed.map((p) => (
+        displayed.map((p, i) => (
           <ProductCard
             key={p.id}
             product={p}
@@ -63,6 +63,8 @@ export function ProductGrid({
             onOpenQuickView={onOpenQuickView}
             isLeaving={leavingIds.includes(p.id)}
             isEntering={enteringIds.includes(p.id)}
+            // No celular, uma a cada cinco ocupa a linha inteira (globals.css).
+            larguraCelular={i % 5 === 4 ? '92vw' : undefined}
           />
         ))
       )}

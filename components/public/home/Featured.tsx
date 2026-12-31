@@ -16,9 +16,9 @@ import type { ProductWithRelations } from '@/lib/queries/products';
  * Não renderiza nada quando não há destaques: quem não escolheu nenhuma peça
  * no painel simplesmente não ganha uma seção vazia no meio da home.
  *
- * No desktop o trilho ganha setas: mouse não rola de lado, e a barra de
+ * O trilho tem setas no cabeçalho: mouse não rola de lado, e a barra de
  * rolagem está escondida — sem elas, os cards fora da tela eram inalcançáveis
- * pra quem navega sem trackpad. No celular as setas somem: o dedo já arrasta.
+ * pra quem navega sem trackpad. No celular o dedo arrasta e elas avisam que há mais.
  */
 export function Featured({
   products,
@@ -67,16 +67,6 @@ export function Featured({
       <div className="uni-container">
         <Reveal className="uni-featured-head-reveal">
           <div className="uni-featured-head">
-            {/* Celular: um título só, encostado na foto do topo, e as bolsas em
-                seguida. Antes eram dois títulos (um em cima da foto, outro aqui)
-                e nenhuma bolsa aparecia na primeira tela. */}
-            <div className="uni-featured-topo">
-              <h2 className="uni-featured-topo-h">As mais pedidas</h2>
-              <p className="uni-featured-topo-p">Escolhidas a dedo, com preço de atacado</p>
-              <a href="#catalogo" className="uni-featured-topo-todas">
-                Ver todas
-              </a>
-            </div>
             <div className="uni-section-head uni-featured-head-text">
               <div className="uni-eyebrow uni-eyebrow-wide">As mais pedidas</div>
               <h2 className="uni-h2">
@@ -137,6 +127,7 @@ export function Featured({
                 // lista é fixa, então nunca há peça entrando nem saindo.
                 isLeaving={false}
                 isEntering={false}
+                larguraCelular="76vw"
               />
             </Reveal>
           ))}
