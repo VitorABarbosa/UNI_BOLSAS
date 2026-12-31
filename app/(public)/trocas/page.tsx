@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { STORE } from '@/lib/content/store';
+import { ENDERECO_LEGAL, STORE } from '@/lib/content/store';
 import { waLink } from '@/lib/whatsapp';
 
 export const metadata: Metadata = {
@@ -105,8 +105,7 @@ export default function TrocasPage() {
           <section>
             <h2>5. Quem vende</h2>
             <p>
-              {STORE.razaoSocial} · CNPJ {STORE.cnpj} · {STORE.name}, {STORE.unitText} · {STORE.street},{' '}
-              {STORE.district}, {STORE.city}, CEP {STORE.cep}.
+              {STORE.razaoSocial} · CNPJ {STORE.cnpj} · {ENDERECO_LEGAL}.
             </p>
             <p>
               Veja também os <Link href="/termos">Termos de compra</Link> e a{' '}

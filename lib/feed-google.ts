@@ -78,7 +78,7 @@ export function feedGoogle(produtos: ProductWithRelations[]): string {
   <channel>
     <title>${esc(SITE_NAME)} — bolsas no varejo e atacado</title>
     <link>${esc(SITE_URL)}</link>
-    <description>Bolsas, mochilas e malas no varejo e atacado, com preço de atacado direto do Brás.</description>
+    <description>Bolsas, mochilas e malas no varejo e atacado, com preço de atacado a partir de 1 peça.</description>
 ${itens}
   </channel>
 </rss>

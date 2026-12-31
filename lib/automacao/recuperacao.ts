@@ -163,7 +163,7 @@ async function emailSemCompra(u: { id: string; email: string; nome: string }, vi
     titulo: nome ? `${nome}, separamos as mais pedidas` : 'Separamos as mais pedidas',
     previa: `${PRECO_DE_ATACADO} · frete grátis acima de ${formatPriceBRL(FRETE_GRATIS_A_PARTIR)}`,
     paragrafos: [
-      'Sua conta na Uni Bolsas está pronta. Estas são as bolsas que mais saem da nossa loja no Brás agora:',
+      'Sua conta na Uni Bolsas está pronta. Estas são as bolsas que mais saem agora:',
     ],
     itens: vitrine,
     destaque: {

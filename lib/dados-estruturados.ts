@@ -1,6 +1,6 @@
 import { FAQ } from '@/lib/content/faq';
 import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
-import { STORE } from '@/lib/content/store';
+import { LOJA_FISICA, STORE } from '@/lib/content/store';
 import { codigoPeca } from '@/lib/pedido';
 import { galleryImages } from '@/lib/product-images';
 import { productPrice } from '@/lib/product-price';
@@ -34,8 +34,8 @@ function politicaDeTroca() {
  * Dados estruturados (schema.org) — o que o Google lê pra entender a página
  * sem adivinhar pelo texto.
  *
- * É o que faz a busca por "bolsas atacado Brás" mostrar endereço, horário e
- * telefone da loja, as perguntas frequentes abertas no resultado, e o preço
+ * É o que faz a busca mostrar o telefone (e o endereço e o horário, se houver
+ * loja física), as perguntas frequentes abertas no resultado, e o preço
  * na ficha de cada peça. Tudo sai daqui, dos mesmos dados que a página
  * mostra: se a página muda, isto muda junto.
  */
@@ -46,44 +46,45 @@ const LOJA_ID = `${SITE_URL}/#loja`;
 export function dadosLoja() {
   return {
     '@context': 'https://schema.org',
-    // Loja física de varejo e atacado e, com a compra pelo site, também loja online.
-    '@type': COMPRA_NO_SITE ? ['Store', 'WholesaleStore', 'OnlineStore'] : ['Store', 'WholesaleStore'],
+    // Sem loja física é só `OnlineStore`: `Store` diz ao Google que existe um
+    // lugar para visitar, com endereço e horário.
+    '@type': LOJA_FISICA ? ['Store', 'WholesaleStore', ...(COMPRA_NO_SITE ? ['OnlineStore'] : [])] : 'OnlineStore',
     '@id': LOJA_ID,
     name: SITE_NAME,
     legalName: STORE.razaoSocial,
     taxID: STORE.cnpj,
     vatID: STORE.cnpj,
-    description: COMPRA_NO_SITE
-      ? `Loja online de bolsas, mochilas e malas no varejo e atacado, com preço de atacado ${PEDIDO_MINIMO_FRASE}. Compra pelo site com Pix, cartão ou boleto, envio para todo o Brasil com nota fiscal, e stand no ${STORE.name}, Brás, São Paulo.`
-      : `Bolsas, mochilas e malas no varejo e atacado, ${PEDIDO_MINIMO_FRASE}, direto do nosso stand no ${STORE.name}, Brás, São Paulo.`,
-    ...(COMPRA_NO_SITE
-      ? {
-          paymentAccepted: 'Pix, Cartão de crédito, Cartão de débito, Boleto',
-          currenciesAccepted: 'BRL',
-          priceRange: 'R$',
-          hasMerchantReturnPolicy: politicaDeTroca(),
-        }
-      : {}),
+    description: `Loja online de bolsas femininas, mochilas e malas no varejo e atacado, nascida no Brás, em São Paulo, com preço de atacado ${PEDIDO_MINIMO_FRASE}. Pix, cartão ou boleto, envio para todo o Brasil com nota fiscal.${LOJA_FISICA ? ` Loja no ${STORE.name}, ${STORE.district}.` : ''}`,
+    ...(COMPRA_NO_SITE ? { hasMerchantReturnPolicy: politicaDeTroca() } : {}),
     url: SITE_URL,
     logo: `${SITE_URL}/LOGO_UNI_BOLSAS_PNG.png`,
     image: [`${SITE_URL}/hero/slide-1.jpg`, `${SITE_URL}/hero/slide-2.jpg`],
     telephone: `+${WHATSAPP_NUMBER}`,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: `${STORE.street} — ${STORE.name}, ${STORE.unit.replace(' · ', ', ')}`,
+      ...(LOJA_FISICA
+        ? { streetAddress: `${STORE.street} — ${STORE.name}, ${STORE.unit.replace(' · ', ', ')}`, postalCode: STORE.cep }
+        : {}),
       addressLocality: 'São Paulo',
       addressRegion: 'SP',
-      postalCode: STORE.cep,
       addressCountry: 'BR',
     },
-    geo: { '@type': 'GeoCoordinates', latitude: STORE.lat, longitude: STORE.lng },
-    hasMap: STORE.mapsUrl,
-    openingHoursSpecification: STORE.openingHours.map((h) => ({
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: h.days,
-      opens: h.opens,
-      closes: h.closes,
-    })),
+    // Só de lugar que se visita: forma de pagar no balcão, mapa e horário.
+    ...(LOJA_FISICA
+      ? {
+          paymentAccepted: 'Pix, Cartão de crédito, Cartão de débito, Boleto',
+          currenciesAccepted: 'BRL',
+          priceRange: 'R$',
+          geo: { '@type': 'GeoCoordinates', latitude: STORE.lat, longitude: STORE.lng },
+          hasMap: STORE.mapsUrl,
+          openingHoursSpecification: STORE.openingHours.map((h) => ({
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: h.days,
+            opens: h.opens,
+            closes: h.closes,
+          })),
+        }
+      : {}),
     areaServed: { '@type': 'Country', name: 'Brasil' },
     sameAs: [`https://instagram.com/${INSTAGRAM_HANDLE}`],
   };

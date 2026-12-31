@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { LOJA_FISICA } from '@/lib/content/store';
 import type { OpcaoAgencia } from '@/lib/automacao/agencias';
 
 type Onde = 'loja' | 'casa';
@@ -16,8 +17,8 @@ function tempo(km: number): string {
 
 /**
  * Onde levar os pedidos dos Correios: a etiqueta vale em qualquer agência,
- * então é só escolher a mais prática. Filtro entre "perto da loja" (Brás) e
- * "perto de casa", cada agência com o botão do mapa.
+ * então é só escolher a mais prática. Com loja física, filtro entre "perto da
+ * loja" e "perto de casa"; cada agência com o botão do mapa.
  */
 export function CorreiosPerto({
   pertoDaLoja,
@@ -34,7 +35,7 @@ export function CorreiosPerto({
   enderecoLoja: string;
   enderecoCasa: string;
 }) {
-  const [onde, setOnde] = useState<Onde>('loja');
+  const [onde, setOnde] = useState<Onde>(LOJA_FISICA ? 'loja' : 'casa');
   const lista = onde === 'loja' ? pertoDaLoja : pertoDeCasa;
   const mapa = onde === 'loja' ? mapaLoja : mapaCasa;
 
@@ -55,10 +56,12 @@ export function CorreiosPerto({
 
   return (
     <div className="space-y-3" data-onde={onde}>
-      <div className="flex gap-1 rounded-lg border bg-stone-50 p-1" role="tablist" aria-label="Agências perto de">
-        {aba('loja', '📍 Perto da loja', enderecoLoja)}
-        {aba('casa', '🏠 Perto de casa', enderecoCasa)}
-      </div>
+      {LOJA_FISICA && (
+        <div className="flex gap-1 rounded-lg border bg-stone-50 p-1" role="tablist" aria-label="Agências perto de">
+          {aba('loja', '📍 Perto da loja', enderecoLoja)}
+          {aba('casa', '🏠 Perto de casa', enderecoCasa)}
+        </div>
+      )}
 
       {lista.length > 0 ? (
         <ol className="grid gap-2 sm:grid-cols-2">

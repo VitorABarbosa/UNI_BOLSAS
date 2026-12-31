@@ -1,5 +1,6 @@
 'use server';
 
+import { LOJA_FISICA } from '@/lib/content/store';
 import { randomBytes } from 'node:crypto';
 import { contasLiberadas } from '@/lib/contas/acesso';
 import { clienteAtual } from '@/lib/contas/sessao';
@@ -91,13 +92,13 @@ export async function cotarEnvio(itens: unknown, cep: string): Promise<Resultado
     if (cotacao.linhas.length === 0) return { ok: false, erro: 'Seu pedido está vazio.' };
     const { volumes, opcoes } = await freteDoPedido(cotacao, cep);
     if (opcoes.length === 0) {
-      return { ok: false, erro: 'Ainda não entregamos nesse CEP com este pedido. Você pode retirar na loja ou falar com a gente no WhatsApp.', semCalculo: true };
+      return { ok: false, erro: 'Ainda não entregamos nesse CEP com este pedido. Fale com a gente no WhatsApp.', semCalculo: true };
     }
     return { ok: true, opcoes, caixas: resumoCaixas(volumes) };
   } catch (e) {
     console.error('[frete] cotação falhou:', e instanceof Error ? e.message : e);
     if (cepRecusado(e)) return { ok: false, erro: CEP_RECUSADO };
-    return { ok: false, erro: 'Não conseguimos calcular o frete agora. Tente de novo em instantes ou retire na loja.', semCalculo: true };
+    return { ok: false, erro: 'Não conseguimos calcular o frete agora. Tente de novo em instantes ou fale com a gente no WhatsApp.', semCalculo: true };
   }
 }
 
@@ -123,7 +124,7 @@ export async function estimarFrete(itens: unknown, cep: string): Promise<Resulta
     const cotacao = await cotarPedido(p.data);
     if (cotacao.linhas.length === 0) return { ok: false, erro: 'Coloque uma peça no pedido para calcular.' };
     const { opcoes } = await freteDoPedido(cotacao, soDigitos(cep));
-    if (opcoes.length === 0) return { ok: false, erro: 'Ainda não entregamos nesse CEP. Dá pra retirar na loja, no Brás.' };
+    if (opcoes.length === 0) return { ok: false, erro: 'Ainda não entregamos nesse CEP. Fale com a gente no WhatsApp.' };
     const selos = selosDoFrete(opcoes);
     return {
       ok: true,
@@ -179,6 +180,10 @@ export async function iniciarPagamento(entrada: {
   if (entrada.entrega !== 'retirada' && entrada.entrega !== 'envio') {
     return { ok: false, erro: 'Escolha como quer receber.' };
   }
+  // Página aberta de antes, com a retirada ainda marcada.
+  if (entrada.entrega === 'retirada' && !LOJA_FISICA) {
+    return { ok: false, erro: 'Agora todos os pedidos vão por envio. Recarregue a página e escolha a entrega pelo CEP.' };
+  }
   // Endereço: o que a cliente digitou agora (obrigatório no envio) ou o
   // guardado na conta. Ele vai na nota e, se veio digitado, fica salvo na
   // conta pra próxima compra — não existe mais um passo "salvar dados".
@@ -227,7 +232,7 @@ export async function iniciarPagamento(entrada: {
   // Frete calculado: cota de novo AQUI. O preço do frete nunca vem do navegador.
   let frete: { opcao: OpcaoFrete; caixas: string; volumes: Volume[] } | null = null;
   if (entrada.entrega === 'envio') {
-    if (!melhorEnvioConfigurado()) return { ok: false, erro: 'Envio indisponível no momento. Escolha retirar na loja.' };
+    if (!melhorEnvioConfigurado()) return { ok: false, erro: 'Envio indisponível no momento. Fale com a gente no WhatsApp.' };
     try {
       const { volumes, opcoes } = await freteDoPedido(cotacao, cepEnvio);
       const opcao = opcoes.find((o) => o.id === entrada.servicoFrete);

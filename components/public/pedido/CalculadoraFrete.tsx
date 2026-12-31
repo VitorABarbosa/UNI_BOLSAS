@@ -1,5 +1,6 @@
 "use client";
 
+import { LOJA_FISICA, STORE } from "@/lib/content/store";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   estimarFrete,
@@ -34,7 +35,7 @@ const calculados = new Map<string, ResultadoEstimativa>();
 /**
  * "Quanto fica o frete e quando chega?", antes de qualquer cadastro: na página
  * da bolsa (`lugar="peca"`) e na sacola. Mostra todas as opções pro CEP, mais a
- * retirada no Brás sem frete, e a que ela marcar já vai escolhida pro checkout.
+ * retirada sem frete (se houver loja física), e a que ela marcar já vai escolhida pro checkout.
  *
  * Quem já digitou o CEP uma vez não digita de novo: nas próximas bolsas e na
  * sacola o frete aparece sozinho.
@@ -123,7 +124,9 @@ export function CalculadoraFrete({
       res?.ok
         ? [
             ...res.opcoes.map((o) => ({ ...o, id: String(o.id) })),
-            { id: RETIRADA, nome: "Retirar na loja", prazo: "No Brás, São Paulo", preco: 0 },
+            ...(LOJA_FISICA
+              ? [{ id: RETIRADA, nome: "Retirar na loja", prazo: `${STORE.district}, São Paulo`, preco: 0 }]
+              : []),
           ]
         : [],
     [res],

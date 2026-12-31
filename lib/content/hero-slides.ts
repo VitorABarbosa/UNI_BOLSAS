@@ -76,8 +76,8 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = [
   {
     key: 'atacado',
     image: '/hero/slide-2.jpg',
-    alt: 'Uni Bolsas — varejo e atacado no Brás',
-    tag: 'Varejo e atacado · Brás',
+    alt: 'Uni Bolsas — varejo e atacado',
+    tag: 'Varejo e atacado',
   },
 ] as const;
 

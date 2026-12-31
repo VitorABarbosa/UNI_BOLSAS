@@ -52,3 +52,29 @@ export const STORE = {
 } as const;
 
 export type StoreInfo = typeof STORE;
+
+/**
+ * A loja recebe clientes num endereço físico?
+ *
+ * Em 2027 a Uni Bolsas deixou o Shopping 900, no Brás. Com `false`, somem do
+ * site o endereço, o mapa, o horário e a opção "Retirar na loja" (na bolsa, na
+ * sacola, no checkout, nos e-mails e nos dados que o Google lê), e a venda é só
+ * com envio. O Brás continua nos textos como a origem da marca.
+ *
+ * Abriu em outro lugar? Atualize o endereço, o horário e o mapa em STORE, o
+ * texto de components/public/home/Location.tsx, e mude aqui para `true`.
+ *
+ * Pedidos antigos com retirada seguem mostrando o endereço de STORE.
+ */
+export const LOJA_FISICA: boolean = false;
+
+/**
+ * Endereço da empresa nos Termos, em Trocas e na Privacidade. O Decreto
+ * 7.962/2013 (art. 2º, II) pede o endereço físico de quem vende: preencha com o
+ * endereço do CNPJ. Vazio, aparece só a cidade.
+ */
+const SEDE = '';
+
+export const ENDERECO_LEGAL: string = LOJA_FISICA
+  ? `${STORE.name} (${STORE.unitText}), ${STORE.street}, ${STORE.district}, ${STORE.city}, CEP ${STORE.cep}`
+  : SEDE || STORE.city;

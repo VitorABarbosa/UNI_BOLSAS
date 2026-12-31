@@ -1,7 +1,7 @@
 import 'server-only';
 import { SITE_URL } from '@/lib/seo';
 import { COMO_COMPRAR_FRASE } from '@/lib/content/atacado';
-import { STORE } from '@/lib/content/store';
+import { LOJA_FISICA, STORE } from '@/lib/content/store';
 import { INSTAGRAM_HANDLE, WHATSAPP_NUMBER } from '@/lib/tokens';
 
 /**
@@ -146,7 +146,7 @@ ${
 <tr><td style="padding:0 4px 16px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
     <td valign="middle"><a href="${SITE_URL}" style="text-decoration:none"><img src="${LOGO}" width="30" height="30" alt="" style="display:inline-block;vertical-align:middle;border:0"> <span style="font:italic 24px/1 ${SERIFA};color:${COR.tinta};vertical-align:middle">Uni Bolsas</span></a></td>
-    <td valign="middle" align="right" style="font:600 10px/1 ${SANS};letter-spacing:.18em;color:${COR.couro};text-transform:uppercase">Varejo e atacado · Brás</td>
+    <td valign="middle" align="right" style="font:600 10px/1 ${SANS};letter-spacing:.18em;color:${COR.couro};text-transform:uppercase">Varejo e atacado</td>
   </tr></table>
 </td></tr>
 <tr><td style="background:${COR.papel};border:1px solid ${COR.linha};border-top:3px solid ${COR.tinta};padding:34px 30px 30px">
@@ -162,7 +162,7 @@ ${
 </td></tr>
 <tr><td align="center" style="padding:22px 10px 6px">
   <a href="${wa}" style="display:inline-block;margin:0 0 14px;padding:10px 18px;border:1px solid ${COR.couro};font:600 12px/1 ${SANS};letter-spacing:.08em;color:${COR.couro};text-decoration:none">Falar no WhatsApp</a>
-  <p style="font:12px/1.6 ${SANS};color:${COR.suave};margin:0">${esc(`${STORE.name} · ${STORE.unit}`)}<br>${esc(`${STORE.street} · ${STORE.district} · ${STORE.city}`)}<br>
+  <p style="font:12px/1.6 ${SANS};color:${COR.suave};margin:0">${LOJA_FISICA ? `${esc(`${STORE.name} · ${STORE.unit}`)}<br>${esc(`${STORE.street} · ${STORE.district} · ${STORE.city}`)}` : 'Loja online · envio para todo o Brasil'}<br>
   <a href="https://instagram.com/${INSTAGRAM_HANDLE}" style="color:${COR.suave}">@${INSTAGRAM_HANDLE}</a> · <a href="${SITE_URL}" style="color:${COR.suave}">${esc(SITE_URL.replace(/^https?:\/\//, ''))}</a></p>
   <p style="font:10px/1.5 ${SANS};color:#9A9184;margin:10px 0 0">${esc(`${STORE.razaoSocial} · CNPJ ${STORE.cnpj}`)}</p>
   ${e.descadastro ? `<p style="font:10px/1.5 ${SANS};color:#9A9184;margin:8px 0 0">Não quer receber estes e-mails? <a href="${esc(e.descadastro)}" style="color:#9A9184">Sair da lista</a></p>` : ''}
@@ -183,7 +183,7 @@ function texto(e: Email): string {
     '',
     e.rodape ?? 'Se não foi você, ignore este e-mail.',
     '',
-    `Uni Bolsas · ${STORE.name}, ${STORE.unit} · ${STORE.street}, ${STORE.district} · WhatsApp wa.me/${WHATSAPP_NUMBER}`,
+    `Uni Bolsas · ${LOJA_FISICA ? `${STORE.name}, ${STORE.unit} · ${STORE.street}, ${STORE.district}` : 'loja online, envio para todo o Brasil'} · WhatsApp wa.me/${WHATSAPP_NUMBER}`,
     ...(e.descadastro ? ['', `Não quer receber estes e-mails? ${e.descadastro}`] : []),
   ].join('\n');
 }

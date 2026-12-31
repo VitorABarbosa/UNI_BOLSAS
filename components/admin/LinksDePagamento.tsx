@@ -1,5 +1,6 @@
 'use client';
 
+import { LOJA_FISICA } from '@/lib/content/store';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
@@ -82,7 +83,7 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
   );
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [busca, setBusca] = useState('');
-  const [entrega, setEntrega] = useState<'retirada' | 'envio'>('retirada');
+  const [entrega, setEntrega] = useState<'retirada' | 'envio'>(LOJA_FISICA ? 'retirada' : 'envio');
   const [frete, setFrete] = useState('');
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -399,7 +400,7 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
       <fieldset className="space-y-2">
         <legend className="mb-2 font-medium">Entrega</legend>
         <div className="flex flex-wrap items-center gap-2">
-          {(['retirada', 'envio'] as const).map((e) => (
+          {(LOJA_FISICA ? (['retirada', 'envio'] as const) : (['envio'] as const)).map((e) => (
             <label
               key={e}
               className={`cursor-pointer rounded-md border px-3 py-2 ${entrega === e ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}

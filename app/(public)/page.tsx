@@ -15,6 +15,7 @@ import { SITE_NAME, SITE_URL } from '@/lib/seo';
 import { novidadesIds } from '@/lib/novidades';
 import { viradaNoAr } from '@/lib/content/virada';
 import { DESCRICAO_INICIO, PALAVRAS_CHAVE, TITULO_INICIO } from '@/lib/content/vitrine';
+import { LOJA_FISICA } from '@/lib/content/store';
 import { JsonLd } from '@/components/public/primitives/JsonLd';
 import {
   dadosLoja,
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
     type: 'website',
     // Este openGraph substitui o do layout: sem repetir a imagem aqui, o
     // link da home sairia sem foto no WhatsApp (a de app/opengraph-image.jpg).
-    images: [{ url: '/opengraph-image.jpg', width: 1200, height: 630, alt: 'Uni Bolsas: bolsas com preço de atacado a partir de 1 peça, direto do Brás' }],
+    images: [{ url: '/opengraph-image.jpg', width: 1200, height: 630, alt: 'Uni Bolsas: bolsas com preço de atacado a partir de 1 peça, envio para todo o Brasil' }],
   },
 };
 
@@ -78,7 +79,7 @@ export default async function HomePage() {
       <CredibilityStrip />
       <Reels />
       <FAQSection />
-      <Location />
+      {LOJA_FISICA && <Location />}
       <Newsletter />
     </>
   );

@@ -8,7 +8,7 @@ import { productPrice } from '@/lib/product-price';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { codigoPeca } from '@/lib/pedido';
 import { PEDIDO_MINIMO_CURTO, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
-import { STORE } from '@/lib/content/store';
+import { LOJA_FISICA, STORE } from '@/lib/content/store';
 import { WHATSAPP_NUMBER } from '@/lib/tokens';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
 import { CatalogoAcoes } from '@/components/public/catalogo/CatalogoAcoes';
@@ -124,7 +124,9 @@ export default async function CatalogoPage({
       ? [
           ['Quantidade', PEDIDO_MINIMO_CURTO],
           ['WhatsApp', telefoneLegivel(WHATSAPP_NUMBER)],
-          ['Loja', `${STORE.name}, ${STORE.unitText} · ${STORE.street}, ${STORE.district}`],
+          LOJA_FISICA
+            ? ['Loja', `${STORE.name}, ${STORE.unitText} · ${STORE.street}, ${STORE.district}`]
+            : ['Entrega', 'Envio para todo o Brasil'],
         ]
       : null,
     rodape: comPrecos ? rodape : null,
@@ -196,10 +198,9 @@ export default async function CatalogoPage({
                 <dd>{telefoneLegivel(WHATSAPP_NUMBER)}</dd>
               </div>
               <div>
-                <dt>Loja</dt>
+                <dt>{LOJA_FISICA ? 'Loja' : 'Entrega'}</dt>
                 <dd>
-                  {STORE.name}, {STORE.unitText} · {STORE.street},{' '}
-                  {STORE.district}
+                  {LOJA_FISICA ? `${STORE.name}, ${STORE.unitText} · ${STORE.street}, ${STORE.district}` : 'Envio para todo o Brasil'}
                 </dd>
               </div>
             </dl>

@@ -3,13 +3,13 @@ import { after } from 'next/server';
 import { lerJson, gravarJson } from '@/lib/automacao/armazem';
 import { ErroAutomacao } from '@/lib/automacao/bling';
 import { soDigitos } from '@/lib/contas/regras';
-import { STORE } from '@/lib/content/store';
+import { LOJA_FISICA, STORE } from '@/lib/content/store';
 import { base, cabecalhosME } from '@/lib/frete/melhorenvio';
 
 /**
  * Agência onde a loja posta, pras transportadoras que exigem uma (Jadlog,
  * Loggi, J&T…; os Correios não). A loja escolhe a preferida de cada uma em
- * Integrações, vendo as mais perto da loja no Brás e as mais perto de casa
+ * Integrações, vendo as mais perto da loja e as mais perto de casa
  * (o ponto de coleta). Sem escolha, vale a mais perto de casa.
  *
  * Guardado num JSON privado: { "<id da transportadora>": <id da agência> }.
@@ -178,7 +178,7 @@ export async function transportadorasComAgencias(): Promise<Transportadora[]> {
     [...empresas].map(async ([id, nome]) => {
       const agencias = await agenciasDa(id).catch(() => []);
       if (!agencias.length) return null;
-      const pertoDaLoja = maisPerto(agencias, STORE.cep, 3).map(opcao);
+      const pertoDaLoja = (LOJA_FISICA ? maisPerto(agencias, STORE.cep, 3) : []).map(opcao);
       const daLoja = new Set(pertoDaLoja.map((a) => a.id));
       const pertoDeCasa = maisPerto(agencias, STORE.coleta.cep, 3 + daLoja.size)
         .filter((a) => !daLoja.has(a.id))
@@ -236,7 +236,7 @@ const pontoDoME = (a: Agencia): Ponto | null => {
 };
 
 /**
- * Pro painel: as agências dos Correios mais perto da loja (Brás) e de casa,
+ * Pro painel: as agências dos Correios mais perto da loja e de casa,
  * em ordem de distância (km aproximado). A etiqueta dos Correios vale em
  * qualquer uma; a lista é só pra achar a mais prática. Vem do Melhor Envio
  * (id 1 = Correios).

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { Logo } from '@/components/public/primitives/Logo';
 import { WhatsAppButton } from '@/components/public/primitives/WhatsAppButton';
+import { LOJA_FISICA } from '@/lib/content/store';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { CloseIcon } from '@/components/public/icons';
 import { waGeneral, waWholesale } from '@/lib/whatsapp';
@@ -56,9 +57,11 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
         <Link href="/#faq" onClick={close} className="uni-mobile-menu-link">
           D<em>ú</em>vidas
         </Link>
-        <Link href="/#visite" onClick={close} className="uni-mobile-menu-link">
-          V<em>i</em>site a loja
-        </Link>
+        {LOJA_FISICA && (
+          <Link href="/#visite" onClick={close} className="uni-mobile-menu-link">
+            V<em>i</em>site a loja
+          </Link>
+        )}
         <Link href="/favoritos" onClick={close} className="uni-mobile-menu-link">
           Fav<em>o</em>ritos
         </Link>

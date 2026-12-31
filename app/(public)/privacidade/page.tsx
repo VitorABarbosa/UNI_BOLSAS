@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { STORE } from '@/lib/content/store';
+import { ENDERECO_LEGAL, STORE } from '@/lib/content/store';
 import { waLink } from '@/lib/whatsapp';
 import { CookiePrefsButton } from '@/components/public/shell/CookieConsent';
 import { CONSENT_DAYS } from '@/lib/consent';
@@ -42,7 +42,7 @@ export default function PrivacidadePage() {
             Política de <em>Privacidade.</em>
           </h1>
           <p className="uni-legal-lede">
-            Somos uma loja de bolsas no Brás, não uma empresa de dados. Quem só
+            Somos uma loja de bolsas, não uma empresa de dados. Quem só
             navega é medido no mínimo, sem ser identificado. Quem cria conta e
             compra pelo site nos passa os dados da loja, que usamos para
             atender o pedido — e nada além disso. Abaixo está exatamente o quê,
@@ -55,10 +55,8 @@ export default function PrivacidadePage() {
           <section>
             <h2>1. Quem trata seus dados</h2>
             <p>
-              <strong>Uni Bolsas</strong> ({STORE.razaoSocial}, CNPJ {STORE.cnpj}), com stand no{' '}
-              {STORE.name} ({STORE.unitText}), {STORE.street},{' '}
-              {STORE.district}, {STORE.city},
-              CEP {STORE.cep}. Somos o <em>controlador</em> dos dados na
+              <strong>Uni Bolsas</strong> ({STORE.razaoSocial}, CNPJ {STORE.cnpj}),{' '}
+              {ENDERECO_LEGAL}. Somos o <em>controlador</em> dos dados na
               definição da Lei 13.709/2018 (LGPD).
             </p>
             <p>
