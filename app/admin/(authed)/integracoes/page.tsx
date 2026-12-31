@@ -53,7 +53,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
         </p>
         <ul className="space-y-2">
           {itens.map((i) => (
-            <li key={i.nome} className="flex gap-3 rounded-lg border bg-white p-4 text-sm">
+            <li key={i.nome} className="flex gap-3 rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
               <span
                 className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                   i.ok ? 'bg-green-600 text-white' : 'bg-amber-100 text-amber-900'
@@ -72,7 +72,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
         </ul>
 
         {comEnvio && (
-          <section id="frete" className="space-y-3 rounded-lg border bg-white p-4 text-sm">
+          <section id="frete" className="space-y-3 rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
             <div>
               <h2 className="text-base font-semibold">🚚 Frete no site · transportadoras</h2>
               <p className="mt-1 text-stone-600">
@@ -105,7 +105,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
           </section>
         )}
 
-        <section className="space-y-3 rounded-lg border bg-white p-4 text-sm">
+        <section className="space-y-3 rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
           <h2 className="font-medium">Notificações e resumos</h2>
           <p className="text-stone-600">
             Cada celular ativado recebe um aviso na tela a cada venda paga e quando um pedido travar. Todo dia, a partir das 20h, chega o
@@ -131,7 +131,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
           <ResumoAgora />
         </section>
 
-        <section className="rounded-lg border bg-white p-4 text-sm">
+        <section className="rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
           <div className="font-medium">NCM por categoria (nota fiscal)</div>
           <p className="mt-1 mb-3 text-stone-600">
             O código fiscal do tipo de produto. Cada peça sai na nota com o NCM da categoria dela. Confira na nota de compra do fornecedor
@@ -142,7 +142,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
         </section>
 
         {comEnvio && (
-          <details id="agencias" className="rounded-lg border bg-white p-4 text-sm">
+          <details id="agencias" className="rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
             <summary className="cursor-pointer font-medium">Onde deixar as caixas das outras transportadoras (Jadlog, Loggi, J&T…)</summary>
             <p className="mt-2 mb-3 text-stone-600">
               Os Correios aceitam a caixa em qualquer agência. As outras transportadoras pedem, na compra da etiqueta, a agência onde a
@@ -160,7 +160,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
         )}
 
         {focusConfigurada() && (
-          <section className="rounded-lg border bg-white p-4 text-sm">
+          <section className="rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
             <div className="font-medium">Nota fiscal · Focus NFe</div>
             {emProducao() ? (
               <p className="mt-1 text-stone-600">Em produção: cada venda paga gera a nota de verdade, sozinha.</p>
@@ -178,14 +178,14 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
         )}
 
         {!focusConfigurada() && (
-          <section className="rounded-lg border bg-white p-4 text-sm">
+          <section className="rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
             <div className="font-medium">Conexão com o Bling (nota fiscal)</div>
             {aviso === 'ok' && <div className="mt-1 text-green-700">Bling conectado com sucesso.</div>}
             {aviso && aviso !== 'ok' && <div className="mt-1 text-red-700">Não deu certo conectar o Bling ({aviso}). Tente de novo.</div>}
             {!bling ? (
               <p className="mt-1 text-stone-600">Primeiro coloque BLING_CLIENT_ID e BLING_CLIENT_SECRET nas variáveis da Hostinger.</p>
             ) : (
-              <a href="/api/bling/conectar" className="mt-3 inline-block rounded-md bg-stone-900 px-4 py-2 text-xs font-medium text-white">
+              <a href="/api/bling/conectar" className="mt-3 inline-block rounded-md bg-cafe px-4 py-2 text-xs font-medium text-white">
                 {bling.conectado ? 'Reconectar Bling' : 'Conectar Bling'}
               </a>
             )}

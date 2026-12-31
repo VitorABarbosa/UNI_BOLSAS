@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth/require-admin';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { listarClientes, type ClienteAdmin } from '@/lib/admin/clientes';
 import { carregarPedidos, whatsDaCliente } from '@/lib/admin/pedidos';
-import { formatPriceBRL } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 import { NovidadesEmail } from '@/components/admin/NovidadesEmail';
 import { painelNovidades, type PainelNovidades } from '@/lib/automacao/novidades-email';
 
@@ -85,18 +85,18 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
             <option value="recentes">Mais recentes</option>
             <option value="compras">Quem mais comprou</option>
           </select>
-          <button className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white">Buscar</button>
+          <button className="rounded-md bg-cafe px-4 py-2 text-sm font-medium text-white">Buscar</button>
         </form>
 
         {erro && <p className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{erro}</p>}
-        {!erro && visiveis.length === 0 && <p className="rounded-lg border bg-white p-6 text-center text-sm text-stone-500">Nenhuma cliente encontrada.</p>}
+        {!erro && visiveis.length === 0 && <p className="rounded-xl bg-white ring-1 ring-black/[0.06] p-6 text-center text-sm text-stone-500">Nenhuma cliente encontrada.</p>}
 
         <ul className="space-y-2">
           {visiveis.map((c) => {
             const k = compras.get(c.id);
             const whats = whatsDaCliente(c.telefone, `Olá, ${c.nome.split(' ')[0] || 'tudo bem'}! Aqui é da Uni Bolsas.`);
             return (
-              <li key={c.id} className="flex flex-col gap-3 rounded-lg border bg-white p-4 text-sm md:flex-row md:items-center">
+              <li key={c.id} className="flex flex-col gap-3 rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm md:flex-row md:items-center">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{c.empresa || c.nome || c.email}</span>
@@ -113,7 +113,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                 <div className="text-left md:w-40 md:text-right">
                   {k ? (
                     <>
-                      <div className="font-semibold">{formatPriceBRL(k.total)}</div>
+                      <div className="font-semibold">{dinheiro(k.total)}</div>
                       <div className="text-xs text-stone-500">
                         {k.n} {k.n === 1 ? 'compra' : 'compras'} · última {data.format(new Date(k.ultima))}
                       </div>
@@ -148,7 +148,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
 
 function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="rounded-lg border bg-white px-4 py-3">
+    <div className="rounded-xl bg-white ring-1 ring-black/[0.06] px-4 py-3">
       <div className="text-xs text-stone-500">{rotulo}</div>
       <div className="text-2xl font-semibold">{valor}</div>
     </div>

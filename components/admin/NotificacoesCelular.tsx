@@ -137,7 +137,7 @@ export function NotificacoesCelular({ compacto = false }: { compacto?: boolean }
 
   if (sit === 'carregando' || (compacto && sit === 'sem-suporte')) return null;
 
-  const caixa = 'rounded-lg border bg-white p-4 text-sm';
+  const caixa = 'rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm';
   const btn = 'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60';
 
   if (sit === 'ligado') {

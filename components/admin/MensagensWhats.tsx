@@ -32,7 +32,7 @@ export function MensagensWhats({ mensagens }: { mensagens: MensagemPronta[] }) {
               role="tab"
               aria-selected={x.id === atual.id}
               onClick={() => setSel(x.id)}
-              className={`rounded-full border px-3 py-1 text-xs ${x.id === atual.id ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 text-stone-700'}`}
+              className={`rounded-full border px-3 py-1 text-xs ${x.id === atual.id ? 'border-stone-900 bg-cafe text-white' : 'border-stone-300 text-stone-700'}`}
             >
               {x.titulo}
             </button>
@@ -43,7 +43,7 @@ export function MensagensWhats({ mensagens }: { mensagens: MensagemPronta[] }) {
         {atual.texto}
       </pre>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={copiar} className="rounded-md bg-stone-900 px-4 py-2 text-xs font-medium text-white">
+        <button type="button" onClick={copiar} className="rounded-md bg-cafe px-4 py-2 text-xs font-medium text-white">
           {copiado === atual.id ? 'Copiado ✓' : 'Copiar mensagem'}
         </button>
         {atual.whats ? (

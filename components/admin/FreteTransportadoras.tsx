@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { compararTransportadoras, salvarTransportadora, type LinhaComparacao, type ResultadoComparacao } from '@/app/admin/_actions/frete';
-import { formatPriceBRL } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 
 export type Outra = { chave: string; nome: string; ligada: boolean };
 
@@ -57,7 +57,7 @@ export function FreteTransportadoras({ outras }: { outras: Outra[] }) {
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => rodar()} disabled={comparando} className="rounded-md bg-stone-900 px-4 py-2 text-xs font-medium text-white disabled:opacity-50">
+          <button type="button" onClick={() => rodar()} disabled={comparando} className="rounded-md bg-cafe px-4 py-2 text-xs font-medium text-white disabled:opacity-50">
             {comparando ? 'Consultando…' : 'Comparar preços agora'}
           </button>
           <form
@@ -116,7 +116,7 @@ function Linha({ l, outras }: { l: LinhaComparacao; outras: Outra[] }) {
             <div key={i.nome}>
               <dt className="text-xs text-stone-500">{i.nome}</dt>
               <dd className={i.c && i.c.preco === menor ? 'font-semibold text-green-700' : ''}>
-                {i.c ? formatPriceBRL(i.c.preco) : '—'}
+                {i.c ? dinheiro(i.c.preco) : '—'}
                 {i.c && <span className="block text-xs font-normal text-stone-500">{i.c.prazo}</span>}
               </dd>
             </div>

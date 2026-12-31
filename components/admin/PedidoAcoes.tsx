@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useAcao } from '@/hooks/useAcao';
+import { botao } from '@/components/admin/ui';
+import { abrirDepois } from '@/lib/abrir-depois';
 import {
   avisarPronto,
   confirmarEntrega,
@@ -22,8 +24,7 @@ export type SituacaoAcoes = {
   retirado: boolean;
 };
 
-const principal = 'rounded-md bg-stone-900 px-3 py-2 text-xs font-medium text-white disabled:opacity-50';
-const secundario = 'rounded-md border border-stone-900 bg-white px-3 py-2 text-xs font-medium disabled:opacity-50';
+const { principal, secundario } = botao;
 
 /** O que dá pra fazer com o pedido, conforme a etapa em que ele está. */
 export function PedidoAcoes({ refPedido, s }: { refPedido: string; s: SituacaoAcoes }) {
@@ -51,9 +52,12 @@ export function PedidoAcoes({ refPedido, s }: { refPedido: string; s: SituacaoAc
             onClick={() =>
               start(async () => {
                 setMsg(null);
-                const r = await imprimirEtiqueta(refPedido);
-                if (r.ok && r.url) window.open(r.url, '_blank', 'noopener');
-                else if (!r.ok) setMsg({ ok: false, texto: r.erro });
+                await abrirDepois(async () => {
+                  const r = await imprimirEtiqueta(refPedido);
+                  if (r.ok) return r.url ?? null;
+                  setMsg({ ok: false, texto: r.erro });
+                  return null;
+                });
               })
             }
           >

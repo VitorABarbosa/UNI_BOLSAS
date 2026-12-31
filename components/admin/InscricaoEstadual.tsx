@@ -62,7 +62,7 @@ export function InscricaoEstadual({
         <button
           type="submit"
           disabled={pendente || (!semIe && soDigitos(ie).length < 8)}
-          className="rounded-md bg-stone-900 px-3 py-2.5 text-xs font-medium text-white disabled:opacity-50"
+          className="rounded-md bg-cafe px-3 py-2.5 text-xs font-medium text-white disabled:opacity-50"
         >
           {pendente ? 'Emitindo…' : 'Salvar e emitir a nota'}
         </button>

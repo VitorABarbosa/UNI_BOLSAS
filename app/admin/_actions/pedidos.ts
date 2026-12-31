@@ -52,6 +52,20 @@ export async function imprimirEtiqueta(ref: string): Promise<RespostaAdmin> {
   }
 }
 
+/** Várias etiquetas num PDF só, na ordem em que foram marcadas. */
+export async function imprimirEtiquetas(refs: string[]): Promise<RespostaAdmin> {
+  await requireAdmin();
+  const validos = [...new Set(refs)].filter((r) => REF_PEDIDO.test(r)).slice(0, 100);
+  const estados = await Promise.all(validos.map((r) => lerEstado(r).catch(() => null)));
+  const envios = estados.flatMap((e) => e?.etiqueta?.envios ?? []);
+  if (envios.length === 0) return { ok: false, erro: 'Nenhum desses pedidos tem etiqueta pronta.' };
+  try {
+    return { ok: true, url: await linkDeImpressao(envios) };
+  } catch (err) {
+    return { ok: false, erro: err instanceof Error ? err.message : 'Falha ao gerar o PDF.' };
+  }
+}
+
 /** Retirada: avisa a cliente (e-mail) que o pedido está separado. */
 export async function avisarPronto(ref: string): Promise<RespostaAdmin> {
   await requireAdmin();

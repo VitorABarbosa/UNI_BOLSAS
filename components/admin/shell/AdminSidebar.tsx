@@ -2,99 +2,44 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import {
-  BarChart3,
-  ExternalLink,
-  FileSpreadsheet,
-  Home,
-  Link2,
-  Menu,
-  Package,
-  Percent,
-  PlugZap,
-  Receipt,
-  ShoppingBag,
-  Tag,
-  Users,
-  X,
-} from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ExternalLink, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ABAS, GRUPOS } from './menu';
 import { SignOutButton } from './SignOutButton';
 
-/** O menu, em grupos: o dia a dia (vendas) primeiro, o catálogo depois. */
-const GRUPOS = [
-  {
-    titulo: 'Vendas',
-    itens: [
-      { href: '/admin', label: 'Início', icon: Home, exact: true },
-      { href: '/admin/pedidos', label: 'Pedidos', icon: Receipt, exact: false },
-      { href: '/admin/links', label: 'Links de pagamento', icon: Link2, exact: false },
-      { href: '/admin/clientes', label: 'Clientes', icon: Users, exact: false },
-    ],
-  },
-  {
-    titulo: 'Catálogo',
-    itens: [
-      { href: '/admin/produtos', label: 'Produtos', icon: Package, exact: false },
-      { href: '/admin/categorias', label: 'Categorias', icon: Tag, exact: false },
-      { href: '/admin/campanhas', label: 'Campanhas', icon: Percent, exact: false },
-      { href: '/admin/importar', label: 'Importar planilha', icon: FileSpreadsheet, exact: false },
-    ],
-  },
-  {
-    titulo: 'Loja',
-    itens: [
-      { href: '/admin/dados', label: 'Visitas do site', icon: BarChart3, exact: false },
-      { href: '/admin/integracoes', label: 'Integrações', icon: PlugZap, exact: false },
-      { href: '/admin/shopee', label: 'Shopee', icon: ShoppingBag, exact: false },
-    ],
-  },
-] as const;
+const ativo = (pathname: string, i: { href: string; exact: boolean }) => (i.exact ? pathname === i.href : pathname.startsWith(i.href));
 
-/** As abas fixas do celular: o que se usa todo dia. */
-const ABAS = [
-  { href: '/admin', label: 'Início', icon: Home, exact: true },
-  { href: '/admin/pedidos', label: 'Pedidos', icon: Receipt, exact: false },
-  { href: '/admin/produtos', label: 'Produtos', icon: Package, exact: false },
-  { href: '/admin/clientes', label: 'Clientes', icon: Users, exact: false },
-] as const;
-
-function Navegacao({ pathname, aoClicar }: { pathname: string; aoClicar?: () => void }) {
+function Navegacao({ pathname, selo, aoClicar }: { pathname: string; selo: ReactNode; aoClicar?: () => void }) {
+  const linha = 'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors';
   return (
-    <nav className="flex-1 space-y-5 overflow-y-auto p-3" aria-label="Menu do painel">
+    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2" aria-label="Menu do painel">
       {GRUPOS.map((g) => (
         <div key={g.titulo}>
-          <div className="px-3 pb-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-stone/80">{g.titulo}</div>
+          <div className="px-3 pb-1.5 text-xs text-white/45">{g.titulo}</div>
           <div className="space-y-0.5">
-            {g.itens.map(({ href, label, icon: Icon, exact }) => {
-              const active = exact ? pathname === href : pathname.startsWith(href);
+            {g.itens.map((i) => {
+              const aqui = ativo(pathname, i);
               return (
                 <Link
-                  key={href}
-                  href={href}
+                  key={i.href}
+                  href={i.href}
                   onClick={aoClicar}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
-                    active ? 'bg-leather/10 font-medium text-leather-dark' : 'text-stone hover:bg-whisper/40 hover:text-ink',
-                  )}
+                  aria-current={aqui ? 'page' : undefined}
+                  className={cn(linha, aqui ? 'bg-white/[0.12] font-medium text-white' : 'text-white/75 hover:bg-white/[0.06] hover:text-white')}
                 >
-                  <Icon className="h-4 w-4" />
-                  {label}
+                  {aqui && <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-caramel" aria-hidden="true" />}
+                  <i.icon className="h-[18px] w-[18px] shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                  {i.href === '/admin/pedidos' && selo}
                 </Link>
               );
             })}
           </div>
         </div>
       ))}
-      <a
-        href="/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-stone transition-colors hover:bg-whisper/40 hover:text-ink"
-      >
-        <ExternalLink className="h-4 w-4" />
+      <a href="/" target="_blank" rel="noopener noreferrer" className={cn(linha, 'text-white/75 hover:bg-white/[0.06] hover:text-white')}>
+        <ExternalLink className="h-[18px] w-[18px]" />
         Ver o site
       </a>
     </nav>
@@ -103,21 +48,17 @@ function Navegacao({ pathname, aoClicar }: { pathname: string; aoClicar?: () => 
 
 function Rodape({ email }: { email: string }) {
   return (
-    <div className="border-t border-whisper p-3">
-      <div className="mb-2 flex items-center gap-2 px-1">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-leather text-xs font-medium text-pearl">
-          {email.charAt(0).toUpperCase()}
-        </div>
-        <span className="truncate text-xs text-stone" title={email}>
-          {email}
-        </span>
-      </div>
+    <div className="border-t border-white/10 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+      <Link href="/admin/seguranca" className="block truncate rounded-lg px-3 py-1.5 text-xs text-white/60 hover:text-white" title={email}>
+        {email}
+      </Link>
       <SignOutButton />
     </div>
   );
 }
 
-export function AdminSidebar({ user }: { user: { email: string } }) {
+/** Menu lateral no computador; no celular, abas embaixo e o menu inteiro em "Mais". */
+export function AdminSidebar({ user, selo }: { user: { email: string }; selo: ReactNode }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
 
@@ -135,54 +76,36 @@ export function AdminSidebar({ user }: { user: { email: string } }) {
   }, [aberto]);
 
   const marca = (
-    <Link href="/admin" className="font-serif text-base text-ink">
+    <Link href="/admin" onClick={() => setAberto(false)} className="font-serif text-xl italic text-white">
       Uni Bolsas
-      <span className="ml-1 text-caramel">· Admin</span>
     </Link>
   );
+  const emMais = !ABAS.some((a) => ativo(pathname, a));
 
   return (
     <>
-      {/* Computador: barra lateral fixa. */}
-      <aside className="sticky top-0 hidden h-screen print:hidden w-[220px] shrink-0 flex-col border-r border-whisper bg-bone-light md:flex">
-        <div className="border-b border-whisper px-5 py-4">{marca}</div>
-        <Navegacao pathname={pathname} />
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col bg-cafe md:flex print:hidden">
+        <div className="flex h-[60px] shrink-0 items-center px-6">{marca}</div>
+        <Navegacao pathname={pathname} selo={selo} />
         <Rodape email={user.email} />
       </aside>
 
-      {/* Celular: barra no topo + menu deslizante. */}
-      <div className="sticky top-0 z-30 flex h-12 print:hidden items-center justify-between border-b border-whisper bg-bone-light px-4 md:hidden">
-        {marca}
-        <button
-          type="button"
-          onClick={() => setAberto(true)}
-          aria-label="Abrir menu"
-          aria-expanded={aberto}
-          className="rounded-md p-2 text-ink hover:bg-whisper/40"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-      </div>
-      {/* Celular: barra de abas embaixo, ao alcance do polegar. "Mais" abre o
-          menu completo. */}
       <nav
         aria-label="Atalhos do painel"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-whisper bg-bone-light/95 pb-[env(safe-area-inset-bottom)] backdrop-blur print:hidden md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
       >
-        {ABAS.map(({ href, label, icon: Icon, exact }) => {
-          const ativa = exact ? pathname === href : pathname.startsWith(href);
+        {ABAS.map((i) => {
+          const aqui = ativo(pathname, i);
           return (
             <Link
-              key={href}
-              href={href}
-              aria-current={ativa ? 'page' : undefined}
-              className={cn(
-                'flex h-14 flex-col items-center justify-center gap-0.5 text-[10.5px]',
-                ativa ? 'font-medium text-leather-dark' : 'text-stone',
-              )}
+              key={i.href}
+              href={i.href}
+              aria-current={aqui ? 'page' : undefined}
+              className={cn('relative flex h-[58px] flex-col items-center justify-center gap-1 text-[11px]', aqui ? 'font-semibold text-leather-dark' : 'text-stone-500')}
             >
-              <Icon className={cn('h-5 w-5', ativa && 'stroke-[2.25]')} />
-              {label}
+              <i.icon className={cn('h-[21px] w-[21px]', aqui && 'stroke-[2.25]')} />
+              {i.label}
+              {i.href === '/admin/pedidos' && <span className="absolute left-1/2 top-1 ml-1 flex">{selo}</span>}
             </Link>
           );
         })}
@@ -190,23 +113,24 @@ export function AdminSidebar({ user }: { user: { email: string } }) {
           type="button"
           onClick={() => setAberto(true)}
           aria-expanded={aberto}
-          className="flex h-14 flex-col items-center justify-center gap-0.5 text-[10.5px] text-stone"
+          className={cn('flex h-[58px] flex-col items-center justify-center gap-1 text-[11px]', emMais ? 'font-semibold text-leather-dark' : 'text-stone-500')}
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-[21px] w-[21px]" />
           Mais
         </button>
       </nav>
+
       {aberto && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu do painel">
-          <button type="button" aria-label="Fechar menu" className="absolute inset-0 bg-ink/40" onClick={() => setAberto(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[260px] max-w-[85vw] flex-col bg-bone-light shadow-xl">
-            <div className="flex items-center justify-between border-b border-whisper px-5 py-3">
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu do painel">
+          <button type="button" aria-label="Fechar menu" className="absolute inset-0 bg-black/50" onClick={() => setAberto(false)} />
+          <div className="absolute inset-y-0 right-0 flex w-[290px] max-w-[85vw] flex-col bg-cafe shadow-xl">
+            <div className="flex h-16 shrink-0 items-center justify-between pl-6 pr-3">
               {marca}
-              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar menu" className="rounded-md p-1.5 hover:bg-whisper/40">
+              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar menu" className="rounded-lg p-2 text-white/80 hover:bg-white/10">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <Navegacao pathname={pathname} aoClicar={() => setAberto(false)} />
+            <Navegacao pathname={pathname} selo={selo} aoClicar={() => setAberto(false)} />
             <Rodape email={user.email} />
           </div>
         </div>

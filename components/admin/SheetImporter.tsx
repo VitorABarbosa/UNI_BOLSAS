@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatPriceBRL } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 import { extractImageUrls, parsePrice } from '@/lib/import/columns';
 import {
   importSheetRows,
@@ -340,7 +340,7 @@ export function SheetImporter({ categories }: { categories: Category[] }) {
                           )}
                         </TableCell>
                         <TableCell className="tabular-nums">
-                          {price !== null ? formatPriceBRL(price) : '—'}
+                          {price !== null ? dinheiro(price) : '—'}
                         </TableCell>
                         <TableCell className="tabular-nums">{images.length}</TableCell>
                         <TableCell className="max-w-[380px] truncate text-xs text-stone">

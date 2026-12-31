@@ -183,7 +183,12 @@ export type Pagamento = {
   /** Pix: página com o QR code e o "copia e cola". */
   point_of_interaction?: { transaction_data?: { ticket_url?: string | null } | null } | null;
   /** Boleto: link do boleto. */
-  transaction_details?: { external_resource_url?: string | null } | null;
+  transaction_details?: { external_resource_url?: string | null; /** O que cai na conta, já sem as taxas. */ net_received_amount?: number } | null;
+  /** As taxas do Mercado Pago nesta venda. */
+  fee_details?: { type?: string; amount: number; fee_payer?: string }[] | null;
+  /** Quando o dinheiro fica disponível na conta do Mercado Pago. */
+  money_release_date?: string | null;
+  money_release_status?: string | null;
   date_of_expiration?: string | null;
 };
 

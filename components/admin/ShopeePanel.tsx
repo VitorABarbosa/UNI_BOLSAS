@@ -34,7 +34,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ConfirmDialog } from './ConfirmDialog';
-import { formatPriceBRL } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 import {
   disconnectShopeeShop,
   importAllShopeeItems,
@@ -466,7 +466,7 @@ export function ShopeePanel({
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
-                        {item.price !== null ? formatPriceBRL(item.price) : '—'}
+                        {item.price !== null ? dinheiro(item.price) : '—'}
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
                         {item.stock ?? '—'}

@@ -20,6 +20,10 @@
   --color-black: #0A0A0A;
   --color-whatsapp: #25D366;
   --color-whatsapp-dark: #128C7E;
+  /* Painel da loja */
+  --color-mesa: #F3F2F0;
+  --color-cafe: #21160F;
+  --color-dado: #B4571E;
 
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;

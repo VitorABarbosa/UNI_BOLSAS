@@ -46,7 +46,7 @@ export function CorreiosPerto({
       aria-selected={onde === id}
       onClick={() => setOnde(id)}
       className={`flex-1 rounded-md px-3 py-2.5 text-left transition-colors ${
-        onde === id ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 hover:bg-stone-100'
+        onde === id ? 'bg-cafe text-white' : 'bg-white text-stone-700 hover:bg-stone-100'
       }`}
     >
       <span className="block text-sm font-semibold">{rotulo}</span>
@@ -74,7 +74,7 @@ export function CorreiosPerto({
                 <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                   <span className="font-medium leading-snug">{a.nome}</span>
                   {a.km != null ? (
-                    <span className="whitespace-nowrap rounded-full bg-stone-900 px-2 py-0.5 text-[11px] font-semibold text-white">≈ {fmtKm(a.km)}</span>
+                    <span className="whitespace-nowrap rounded-full bg-cafe px-2 py-0.5 text-[11px] font-semibold text-white">≈ {fmtKm(a.km)}</span>
                   ) : (
                     <span className="whitespace-nowrap text-[11px] text-stone-400">calculando distância…</span>
                   )}
@@ -98,7 +98,7 @@ export function CorreiosPerto({
         href={mapa}
         target="_blank"
         rel="noreferrer"
-        className="flex items-center justify-center gap-2 rounded-md border border-stone-900 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-stone-900 hover:bg-stone-900 hover:text-white"
+        className="flex items-center justify-center gap-2 rounded-md border border-stone-900 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-stone-900 hover:bg-cafe hover:text-white"
       >
         Ver todas as agências {onde === 'loja' ? 'perto da loja' : 'perto de casa'} no Google Maps ↗
       </a>

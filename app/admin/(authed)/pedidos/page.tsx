@@ -1,180 +1,171 @@
 import Link from 'next/link';
+import { ClipboardList, FileDown, Link2 } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
+import { FiltrosPedidos } from '@/components/admin/pedidos/FiltrosPedidos';
+import { ListaPedidos, type PedidoNaLista } from '@/components/admin/pedidos/ListaPedidos';
+import { botao } from '@/components/admin/ui';
 import { ultimaChecagem } from '@/lib/automacao/checagem';
 import { formaDePagamento, pecasDoPagamento, statusEmPortugues } from '@/lib/checkout/mercadopago';
-import { contarPecas } from '@/lib/content/atacado';
-import { formatPriceBRL } from '@/lib/format';
-import { diaCurto, prazosDoPedido, situacaoDespacho } from '@/lib/admin/prazos';
-import { A_FAZER, carregarPedidos, combina, erroDeConfiguracao, FILAS, type Fila, type PedidoAdmin } from '@/lib/admin/pedidos';
+import { fotoDaPeca, fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
+import { DENTRO_DE_FAZER, filtrar, FORMAS, urlDosPedidos, type Aba, type FiltroPedidos } from '@/lib/admin/filtro-pedidos';
+import { FILA_POR_ID, pendencias, prazoDe, quemComprou, vendido } from '@/lib/admin/painel';
+import { carregarPedidos, erroDeConfiguracao, whatsDaCliente, type Fila, type PedidoAdmin } from '@/lib/admin/pedidos';
+import { cn } from '@/lib/utils';
 
 export const metadata = { title: 'Pedidos · Uni Bolsas Admin' };
 export const dynamic = 'force-dynamic';
 
 const dataHora = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
-const COR_FILA: Record<Fila, string> = {
-  separar: 'bg-amber-100 text-amber-900',
-  postar: 'bg-sky-100 text-sky-900',
-  retirar: 'bg-violet-100 text-violet-900',
-  transito: 'bg-sky-50 text-sky-800',
-  problema: 'bg-red-100 text-red-800',
-  aguardando: 'bg-stone-100 text-stone-700',
-  concluido: 'bg-green-100 text-green-800',
-  cancelado: 'bg-stone-200 text-stone-600',
-};
-
-type Aba = 'fazer' | Fila | 'todos';
-
 /**
  * Os pedidos do site, separados pelo que a loja precisa fazer. A fonte é o
  * Mercado Pago (cada pagamento leva o código do pedido e os dados da
  * cliente) mais o andamento salvo de cada pedido.
  */
-export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string; bling?: string }> }) {
+export default async function PedidosPage({ searchParams }: { searchParams: Promise<FiltroPedidos & { bling?: string }> }) {
   const { user } = await requireAdmin();
-  const { aba: abaBruta, q = '', bling } = await searchParams;
+  const { bling, ...f } = await searchParams;
   const [{ pedidos, erro }, checagem] = await Promise.all([carregarPedidos(), ultimaChecagem()]);
+  const { aba, lista } = filtrar(pedidos, f);
+  const q = (f.q ?? '').trim();
+  const p = pendencias(pedidos);
+  const n = (x: Fila) => pedidos.filter((y) => y.fila === x).length;
 
-  const contagem = (f: Fila) => pedidos.filter((p) => p.fila === f).length;
-  const aFazer = pedidos.filter((p) => A_FAZER.includes(p.fila)).length;
-  const abas: { id: Aba; rotulo: string; n: number }[] = [
-    { id: 'fazer' as Aba, rotulo: 'A fazer', n: aFazer },
-    ...FILAS.map((f) => ({ id: f.id as Aba, rotulo: f.rotulo, n: contagem(f.id) })),
-    { id: 'todos' as Aba, rotulo: 'Todos', n: pedidos.length },
-  ].filter((a) => a.id !== 'problema' || a.n > 0);
-  // Com busca, procura em todos; sem, abre no que está pendente.
-  const aba: Aba = (abas.some((a) => a.id === abaBruta) ? abaBruta : q.trim() ? 'todos' : aFazer > 0 || !pedidos.length ? 'fazer' : 'todos') as Aba;
+  const emFazer = aba === 'fazer' || DENTRO_DE_FAZER.includes(aba as Fila);
+  const abas: { id: Aba; nome: string; n: number }[] = [
+    { id: 'todos', nome: 'Todos', n: pedidos.length },
+    { id: 'aguardando', nome: 'Falta pagar', n: p.aguardando },
+    { id: 'fazer', nome: 'A enviar', n: p.fazer },
+    { id: 'transito', nome: 'A caminho', n: p.transito },
+    { id: 'concluido', nome: 'Concluídos', n: n('concluido') },
+    { id: 'cancelado', nome: 'Cancelados', n: n('cancelado') },
+  ];
+  const etapas: { nome: string; n: number; href: string; aqui: boolean; tom?: string }[] = [
+    { nome: 'Tudo', n: p.fazer, href: urlDosPedidos(f, { aba: 'fazer', prazo: '' }), aqui: aba === 'fazer' && !f.prazo },
+    { nome: 'Separar', n: p.separar, href: urlDosPedidos(f, { aba: 'separar', prazo: '' }), aqui: aba === 'separar' },
+    { nome: 'Postar', n: p.postar, href: urlDosPedidos(f, { aba: 'postar', prazo: '' }), aqui: aba === 'postar' },
+    { nome: 'Com problema', n: p.problema, href: urlDosPedidos(f, { aba: 'problema', prazo: '' }), aqui: aba === 'problema', tom: 'erro' },
+    { nome: 'Atrasados', n: p.atrasados, href: urlDosPedidos(f, { aba: 'fazer', prazo: 'atrasado' }), aqui: f.prazo === 'atrasado', tom: 'erro' },
+    { nome: 'Postar hoje', n: p.hoje, href: urlDosPedidos(f, { aba: 'fazer', prazo: 'hoje' }), aqui: f.prazo === 'hoje' },
+    { nome: 'Esperando retirada', n: p.retirar, href: urlDosPedidos(f, { aba: 'retirar', prazo: '' }), aqui: aba === 'retirar' },
+  ].filter((e, i) => i === 0 || e.n > 0 || e.aqui);
 
-  const visiveis = pedidos
-    .filter((p) => (aba === 'todos' ? true : aba === 'fazer' ? A_FAZER.includes(p.fila) : p.fila === aba))
-    .filter((p) => combina(p, q));
-  // Na aba "A fazer", o mais antigo primeiro: quem pagou antes, recebe antes.
-  if (aba === 'fazer') visiveis.reverse();
-
-  const link = (a: Aba) => `/admin/pedidos?aba=${a}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
+  const fotos = await fotosDosPedidos(lista.map((x) => x.pagamento)).catch(() => new Map<string, string>());
+  const filtrado = !!(q || f.dias || f.forma || f.prazo);
 
   return (
     <AdminShell
       user={{ email: user.email ?? '' }}
       title="Pedidos"
       actions={
-        <Link href="/admin/links" className="rounded-md border bg-white px-3 py-2 text-xs">
-          Link de pagamento
-        </Link>
+        <>
+          <Link href="/admin/links" className={cn(botao.secundario, 'shrink-0')}>
+            <Link2 className="h-4 w-4" /> Link de pagamento
+          </Link>
+          <a href={urlDosPedidos({ ...f, aba }, {}, '/admin/pedidos/exportar')} className={cn(botao.secundario, 'shrink-0')}>
+            <FileDown className="h-4 w-4" /> Planilha
+          </a>
+          <Link href="/admin/pedidos/separacao" className={cn(botao.principal, 'shrink-0')}>
+            <ClipboardList className="h-4 w-4" /> Lista de separação
+          </Link>
+        </>
       }
     >
-      <div className="space-y-4 p-4 md:p-6">
+      <div className="space-y-3 p-3 md:space-y-4 md:p-6">
         {bling && (
-          <p className="rounded-md border bg-white p-3 text-sm">
-            O Bling agora fica em <Link className="underline" href={`/admin/integracoes?bling=${encodeURIComponent(bling)}`}>Integrações</Link>.
+          <p className="rounded-xl bg-white p-3 text-sm ring-1 ring-black/[0.06]">
+            O Bling agora fica em{' '}
+            <Link className="underline" href={`/admin/integracoes?bling=${encodeURIComponent(bling)}`}>
+              Integrações
+            </Link>
+            .
           </p>
         )}
-        {erro && <p className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{erro}</p>}
+        {erro && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-300">{erro}</p>}
 
-        <form className="flex gap-2" action="/admin/pedidos">
-          <input type="hidden" name="aba" value={q ? 'todos' : aba} />
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder="Buscar por código, empresa, CPF/CNPJ, nome, e-mail ou telefone"
-            className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
-          />
-          <button className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white">Buscar</button>
-          {q && (
-            <Link href={`/admin/pedidos?aba=${aba}`} className="rounded-md border px-3 py-2 text-sm">
-              Limpar
-            </Link>
-          )}
-        </form>
+        <div className="rounded-xl bg-white ring-1 ring-black/[0.06]">
+          <nav className="flex overflow-x-auto border-b border-stone-200 px-1 [scrollbar-width:none] md:px-3" aria-label="Situação dos pedidos">
+            {abas.map((a) => {
+              const aqui = a.id === aba || (a.id === 'fazer' && emFazer);
+              return (
+                <Link
+                  key={a.id}
+                  href={urlDosPedidos(f, { aba: a.id, prazo: '' })}
+                  aria-current={aqui ? 'page' : undefined}
+                  className={cn('relative shrink-0 whitespace-nowrap px-3 py-3.5 text-sm md:px-4', aqui ? 'font-semibold text-ink' : 'text-stone-600 hover:text-ink')}
+                >
+                  {a.nome} <span className={cn('tabular-nums', a.id === 'fazer' && a.n > 0 ? 'font-semibold text-dado' : 'text-stone-400')}>{a.n}</span>
+                  {aqui && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-leather-dark" aria-hidden="true" />}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="space-y-3 p-3 md:p-4">
+            <FiltrosPedidos key={`${aba}|${q}|${f.dias}|${f.forma}`} aba={aba} q={q} dias={f.dias ?? ''} forma={f.forma ?? ''} prazo={f.prazo ?? ''} formas={FORMAS} />
+            {emFazer && (
+              <nav className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0" aria-label="Etapa do envio">
+                {etapas.map((e) => (
+                  <Link
+                    key={e.nome}
+                    href={e.href}
+                    aria-current={e.aqui ? 'page' : undefined}
+                    className={cn(
+                      'shrink-0 rounded-full px-3 py-1.5 text-[13px]',
+                      e.aqui ? 'bg-cafe text-white' : e.tom === 'erro' && e.n > 0 ? 'bg-red-50 text-red-800 hover:bg-red-100' : 'bg-stone-100 text-stone-700 hover:bg-stone-200',
+                    )}
+                  >
+                    {e.nome} <span className="tabular-nums opacity-70">{e.n}</span>
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
+        </div>
 
-        <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" aria-label="Filas de pedidos">
-          {abas.map((a) => (
-            <Link
-              key={a.id}
-              href={link(a.id)}
-              aria-current={a.id === aba ? 'page' : undefined}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${
-                a.id === aba ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-white text-stone-700 hover:border-stone-500'
-              } ${a.id === 'problema' ? 'border-red-300 text-red-800' : ''}`}
-            >
-              {a.rotulo} <span className={a.id === aba ? 'text-white/70' : 'text-stone-400'}>{a.n}</span>
-            </Link>
-          ))}
-        </nav>
-
-        {aba === 'fazer' && !q && (
-          <p className="text-xs text-stone-500">Do mais antigo para o mais novo: quem pagou antes, recebe antes.</p>
+        {lista.length > 0 ? (
+          <ListaPedidos key={`${aba}|${f.prazo}`} pedidos={lista.map((x) => naLista(x, fotos))} />
+        ) : (
+          !erro && (
+            <div className="rounded-xl bg-white px-6 py-14 text-center ring-1 ring-black/[0.06]">
+              <p className="text-sm text-stone-600">{filtrado ? 'Nenhum pedido com esses filtros.' : emFazer ? 'Nada para enviar. Tudo em dia.' : 'Nenhum pedido aqui.'}</p>
+              {filtrado && (
+                <Link href={urlDosPedidos({ aba })} className="mt-3 inline-block text-sm font-medium text-leather underline underline-offset-4">
+                  Limpar os filtros
+                </Link>
+              )}
+            </div>
+          )
         )}
-
-        {!erro && visiveis.length === 0 && (
-          <p className="rounded-lg border bg-white p-6 text-center text-sm text-stone-500">
-            {q ? 'Nenhum pedido encontrado.' : aba === 'fazer' ? 'Nada pendente. Tudo em dia! 🎉' : 'Nenhum pedido aqui.'}
-          </p>
-        )}
-
-        <ul className="space-y-2">
-          {visiveis.map((p) => (
-            <li key={p.ref}>
-              <LinhaPedido p={p} />
-            </li>
-          ))}
-        </ul>
         <UltimaChecagemInfo c={checagem} />
       </div>
     </AdminShell>
   );
 }
 
-function LinhaPedido({ p }: { p: PedidoAdmin }) {
+function naLista(p: PedidoAdmin, fotos: Map<string, string>): PedidoNaLista {
   const m = p.pagamento.metadata ?? {};
-  const pecas = pecasDoPagamento(p.pagamento).reduce((s, i) => s + Number(i.quantity), 0);
-  const fila = FILAS.find((f) => f.id === p.fila)!;
-  const pago = p.pagamento.status === 'approved' || p.pagamento.status === 'authorized';
-  return (
-    <Link
-      href={`/admin/pedidos/${p.ref}`}
-      className="flex flex-col gap-2 rounded-lg border bg-white px-4 py-3 text-sm transition-colors hover:border-stone-500 md:flex-row md:items-center md:gap-6"
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-medium">{m.empresa || m.cliente_nome || '—'}</span>
-          <span className={`rounded px-2 py-0.5 text-xs font-semibold ${COR_FILA[p.fila]}`}>{pago ? fila.selo : statusEmPortugues(p.pagamento.status)}</span>
-          {pago && ['separar', 'postar', 'problema'].includes(p.fila) && <PrazoChip p={p} />}
-          {erroDeConfiguracao(p.estado) && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">sem nota automática</span>}
-        </div>
-        <div className="mt-0.5 text-xs text-stone-500">
-          <span className="font-mono">{p.ref}</span> · {dataHora.format(new Date(p.pagamento.date_created))} ·{' '}
-          {m.entrega === 'retirada' ? 'Retirada na loja' : `Envio${m.ent_cidade ? ` · ${m.ent_cidade}/${m.ent_uf}` : ''}`}
-          {m.link ? ' · link de pagamento' : ''}
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-6 md:justify-end">
-        <span className="text-stone-600">
-          {contarPecas(pecas)} · {formaDePagamento(p.pagamento)}
-        </span>
-        <span className="font-semibold">{formatPriceBRL(p.pagamento.transaction_amount)}</span>
-        <span aria-hidden="true" className="text-stone-400">
-          ›
-        </span>
-      </div>
-    </Link>
-  );
-}
-
-const COR_PRAZO = { atrasado: 'bg-red-100 text-red-800', hoje: 'bg-amber-100 text-amber-900', ok: 'bg-stone-100 text-stone-700' };
-
-/** "Postar até sex., 05/12" (ou "Separar até", na retirada), vermelho quando atrasou. */
-function PrazoChip({ p }: { p: PedidoAdmin }) {
-  const { despacharAte } = prazosDoPedido(p.pagamento);
-  const sit = situacaoDespacho(despacharAte);
-  const verbo = p.pagamento.metadata?.entrega === 'retirada' ? 'Separar até' : 'Postar até';
-  return (
-    <span className={`rounded px-2 py-0.5 text-xs font-medium ${COR_PRAZO[sit]}`}>
-      {sit === 'atrasado' ? 'Atrasado · ' : sit === 'hoje' ? 'Hoje · ' : ''}
-      {verbo} {diaCurto(despacharAte)}
-    </span>
-  );
+  const nome = String(m.cliente_nome ?? '').split(' ')[0] || 'tudo bem';
+  return {
+    ref: p.ref,
+    quem: quemComprou(p),
+    lugar: m.ent_cidade ? `${m.ent_cidade}/${m.ent_uf}` : '',
+    quando: dataHora.format(new Date(p.pagamento.date_created)),
+    fila: p.fila,
+    selo: vendido(p) ? FILA_POR_ID[p.fila].selo : statusEmPortugues(p.pagamento.status),
+    prazo: prazoDe(p),
+    total: p.pagamento.transaction_amount,
+    forma: formaDePagamento(p.pagamento),
+    entrega: m.entrega === 'retirada' ? 'Retirada na loja' : (m.frete ?? 'Envio').split(' · ')[0]!,
+    whats: whatsDaCliente(m.telefone, `Olá, ${nome}! Aqui é da Uni Bolsas, sobre o seu pedido ${p.ref}.`),
+    erro: p.fila === 'problema' || erroDeConfiguracao(p.estado) ? (p.estado?.erro?.mensagem ?? null) : null,
+    temEtiqueta: !!p.estado?.etiqueta?.envios.length && !p.estado.entregueEm,
+    link: !!m.link,
+    itens: pecasDoPagamento(p.pagamento).map((i) => {
+      const [titulo = '', ...resto] = String(i.title).split(' · ');
+      return { nome: titulo, detalhe: resto.join(' · '), qtd: Number(i.quantity) || 0, foto: fotoDaPeca(fotos, i) ?? null };
+    }),
+  };
 }
 
 const horaCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });

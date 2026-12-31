@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAcao } from '@/hooks/useAcao';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -16,23 +15,16 @@ import {
   Link2,
   ListOrdered,
   MoreHorizontal,
-  Plus,
+  Pencil,
+  Search,
   Star,
   Undo2,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import {
   Table,
   TableBody,
@@ -51,13 +43,18 @@ import { ConfirmDialog } from './ConfirmDialog';
 import {
   deleteProduct,
   setProductActive,
+  setProductPrice,
   setProductsActive,
   setFeaturedSelection,
   reorderProducts,
 } from '@/app/admin/_actions/products';
-import { publicImageUrl } from '@/lib/supabase/image-url';
+import { botao, Foto, Selo } from './ui';
+import { dinheiro } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { SITE_URL } from '@/lib/seo';
 import { MAX_FEATURED } from '@/lib/catalog/featured';
+
+const CAMPO = 'h-10 min-w-0 rounded-lg bg-white px-3 text-sm text-ink ring-1 ring-stone-300';
 
 export type ProductListRow = {
   id: string;
@@ -70,27 +67,37 @@ export type ProductListRow = {
   image_count: number;
   cover_storage_path: string | null;
   featured: boolean;
+  price: number;
+  /** Unidades vendidas e visitas nos últimos 30 dias. */
+  sold: number;
+  views: number;
 };
 
-type SortKey = 'sort_order' | 'name';
+type SortKey = 'sort_order' | 'name' | 'price' | 'sold' | 'views';
+/** Nestas colunas o primeiro toque mostra os maiores em cima. */
+const MAIORES_PRIMEIRO: SortKey[] = ['sold', 'views'];
 
 export function ProductsTable({
   initial,
   categories,
+  inicio,
 }: {
   initial: ProductListRow[];
   categories: { id: string; label: string }[];
+  inicio?: { ordem: SortKey; situacao: 'all' | 'off' };
 }) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterCat, setFilterCat] = useState<string>('all');
   const [status, setStatus] = useState<'all' | 'on' | 'off' | 'featured'>(
-    'all',
+    inicio?.situacao ?? 'all',
   );
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [sortKey, setSortKey] = useState<SortKey>('sort_order');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [sortKey, setSortKey] = useState<SortKey>(inicio?.ordem ?? 'sort_order');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>(
+    inicio && MAIORES_PRIMEIRO.includes(inicio.ordem) ? 'desc' : 'asc',
+  );
   const [confirm, setConfirm] = useState<{
     id: string;
     name: string;
@@ -316,7 +323,8 @@ export function ProductsTable({
         cmp =
           (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0) ||
           a.name.localeCompare(b.name);
-      else cmp = a.name.localeCompare(b.name);
+      else if (sortKey === 'name') cmp = a.name.localeCompare(b.name);
+      else cmp = a[sortKey] - b[sortKey] || b.name.localeCompare(a.name);
       return sortDir === 'asc' ? cmp : -cmp;
     });
     return r;
@@ -485,7 +493,7 @@ export function ProductsTable({
       return;
     }
     setSortKey(key);
-    setSortDir('asc');
+    setSortDir(MAIORES_PRIMEIRO.includes(key) ? 'desc' : 'asc');
   };
 
 
@@ -602,201 +610,141 @@ export function ProductsTable({
     </>
   );
 
+  const ordenarPor = (key: SortKey, rotulo: string, direita = false) => (
+    <button
+      type="button"
+      onClick={() => toggleSort(key)}
+      className={cn('inline-flex items-center gap-1 hover:text-ink', direita && 'justify-end', sortKey === key && 'text-ink')}
+    >
+      {rotulo}
+      {sortKey === key ? sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" /> : <ArrowUpDown className="h-3 w-3 opacity-50" />}
+    </button>
+  );
+  const acaoEmGrupo = 'inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-[13px] font-medium hover:bg-white/20 disabled:opacity-40';
+
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Input
-          placeholder="Buscar nome ou slug…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-xs"
-        />
-        <Select value={filterCat} onValueChange={(v) => setFilterCat(v as string)}>
-          <SelectTrigger className="max-w-[180px]">
-            {/* Sem esta função o Base UI mostra o valor cru — aqui aparecia
-                "all", e nas outras telas apareceria o UUID da categoria. */}
-            <SelectValue placeholder="Categoria">
-              {(v) =>
-                v === 'all'
-                  ? 'Todas categorias'
-                  : (categories.find((c) => c.id === v)?.label ?? 'Categoria')
-              }
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas categorias</SelectItem>
-            {categories.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="space-y-3 p-3 md:space-y-4 md:p-6">
+      <div className="rounded-xl bg-white ring-1 ring-black/[0.06]">
         {/* Três estados, não um interruptor: depois de tirar produtos do
             site é preciso conseguir listar justamente os que estão fora pra
             conferir — coisa que "só ativos" não permitia. */}
-        <div className="-mx-1 flex w-[calc(100%+0.5rem)] items-center overflow-x-auto rounded-lg border border-whisper p-0.5 md:mx-0 md:w-auto">
+        <div className="flex overflow-x-auto border-b border-stone-200 px-1 [scrollbar-width:none] md:px-3" role="tablist" aria-label="Situação dos produtos">
           {(
             [
-              ['all', `Todos (${initial.length})`],
-              ['on', `No site (${countOn})`],
-              ['off', `Fora do site (${countOff})`],
-              ['featured', `Em destaque (${countFeatured})`],
+              ['all', 'Todos', initial.length],
+              ['on', 'No site', countOn],
+              ['off', 'Fora do site', countOff],
+              ['featured', 'Em destaque', countFeatured],
             ] as const
-          ).map(([value, label]) => (
+          ).map(([value, label, n]) => (
             <button
               key={value}
               type="button"
+              role="tab"
+              aria-selected={status === value}
               onClick={() => setStatus(value)}
-              className={
-                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors ' +
-                (status === value
-                  ? 'bg-ink text-bone'
-                  : 'text-stone hover:text-ink')
-              }
+              className={cn(
+                'relative shrink-0 whitespace-nowrap px-3 py-3.5 text-sm md:px-4',
+                status === value ? 'font-semibold text-ink' : 'text-stone-600 hover:text-ink',
+              )}
             >
-              {label}
+              {label} <span className="font-normal tabular-nums text-stone-400">{n}</span>
+              {status === value && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-leather-dark" aria-hidden="true" />}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            type="button"
-            variant={reordering ? 'default' : 'outline'}
-            size="sm"
-            onClick={alternarOrdenacao}
+        <div className="grid grid-cols-2 gap-2 p-3 md:flex md:p-4">
+          <label className="relative col-span-2 min-w-0 md:flex-1">
+            <span className="sr-only">Buscar produto</span>
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-stone-400" />
+            <input
+              type="search"
+              placeholder="Buscar produto pelo nome"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={`${CAMPO} w-full pl-9`}
+            />
+          </label>
+          <select value={filterCat} onChange={(e) => setFilterCat(e.target.value)} aria-label="Categoria" className={CAMPO}>
+            <option value="all">Categorias</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={alternarOrdenacao} className={cn(reordering ? botao.principal : botao.secundario, 'h-10 whitespace-nowrap')}>
+            {reordering ? <Check className="h-4 w-4" /> : <ListOrdered className="h-4 w-4" />}
+            {reordering ? 'Concluir' : 'Mudar a ordem'}
+          </button>
+          <select
+            value={`${sortKey}|${sortDir}`}
+            onChange={(e) => {
+              const [k, d] = e.target.value.split('|') as [SortKey, 'asc' | 'desc'];
+              setSortKey(k);
+              setSortDir(d);
+            }}
+            disabled={reordering}
+            aria-label="Ordenar a lista por"
+            className={`${CAMPO} col-span-2 disabled:opacity-50 md:hidden`}
           >
-            {reordering ? (
-              <>
-                <Check className="mr-1 h-4 w-4" /> Concluir ordenação
-              </>
-            ) : (
-              <>
-                <ListOrdered className="mr-1 h-4 w-4" /> Ordenar catálogo
-              </>
-            )}
-          </Button>
-          <Link
-            href="/admin/produtos/novo"
-            className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" /> Novo produto
-          </Link>
+            <option value="sort_order|asc">Na ordem do site</option>
+            <option value="sold|desc">Mais vendidos em 30 dias</option>
+            <option value="views|desc">Mais vistos em 30 dias</option>
+            <option value="price|asc">Menor preço</option>
+            <option value="price|desc">Maior preço</option>
+            <option value="name|asc">Nome</option>
+          </select>
         </div>
-      </div>
-
-      {/* A estrela sozinha não se explica: quem abre o painel pela primeira
-          vez precisa saber o que ela faz e onde o resultado aparece. */}
-      {reordering ? (
-        <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-leather/30 bg-leather/5 px-3 py-2 text-sm text-charcoal">
-          <GripVertical className="h-4 w-4 text-leather" />
-          Arraste as linhas para mudar a ordem — quem fica em cima aparece
-          primeiro no catálogo do site. No celular, use as setas.
-          {savingOrder && (
-            <span className="ml-1 text-xs text-stone">salvando…</span>
+        {/* A estrela sozinha não se explica: quem abre o painel pela primeira
+            vez precisa saber o que ela faz e onde o resultado aparece. */}
+        <p className={cn('border-t px-4 py-2.5 text-[13px] text-stone-600', reordering ? 'border-leather/20 bg-leather/5' : 'border-stone-100')}>
+          {reordering ? (
+            <>
+              <GripVertical className="mr-1 inline h-4 w-4 -translate-y-px text-leather" />
+              Arraste as linhas ou use as setas. Quem fica em cima aparece primeiro no site.
+            </>
+          ) : (
+            <>
+              <Star className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px fill-leather text-leather" />
+              A estrela põe a peça na vitrine do começo do site ({countFeatured} de {MAX_FEATURED}). Toque no preço para mudar.
+            </>
           )}
+          {(savingOrder || savingFeatured) && <span className="ml-1.5 text-stone-500">Salvando…</span>}
         </p>
-      ) : (
-        <p className="text-sm text-stone">
-          <Star className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px fill-leather text-leather" />
-          Toque na estrela para pôr a peça na vitrine{' '}
-          <strong className="font-medium text-ink">Destaques da casa</strong>,
-          no topo da home. Cabem {MAX_FEATURED}.
-        </p>
-      )}
-
-      {selectedVisible.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-ink/15 bg-bone-light px-3 py-2">
-          <span className="text-sm text-ink">
-            <strong>{selectedVisible.length}</strong> selecionado
-            {selectedVisible.length > 1 ? 's' : ''}
-          </span>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pending}
-              onClick={() => bulkSetActive(false)}
-            >
-              <EyeOff className="mr-1 h-4 w-4" /> Remover do site
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pending}
-              onClick={() => bulkSetActive(true)}
-            >
-              <Undo2 className="mr-1 h-4 w-4" /> Voltar pro site
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => bulkSetFeatured(true)}
-            >
-              <Star className="mr-1 h-4 w-4" /> Destacar
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => bulkSetFeatured(false)}
-            >
-              Tirar destaque
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelected(new Set())}
-            >
-              <X className="mr-1 h-4 w-4" /> Limpar
-            </Button>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Celular: um cartão por peça, com o que importa à vista (a tabela não
           cabia e escondia o status, o destaque e as ações). */}
-      <ul className="divide-y divide-whisper rounded-lg border border-whisper bg-pearl md:hidden">
+      <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06] md:hidden">
         {rows.length === 0 ? (
-          <li className="py-10 text-center text-sm text-stone">Nenhum produto encontrado.</li>
+          <li className="py-10 text-center text-sm text-stone-500">Nenhum produto encontrado.</li>
         ) : (
           rows.map((row) => (
-            <li
-              key={row.id}
-              className={
-                'flex items-center gap-3 px-3 py-2.5 ' +
-                (selected.has(row.id) ? 'bg-bone-light ' : '') +
-                (row.active ? '' : 'opacity-60')
-              }
-            >
-              <Checkbox aria-label={`Selecionar ${row.name}`} checked={selected.has(row.id)} onChange={() => toggleOne(row.id)} />
-              <Link href={`/admin/produtos/${row.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-whisper">
-                  {row.cover_storage_path && (
-                    <Image src={publicImageUrl(row.cover_storage_path)} alt="" fill sizes="56px" className="object-cover" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="line-clamp-2 text-sm leading-snug text-ink">{row.name}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone">
-                    <span className={row.active ? 'rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800' : 'rounded bg-stone-100 px-1.5 py-0.5 text-stone-600'}>
-                      {row.active ? 'No site' : 'Fora do site'}
-                    </span>
-                    <span>{row.category_label}</span>
-                    <span>· {row.image_count} {row.image_count === 1 ? 'foto' : 'fotos'}</span>
-                  </div>
-                </div>
+            <li key={row.id} className={cn('flex items-start gap-3 px-3 py-3', selected.has(row.id) && 'bg-[#FDF8F3]')}>
+              <Checkbox className="mt-5" aria-label={`Selecionar ${row.name}`} checked={selected.has(row.id)} onChange={() => toggleOne(row.id)} />
+              <Link href={`/admin/produtos/${row.id}`} tabIndex={-1} aria-hidden="true" className={cn(!row.active && 'opacity-50')}>
+                <Foto caminho={row.cover_storage_path} tam={60} />
               </Link>
+              <div className="min-w-0 flex-1">
+                <Link href={`/admin/produtos/${row.id}`} className="line-clamp-2 text-sm leading-snug text-ink">
+                  {row.name}
+                </Link>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <PrecoNaLista key={row.price} id={row.id} nome={row.name} valor={row.price} />
+                  {!row.active && <Selo cor="bg-stone-200 text-stone-600">Fora do site</Selo>}
+                </div>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {row.sold} {row.sold === 1 ? 'vendida' : 'vendidas'} · {row.views.toLocaleString('pt-BR')} visitas
+                  {row.image_count === 0 && <span className="font-medium text-red-700"> · sem foto</span>}
+                </p>
+              </div>
               {reordering ? (
                 <div className="flex flex-col">{setasDe(row)}</div>
               ) : (
-                <div className="flex shrink-0 items-center">
-                  {estrelaDe(row)}
+                <div className="-mr-1.5 flex shrink-0 flex-col items-center">
                   {menuDe(row)}
+                  {estrelaDe(row)}
                 </div>
               )}
             </li>
@@ -804,187 +752,156 @@ export function ProductsTable({
         )}
       </ul>
 
-      <div className="hidden md:block">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[40px]">
-              <Checkbox
-                aria-label="Selecionar todos os produtos da lista"
-                checked={allVisibleSelected}
-                indeterminate={
-                  selectedVisible.length > 0 && !allVisibleSelected
-                }
-                onChange={toggleAllVisible}
-                disabled={rows.length === 0}
-              />
-            </TableHead>
-            <TableHead className="w-[60px]">Capa</TableHead>
-            <TableHead>
-              <button
-                type="button"
-                onClick={() => toggleSort('name')}
-                className="flex items-center gap-1"
-              >
-                Nome <ArrowUpDown className="h-3 w-3" />
-              </button>
-            </TableHead>
-            <TableHead>Slug</TableHead>
-            <TableHead>Categoria</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-[90px]">
-              Destaque
-              <span className="ml-1 font-mono text-[10px] text-stone">
-                {countFeatured}/{MAX_FEATURED}
-              </span>
-              {/* A tela já mudou; isto avisa que o servidor ainda está
-                  recebendo, sem travar nada enquanto isso. */}
-              {savingFeatured && (
-                <span className="ml-1 text-[10px] font-normal text-stone">
-                  salvando…
-                </span>
-              )}
-            </TableHead>
-            <TableHead>
-              <button
-                type="button"
-                onClick={() => toggleSort('sort_order')}
-                className="flex items-center gap-1"
-              >
-                Ordem <ArrowUpDown className="h-3 w-3" />
-              </button>
-            </TableHead>
-            <TableHead>Imagens</TableHead>
-            <TableHead className="w-[60px]"></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={10} className="py-10 text-center text-sm text-stone">
-                Nenhum produto encontrado.
-              </TableCell>
+      <div className="hidden overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06] md:block">
+        <Table>
+          <TableHeader>
+            <TableRow className="text-xs text-stone-500 hover:bg-transparent [&_th]:h-11 [&_th]:font-medium [&_th]:text-stone-500">
+              <TableHead className="w-12 pl-5">
+                <Checkbox
+                  aria-label="Selecionar todos os produtos da lista"
+                  checked={allVisibleSelected}
+                  indeterminate={selectedVisible.length > 0 && !allVisibleSelected}
+                  onChange={toggleAllVisible}
+                  disabled={rows.length === 0}
+                />
+              </TableHead>
+              <TableHead>{ordenarPor('name', 'Produto')}</TableHead>
+              <TableHead className="w-[140px]">{ordenarPor('price', 'Preço')}</TableHead>
+              <TableHead className="w-[110px] text-right" title="Unidades vendidas nos últimos 30 dias">
+                {ordenarPor('sold', 'Vendidas', true)}
+              </TableHead>
+              <TableHead className="w-[100px] text-right" title="Visitas nos últimos 30 dias">
+                {ordenarPor('views', 'Visitas', true)}
+              </TableHead>
+              <TableHead className="w-[110px] pl-8">No site</TableHead>
+              <TableHead className="w-[80px]">Destaque</TableHead>
+              <TableHead className="w-[110px]">{ordenarPor('sort_order', 'Ordem')}</TableHead>
+              <TableHead className="w-[56px]">
+                <span className="sr-only">Ações</span>
+              </TableHead>
             </TableRow>
-          ) : (
-            rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-selected={selected.has(row.id) || undefined}
-                draggable={reordering}
-                onDragStart={() => setDragging(row.id)}
-                onDragEnd={() => {
-                  setDragging(null);
-                  setDragOver(null);
-                }}
-                onDragOver={(e) => {
-                  if (!reordering || !dragging) return;
-                  // Sem o preventDefault o navegador recusa a solta e o
-                  // arraste volta pro lugar com aquela animação de "não pode".
-                  e.preventDefault();
-                  if (dragOver !== row.id) setDragOver(row.id);
-                }}
-                onDrop={(e) => {
-                  if (!reordering) return;
-                  e.preventDefault();
-                  soltarSobre(row.id);
-                }}
-                className={
-                  (selected.has(row.id) ? 'bg-bone-light ' : '') +
-                  (reordering ? 'cursor-grab ' : '') +
-                  (dragOver === row.id ? 'outline outline-2 -outline-offset-2 outline-leather ' : '') +
-                  (dragging === row.id ? 'opacity-40 ' : '') +
-                  // Fora do site fica mais apagado: dá pra varrer a lista e ver
-                  // num relance o que está publicado e o que não está.
-                  (row.active ? '' : 'opacity-60')
-                }
-              >
-                <TableCell>
-                  <Checkbox
-                    aria-label={`Selecionar ${row.name}`}
-                    checked={selected.has(row.id)}
-                    onChange={() => toggleOne(row.id)}
-                  />
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={9} className="py-10 text-center text-sm text-stone-500">
+                  Nenhum produto encontrado.
                 </TableCell>
-                <TableCell>
-                  <div className="relative h-10 w-10 overflow-hidden rounded-sm bg-whisper">
-                    {row.cover_storage_path && (
-                      <Image
-                        src={publicImageUrl(row.cover_storage_path)}
-                        alt=""
-                        fill
-                        sizes="40px"
-                        className="object-cover"
-                      />
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Link
-                    href={`/admin/produtos/${row.id}`}
-                    className="text-ink hover:underline"
-                  >
-                    {row.name}
-                  </Link>
-                </TableCell>
-                <TableCell className="font-mono text-xs text-stone">
-                  {row.slug}
-                </TableCell>
-                <TableCell className="text-sm">{row.category_label}</TableCell>
-                <TableCell>
-                  <Badge variant={row.active ? 'default' : 'secondary'}>
-                    {row.active ? 'No site' : 'Fora do site'}
-                  </Badge>
-                </TableCell>
-                <TableCell>
+              </TableRow>
+            ) : (
+              rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-selected={selected.has(row.id) || undefined}
+                  draggable={reordering}
+                  onDragStart={() => setDragging(row.id)}
+                  onDragEnd={() => {
+                    setDragging(null);
+                    setDragOver(null);
+                  }}
+                  onDragOver={(e) => {
+                    if (!reordering || !dragging) return;
+                    // Sem o preventDefault o navegador recusa a solta e o
+                    // arraste volta pro lugar com aquela animação de "não pode".
+                    e.preventDefault();
+                    if (dragOver !== row.id) setDragOver(row.id);
+                  }}
+                  onDrop={(e) => {
+                    if (!reordering) return;
+                    e.preventDefault();
+                    soltarSobre(row.id);
+                  }}
+                  className={cn(
+                    'border-stone-100 hover:bg-stone-50',
+                    selected.has(row.id) && 'bg-[#FDF8F3]',
+                    reordering && 'cursor-grab',
+                    dragOver === row.id && 'outline outline-2 -outline-offset-2 outline-leather',
+                    dragging === row.id && 'opacity-40',
+                  )}
+                >
+                  <TableCell className="pl-5">
+                    <Checkbox aria-label={`Selecionar ${row.name}`} checked={selected.has(row.id)} onChange={() => toggleOne(row.id)} />
+                  </TableCell>
+                  <TableCell className="py-2.5 whitespace-normal">
+                    <Link href={`/admin/produtos/${row.id}`} className={cn('group flex items-center gap-3', !row.active && 'opacity-60')}>
+                      <Foto caminho={row.cover_storage_path} tam={52} />
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 text-sm leading-snug text-ink group-hover:underline">{row.name}</span>
+                        <span className="block text-xs text-stone-500">
+                          {row.category_label}
+                          {row.image_count === 0 ? <span className="font-medium text-red-700"> · sem foto</span> : ` · ${row.image_count} ${row.image_count === 1 ? 'foto' : 'fotos'}`}
+                        </span>
+                      </span>
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    <PrecoNaLista key={row.price} id={row.id} nome={row.name} valor={row.price} />
+                  </TableCell>
+                  <TableCell className={cn('text-right text-sm tabular-nums', row.sold ? 'font-semibold text-ink' : 'text-stone-400')}>{row.sold}</TableCell>
+                  <TableCell className={cn('text-right text-sm tabular-nums', row.views ? 'text-ink' : 'text-stone-400')}>{row.views.toLocaleString('pt-BR')}</TableCell>
+                  <TableCell className="pl-8">
+                    <Switch
+                      checked={row.active}
+                      disabled={pending}
+                      onCheckedChange={() => toggleActive(row)}
+                      aria-label={`${row.name}: ${row.active ? 'no site' : 'fora do site'}`}
+                      className="data-checked:bg-green-700"
+                    />
+                  </TableCell>
                   {/* Sem `disabled`: a estrela responde ao clique sempre, e
                       a gravação corre por fora. Era o `disabled` global que
                       apagava a tabela inteira a cada clique. */}
-                  {estrelaDe(row)}
-                </TableCell>
-                <TableCell className="text-sm tabular-nums text-stone">
-                  {reordering ? (
-                    <div className="flex items-center gap-0.5">
-                      <GripVertical className="h-4 w-4 shrink-0 text-stone/50" />
-                      <span className="w-6 text-right">
-                        {(orderIndex.get(row.id) ?? 0) + 1}
-                      </span>
-                      {/* As setas não são enfeite: arrastar não funciona em
-                          tela de toque, e o painel é usado no celular. */}
-                      <button
-                        type="button"
-                        aria-label={`Subir “${row.name}”`}
-                        title="Subir uma posição"
-                        onClick={() => moveUmaCasa(row.id, -1)}
-                        className="rounded p-1 text-stone transition-colors hover:bg-bone-light hover:text-ink"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Descer “${row.name}”`}
-                        title="Descer uma posição"
-                        onClick={() => moveUmaCasa(row.id, 1)}
-                        className="rounded p-1 text-stone transition-colors hover:bg-bone-light hover:text-ink"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    (orderIndex.get(row.id) ?? 0) + 1
-                  )}
-                </TableCell>
-                <TableCell className="text-sm tabular-nums">
-                  {row.image_count}
-                </TableCell>
-                <TableCell>
-                  {menuDe(row)}
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+                  <TableCell>{estrelaDe(row)}</TableCell>
+                  <TableCell className="text-sm tabular-nums text-stone-500">
+                    {reordering ? (
+                      // As setas não são enfeite: arrastar não funciona em
+                      // tela de toque, e o painel é usado no celular.
+                      <div className="flex items-center gap-0.5">
+                        <GripVertical className="h-4 w-4 shrink-0 text-stone-400" />
+                        <span className="w-6 text-right">{(orderIndex.get(row.id) ?? 0) + 1}</span>
+                        {setasDe(row)}
+                      </div>
+                    ) : (
+                      (orderIndex.get(row.id) ?? 0) + 1
+                    )}
+                  </TableCell>
+                  <TableCell>{menuDe(row)}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
+
+      {selectedVisible.length > 0 && (
+        <>
+          <div className="h-16" aria-hidden="true" />
+          <div
+            role="region"
+            aria-label="Produtos selecionados"
+            className="fixed inset-x-3 bottom-[calc(66px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 overflow-x-auto rounded-xl bg-cafe p-2 pl-4 text-white shadow-2xl [scrollbar-width:none] md:inset-x-auto md:bottom-6 md:left-[calc(50%+116px)] md:-translate-x-1/2"
+          >
+            <span className="mr-2 shrink-0 text-sm tabular-nums md:mr-4">
+              {selectedVisible.length} {selectedVisible.length > 1 ? 'selecionados' : 'selecionado'}
+            </span>
+            <button type="button" disabled={pending} onClick={() => bulkSetActive(false)} className={acaoEmGrupo}>
+              <EyeOff className="h-4 w-4" /> Tirar do site
+            </button>
+            <button type="button" disabled={pending} onClick={() => bulkSetActive(true)} className={acaoEmGrupo}>
+              <Undo2 className="h-4 w-4" /> Voltar pro site
+            </button>
+            <button type="button" onClick={() => bulkSetFeatured(true)} className={acaoEmGrupo}>
+              <Star className="h-4 w-4" /> Destacar
+            </button>
+            <button type="button" onClick={() => bulkSetFeatured(false)} className={acaoEmGrupo}>
+              Tirar destaque
+            </button>
+            <button type="button" onClick={() => setSelected(new Set())} aria-label="Limpar a seleção" className="shrink-0 rounded-lg p-2 text-white/70 hover:bg-white/10">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </>
+      )}
 
       <ConfirmDialog
         open={!!confirm}
@@ -1016,4 +933,86 @@ export function ProductsTable({
       />
     </div>
   );
+}
+
+/** O preço na lista: toque, digite, Enter. Esc desiste. */
+function PrecoNaLista({ id, nome, valor }: { id: string; nome: string; valor: number }) {
+  const router = useRouter();
+  const [editando, setEditando] = useState(false);
+  const [atual, setAtual] = useState(valor);
+  const [texto, setTexto] = useState('');
+  const [salvando, start] = useAcao();
+
+  if (!editando)
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setTexto(atual.toFixed(2).replace('.', ','));
+          setEditando(true);
+        }}
+        aria-label={`Mudar o preço de ${nome}, hoje ${dinheiro(atual)}`}
+        className="group -mx-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-semibold tabular-nums text-ink hover:bg-stone-100"
+      >
+        {atual > 0 ? dinheiro(atual) : <span className="text-red-700">Sem preço</span>}
+        <Pencil className="h-3 w-3 text-stone-400 group-hover:text-ink" />
+      </button>
+    );
+
+  const salvar = () => {
+    const novo = lerPreco(texto);
+    if (novo === null) return void toast.error('Digite um preço, como 49,90.');
+    if (novo === atual) return setEditando(false);
+    const antes = atual;
+    setAtual(novo);
+    setEditando(false);
+    start(async () => {
+      const r = await setProductPrice(id, novo);
+      if (!r.ok) {
+        setAtual(antes);
+        toast.error(r.error);
+        return;
+      }
+      toast.success(`${nome}: ${dinheiro(antes)} → ${dinheiro(novo)}`, {
+        action: { label: 'Desfazer', onClick: () => void setProductPrice(id, antes).then(() => router.refresh()) },
+      });
+      router.refresh();
+    });
+  };
+
+  return (
+    <form
+      className="inline-flex items-center gap-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        salvar();
+      }}
+    >
+      <span className="text-sm text-stone-500">R$</span>
+      <input
+        autoFocus
+        inputMode="decimal"
+        value={texto}
+        disabled={salvando}
+        onChange={(e) => setTexto(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onKeyDown={(e) => e.key === 'Escape' && setEditando(false)}
+        aria-label={`Preço de ${nome}`}
+        className="h-9 w-[84px] rounded-lg bg-white px-2 text-base tabular-nums ring-2 ring-leather outline-none md:text-sm"
+      />
+      <button type="submit" aria-label="Salvar o preço" className="rounded-lg bg-cafe p-2 text-white hover:bg-leather-dark">
+        <Check className="h-4 w-4" />
+      </button>
+      <button type="button" aria-label="Desistir" onClick={() => setEditando(false)} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100">
+        <X className="h-4 w-4" />
+      </button>
+    </form>
+  );
+}
+
+/** "1.234,50", "49,9" ou "49.90" → número; texto que não é preço → null. */
+function lerPreco(t: string): number | null {
+  const limpo = t.replace(/[R$\s]/g, '');
+  const n = Number(limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo);
+  return limpo && Number.isFinite(n) && n >= 1 ? Math.round(n * 100) / 100 : null;
 }

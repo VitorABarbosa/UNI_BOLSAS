@@ -24,7 +24,7 @@ import {
   updateCampaign,
   type CampaignRow,
 } from '@/app/admin/_actions/campaigns';
-import { formatPriceBRL } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 
 export type PickerProduct = {
   id: string;
@@ -229,7 +229,7 @@ export function CampaignsManager({
                   <td className="p-3 text-ink">{c.name}</td>
                   <td className="p-3">
                     {c.discount_kind === 'fixed'
-                      ? formatPriceBRL(c.discount_value)
+                      ? dinheiro(c.discount_value)
                       : `-${c.discount_value}%`}
                   </td>
                   <td className="p-3 text-stone">
@@ -397,15 +397,15 @@ export function CampaignsManager({
                             {on && novo > 0 && novo < p.price_retail ? (
                               <span>
                                 <s className="text-stone">
-                                  {formatPriceBRL(p.price_retail)}
+                                  {dinheiro(p.price_retail)}
                                 </s>{' '}
                                 <strong className="text-wine">
-                                  {formatPriceBRL(novo)}
+                                  {dinheiro(novo)}
                                 </strong>
                               </span>
                             ) : (
                               <span className="text-stone">
-                                {formatPriceBRL(p.price_retail)}
+                                {dinheiro(p.price_retail)}
                               </span>
                             )}
                           </td>
