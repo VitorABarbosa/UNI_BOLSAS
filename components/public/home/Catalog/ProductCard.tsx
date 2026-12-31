@@ -27,6 +27,8 @@ type ProductCardProps = {
   onOpenQuickView: (product: ProductWithRelations, colorIdx: number) => void;
   isLeaving: boolean;
   isEntering: boolean;
+  /** Largura do card no celular quando ele é maior que o da grade de 2 colunas. */
+  larguraCelular?: string;
 };
 
 /**
@@ -39,8 +41,8 @@ type ProductCardProps = {
  *   ≤1080px  grid de 2 colunas, container 24px, gap 24px       → ~47vw
  *   acima    grid de 3 colunas no container 1320 com gap 28    → (1320-48-56)/3 ≈ 405px
  */
-const CARD_SIZES =
-  '(max-width: 600px) 48vw, (max-width: 1080px) 47vw, 410px';
+const cardSizes = (celular = '48vw') =>
+  `(max-width: 600px) ${celular}, (max-width: 1080px) 47vw, 410px`;
 
 export function ProductCard({
   product,
@@ -52,6 +54,7 @@ export function ProductCard({
   onOpenQuickView,
   isLeaving,
   isEntering,
+  larguraCelular,
 }: ProductCardProps) {
   const selected =
     product.colors[selectedColorIdx] ?? product.colors[0] ?? null;
@@ -201,7 +204,9 @@ export function ProductCard({
                   src={publicImageUrl(img.storage_path)}
                   alt={i === activeColorIdx ? img.alt : ''}
                   className="uni-card-img"
-                  sizes={CARD_SIZES}
+                  // Só a cor à mostra baixa no tamanho grande; as outras chegam
+                  // leves e trocam pela nítida quando a pessoa escolhe a cor.
+                  sizes={cardSizes(i === activeColorIdx ? larguraCelular : undefined)}
                   // O catálogo nunca é a primeira dobra: tudo entra sob demanda.
                   loading="lazy"
                   fetchPriority={i === activeColorIdx ? 'auto' : 'low'}

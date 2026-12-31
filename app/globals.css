@@ -5355,11 +5355,9 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
    frases, botões em caixas, varal de luzes por cima da foto, luzinhas
    piscando, etiqueta preta, título e botão espremidos na foto,
    pontinhos dourados e um segundo título. Agora não há nada em cima da foto
-   nem do filme (que seguem inteiros, em 16:9): um título só embaixo e as
-   bolsas em seguida.
+   nem do filme (que seguem inteiros, em 16:9): o título da vitrine embaixo e
+   as bolsas em seguida.
    ========================================================================= */
-.uni-featured-topo { display: none; }
-
 @media (max-width: 768px) {
   /* Faixa: uma mensagem, uma linha. */
   .uni-promo-strip-inner { min-height: 34px; padding: 0 44px; font-size: 13px; letter-spacing: 0; text-transform: none; }
@@ -5400,21 +5398,6 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-carousel-dot-fill { display: none; }
   .uni-carousel-dot::after { inset: -14px -4px; }
 
-  /* Título da vitrine: um só, à esquerda, encostado na foto. */
-  .uni-featured.uni-section { padding-top: 18px; }
-  .uni-featured-head { margin-bottom: 8px; }
-  .uni-featured-head-text { display: none; }
-  .uni-featured-topo { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: baseline; }
-  .uni-featured-topo-h {
-    grid-column: 1 / -1; margin: 0;
-    font-family: var(--font-serif); font-weight: 400; font-size: clamp(25px, 7.4vw, 34px); line-height: 1.12; letter-spacing: -0.02em; color: var(--color-ink);
-  }
-  .uni-featured-topo-p { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 1.4; color: var(--color-stone); }
-  .uni-featured-topo-todas {
-    margin: -6px 0; padding: 12px 0; font-family: var(--font-sans); font-size: 14px; font-weight: 600; white-space: nowrap;
-    color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px;
-  }
-
   /* As bolsas já estão na primeira tela: aparecem na hora, sem esperar a
      animação de entrada. O card da ponta ficava em branco e parecia que só
      existia uma bolsa. */
@@ -5430,12 +5413,6 @@ body:has(.uni-cat-doc.is-revenda) :is(.uni-promo-strip, .uni-header, .uni-footer
   .uni-cookie-accept,
   .uni-cookie-decline { flex: 1 1 0; min-height: 40px; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 }
-@media (max-width: 360px) {
-  .uni-featured-topo { column-gap: 8px; }
-  .uni-featured-topo-p,
-  .uni-featured-topo-todas { font-size: 13px; }
-}
-
 /* =========================================================================
    A compra: sacola, cadastro e finalização
    Tudo aqui parte de uma peça só: a etiqueta de couro costurada, onde ficam o
@@ -5930,4 +5907,95 @@ body:has(.uni-pedido-fixa) .uni-footer { padding-bottom: 130px; }
   .uni-cor-ano-num > span { transition: none; }
   .uni-cor-ano-foto { animation: none; }
   .uni-cor-ano-fogos { display: none; }
+}
+
+/* =========================================================================
+   Celular: os produtos e o fundo
+   No computador a vitrine tem título grande, nome da cor, botões por extenso
+   e respiro; no celular as mesmas caixas ficavam miúdas, brancas sobre quase
+   branco. Aqui elas ganham o acabamento do computador e um fundo com
+   assunto: a parede quente com sol e sombra de folha das fotos das bolsas.
+   O computador não muda.
+   ========================================================================= */
+@media (max-width: 768px) {
+  .uni-featured,
+  .uni-catalog { --areia: #F1E9DC; --sol: rgba(255, 249, 236, 0.85); --sol-0: rgba(255, 249, 236, 0); }
+
+  .uni-featured {
+    background:
+      url('/fundo/folha-direita.webp') right -20px top -30px / 108% auto no-repeat,
+      linear-gradient(128deg, var(--sol-0) 12%, var(--sol) 27%, var(--sol) 39%, var(--sol-0) 54%, var(--sol-0) 63%, rgba(255, 249, 236, 0.6) 73%, var(--sol-0) 88%),
+      linear-gradient(#E4D5C0, #E9DDCB 60%, var(--areia));
+  }
+  /* A luz e a folha ficam em volta do título e somem antes do filtro: a barra
+     que gruda no topo tem a cor lisa da seção e não pode aparecer como faixa. */
+  .uni-catalog {
+    background:
+      linear-gradient(transparent 120px, var(--areia) 215px) 0 0 / 100% 240px no-repeat,
+      url('/fundo/folha-direita.webp') right -70px top -150px / 118% auto no-repeat,
+      linear-gradient(118deg, var(--sol-0) 12%, var(--sol) 30%, var(--sol) 46%, var(--sol-0) 64%) 0 0 / 100% 240px no-repeat,
+      url('/fundo/folha-esquerda.webp') left -30px bottom -40px / 112% auto no-repeat,
+      var(--areia);
+  }
+  .uni-cat-sticky { background: var(--areia); }
+  .uni-cat-btn:not(.is-active) { background: var(--papel); }
+  .uni-featured .uni-eyebrow,
+  .uni-catalog .uni-eyebrow { color: var(--color-leather-dark); }
+
+  /* Título da vitrine: o mesmo do computador, numa linha só, com as setas na
+     linha do link. Compacto, pra primeira bolsa continuar na primeira tela. */
+  .uni-featured.uni-section { padding-top: 22px; padding-bottom: 48px; }
+  .uni-featured-head { position: relative; display: block; margin-bottom: 10px; }
+  .uni-featured-head-text { margin-bottom: 0; text-align: left; }
+  .uni-featured-head-text .uni-eyebrow { margin-bottom: 6px; }
+  .uni-featured-head-text .uni-section-lede { display: none; }
+  .uni-featured-ver-todas { margin-top: 0; min-height: 48px; font-size: 12px; }
+  .uni-featured-nav { position: absolute; right: 0; bottom: 2px; display: flex; gap: 8px; padding-bottom: 0; }
+  .uni-featured-arrow { width: 44px; height: 44px; background: var(--papel); }
+}
+
+@media (max-width: 600px) {
+  .uni-featured-rail { gap: 16px; padding-bottom: 36px; }
+  .uni-featured-rail > * { flex-basis: 76vw; }
+  .uni-featured-catalogo { margin-top: 4px; }
+  .uni-product-grid { gap: 16px 12px; }
+
+  .uni-card,
+  .uni-featured .uni-card { box-shadow: 0 2px 5px rgba(84, 54, 31, 0.07), 0 22px 34px -20px rgba(84, 54, 31, 0.42); }
+  .uni-card-body { padding: 13px 11px 11px; }
+  .uni-card-name { font-size: 14.5px; line-height: 1.24; }
+  .uni-card-price { font-size: 15px; margin-top: 3px; }
+
+  /* O nome da cor volta, como no computador. */
+  .uni-card-colors-label { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 9px; font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .uni-card-colors-label > span:first-child { display: none; }
+  .uni-card-colors-label strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; letter-spacing: 0; }
+  .uni-card-colors-count { flex-shrink: 0; font-family: var(--font-sans); font-size: 11.5px; }
+
+  /* Bolinhas do tamanho das do computador: seis cores cabem numa linha, em vez
+     de deixar buracos em três. A área do toque vai até a metade do vão: maior
+     que isso, ela cobria a cor vizinha. */
+  .uni-card-swatches { gap: 10px 5px; }
+  .uni-card .uni-swatch { width: 20px; height: 20px; }
+  .uni-card .uni-swatch.is-selected { box-shadow: 0 0 0 1.5px var(--color-pearl), 0 0 0 3px var(--color-ink); }
+  .uni-card .uni-swatch::after { width: calc(100% + 5px); height: 32px; }
+
+  /* Peça grande: a vitrine inteira e uma a cada cinco do catálogo. Quebra a
+     sequência de caixas iguais e mostra a bolsa como no computador. */
+  .uni-product-grid > .uni-card:nth-child(5n) { grid-column: 1 / -1; }
+  :is(.uni-featured-item > .uni-card, .uni-product-grid > .uni-card:nth-child(5n)) {
+    & .uni-card-body { padding: 18px 16px 16px; }
+    & .uni-card-name { font-size: 20px; line-height: 1.2; }
+    & .uni-card-price { font-size: 17px; }
+    & .uni-card-swatches { gap: 10px; }
+    & .uni-swatch { width: 24px; height: 24px; }
+    & .uni-swatch::after { width: calc(100% + 10px); height: 40px; }
+    & .uni-card-cta-row { grid-template-columns: 1fr 1fr; }
+    & .uni-card-cta-detail { display: flex; }
+    & .uni-card-cta-label { display: inline; }
+  }
+}
+@media (max-width: 380px) {
+  .uni-product-grid { gap: 14px 10px; }
+  .uni-product-grid > .uni-card:not(:nth-child(5n)) .uni-swatch { width: 18px; height: 18px; }
 }
