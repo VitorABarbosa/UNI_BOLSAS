@@ -1,5 +1,6 @@
 'use client';
 
+import { LOJA_FISICA } from '@/lib/content/store';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { cancelarLink, criarLink, type LinkCriado } from '@/app/admin/_actions/l
 import { DIAS_DO_LINK, dividirValor, lerReais, pecasDoLink, totalDoLink } from '@/lib/checkout/links-tipos';
 import { contarPecas } from '@/lib/content/atacado';
 import { formatarTelefone } from '@/lib/contas/regras';
-import { formatPriceBRL } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 
 export type PecaDoSite = {
@@ -34,7 +35,7 @@ type Linha = {
 };
 
 const campo = 'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-base md:text-sm';
-const principal = 'rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50';
+const principal = 'rounded-md bg-cafe px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50';
 const secundario = 'rounded-md border border-stone-300 bg-white px-3 py-2 text-xs font-medium disabled:opacity-50';
 
 const semAcento = (s: string) =>
@@ -82,7 +83,7 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
   );
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [busca, setBusca] = useState('');
-  const [entrega, setEntrega] = useState<'retirada' | 'envio'>('retirada');
+  const [entrega, setEntrega] = useState<'retirada' | 'envio'>(LOJA_FISICA ? 'retirada' : 'envio');
   const [frete, setFrete] = useState('');
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -192,7 +193,7 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
   }
 
   return (
-    <section className="space-y-5 rounded-lg border bg-white p-4 text-sm">
+    <section className="space-y-5 rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm">
       <div>
         <h2 className="text-base font-semibold">Novo link</h2>
         <p className="mt-1 text-stone-500">
@@ -207,7 +208,7 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
           {(['valor', 'pecas'] as const).map((m) => (
             <label
               key={m}
-              className={`cursor-pointer rounded-md border px-3 py-2 ${modo === m ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}
+              className={`cursor-pointer rounded-md border px-3 py-2 ${modo === m ? 'border-stone-900 bg-cafe text-white' : 'border-stone-300'}`}
             >
               <input
                 type="radio"
@@ -284,13 +285,13 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
               className={campo}
             />
             {busca.trim() && (
-              <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-auto rounded-md border bg-white shadow-lg">
+              <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-auto rounded-xl bg-white ring-1 ring-black/[0.06] shadow-lg">
                 {achadas.map((p) => (
                   <li key={p.id}>
                     <button type="button" onClick={() => incluir(p)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-stone-50">
                       <Foto imagem={p.imagem} />
                       <span className="min-w-0 flex-1 truncate">{p.nome}</span>
-                      <span className="shrink-0 text-stone-500">{formatPriceBRL(p.preco)}</span>
+                      <span className="shrink-0 text-stone-500">{dinheiro(p.preco)}</span>
                     </button>
                   </li>
                 ))}
@@ -382,8 +383,8 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
                       </Rotulo>
                     </div>
                     <div className="text-xs text-stone-500">
-                      {l.peca && l.peca.preco > 0 && contas[k]!.preco !== l.peca.preco ? `No site: ${formatPriceBRL(l.peca.preco)} · ` : ''}
-                      Subtotal <strong className="text-stone-800">{formatPriceBRL(contas[k]!.qty * contas[k]!.preco)}</strong>
+                      {l.peca && l.peca.preco > 0 && contas[k]!.preco !== l.peca.preco ? `No site: ${dinheiro(l.peca.preco)} · ` : ''}
+                      Subtotal <strong className="text-stone-800">{dinheiro(contas[k]!.qty * contas[k]!.preco)}</strong>
                     </div>
                   </div>
                 </li>
@@ -399,10 +400,10 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
       <fieldset className="space-y-2">
         <legend className="mb-2 font-medium">Entrega</legend>
         <div className="flex flex-wrap items-center gap-2">
-          {(['retirada', 'envio'] as const).map((e) => (
+          {(LOJA_FISICA ? (['retirada', 'envio'] as const) : (['envio'] as const)).map((e) => (
             <label
               key={e}
-              className={`cursor-pointer rounded-md border px-3 py-2 ${entrega === e ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}
+              className={`cursor-pointer rounded-md border px-3 py-2 ${entrega === e ? 'border-stone-900 bg-cafe text-white' : 'border-stone-300'}`}
             >
               <input type="radio" name="entrega" className="sr-only" checked={entrega === e} onChange={() => setEntrega(e)} />
               {e === 'retirada' ? 'Retira na loja' : 'Envio'}
@@ -452,10 +453,10 @@ export function NovoLinkDePagamento({ pecas, categorias }: { pecas: PecaDoSite[]
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <div>
-          <div className="text-lg font-semibold">{formatPriceBRL(total)}</div>
+          <div className="text-lg font-semibold">{dinheiro(total)}</div>
           <div className="text-xs text-stone-500">
             {contarPecas(pecasDoLink(contas))}
-            {entrega === 'envio' ? (valorFrete > 0 ? ` + frete de ${formatPriceBRL(valorFrete)}` : '') : ', retirada na loja'} · o link vale {DIAS_DO_LINK} dias
+            {entrega === 'envio' ? (valorFrete > 0 ? ` + frete de ${dinheiro(valorFrete)}` : '') : ', retirada na loja'} · o link vale {DIAS_DO_LINK} dias
           </div>
         </div>
         <button type="button" className={principal} disabled={criando || (modo === 'valor' ? !lerReais(valor) : linhas.length === 0)} onClick={criar}>

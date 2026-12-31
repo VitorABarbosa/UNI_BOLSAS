@@ -9,7 +9,7 @@ import { guardarEscolha, lerEscolha, RETIRADA } from '@/lib/frete/escolha';
 import { freteCompleto, freteCurto, selosDoFrete } from '@/lib/frete/rotulo';
 import { formatPriceBRL } from '@/lib/format';
 import { DESCONTO_PIX, FRETE_GRATIS_A_PARTIR, PEDIDO_MINIMO, POSTAGEM } from '@/lib/content/atacado';
-import { STORE } from '@/lib/content/store';
+import { LOJA_FISICA, STORE } from '@/lib/content/store';
 import { waGeneral } from '@/lib/whatsapp';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { cotar, cotarEnvio, iniciarPagamento } from '@/app/(public)/finalizar/_acoes';
@@ -50,9 +50,10 @@ const ENDERECO_VAZIO: EnderecoForm = { cep: '', rua: '', numero: '', complemento
  * Pago vai cobrar.
  *
  * Entrega: envio com frete calculado (Melhor Envio), que já vem marcado — quem
- * chega pelo Instagram quer receber em casa —, ou retirada na loja.
+ * chega pelo Instagram quer receber em casa —, ou retirada, se houver loja
+ * física (LOJA_FISICA).
  * Não existe "frete a combinar": se o frete não puder ser calculado, a
- * cliente retira na loja ou tira a dúvida no WhatsApp.
+ * cliente tira a dúvida no WhatsApp.
  *
  * A tela pede só o que falta: o endereço salvo aparece resumido, e quem se
  * cadastrou na compra preenche aqui o CPF ou CNPJ da nota, sem um passo
@@ -70,7 +71,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
 
   const [cotacao, setCotacao] = useState<{ chave: string; c: Cotacao } | null>(null);
   const [erroCotacao, setErroCotacao] = useState<string | null>(null);
-  const [modo, setModo] = useState<'retirada' | 'enviar'>(freteDisponivel ? 'enviar' : 'retirada');
+  const [modo, setModo] = useState<'retirada' | 'enviar'>(freteDisponivel || !LOJA_FISICA ? 'enviar' : 'retirada');
   // `?forma=cartao` (vindo do "Prefiro pagar com cartão") já abre no cartão.
   const [forma, setForma] = useState<'pix' | 'cartao'>(() =>
     DESCONTO_PIX > 0 && !(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('forma') === 'cartao') ? 'pix' : 'cartao',
@@ -109,7 +110,7 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
   // Marcou "Retirar na loja" na página da bolsa ou na sacola: já abre assim.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a escolha só existe no aparelho dela
-    if (lerEscolha() === RETIRADA) setModo('retirada');
+    if (LOJA_FISICA && lerEscolha() === RETIRADA) setModo('retirada');
   }, []);
 
   // CEP digitado na página da bolsa ou na sacola (antes do cadastro): já entra no endereço.
@@ -448,36 +449,38 @@ export function Finalizar({ perfil, email, freteDisponivel }: { perfil: Partial<
 
           <section className="uni-fin-bloco">
             <h2>Entrega</h2>
-            <div className="uni-fin-modo" role="radiogroup" aria-label="Como receber">
-              <label className={(modo === 'enviar' ? 'is-sel' : '') + (freteDisponivel ? '' : ' is-off')}>
-                <input
-                  type="radio"
-                  name="entrega"
-                  checked={modo === 'enviar'}
-                  onChange={() => {
-                    setModo('enviar');
-                    if (opcaoSel) guardarEscolha(String(opcaoSel.id));
-                    else if (lerEscolha() === RETIRADA) guardarEscolha('');
-                  }}
-                  disabled={!freteDisponivel}
-                />
-                <HomeIcon size={22} />
-                <span>{freteDisponivel ? 'Receber em casa' : 'Envio em breve'}</span>
-              </label>
-              <label className={modo === 'retirada' ? 'is-sel' : ''}>
-                <input
-                  type="radio"
-                  name="entrega"
-                  checked={modo === 'retirada'}
-                  onChange={() => {
-                    setModo('retirada');
-                    guardarEscolha(RETIRADA);
-                  }}
-                />
-                <StoreIcon size={22} />
-                <span>Retirar na loja</span>
-              </label>
-            </div>
+            {LOJA_FISICA && (
+              <div className="uni-fin-modo" role="radiogroup" aria-label="Como receber">
+                <label className={(modo === 'enviar' ? 'is-sel' : '') + (freteDisponivel ? '' : ' is-off')}>
+                  <input
+                    type="radio"
+                    name="entrega"
+                    checked={modo === 'enviar'}
+                    onChange={() => {
+                      setModo('enviar');
+                      if (opcaoSel) guardarEscolha(String(opcaoSel.id));
+                      else if (lerEscolha() === RETIRADA) guardarEscolha('');
+                    }}
+                    disabled={!freteDisponivel}
+                  />
+                  <HomeIcon size={22} />
+                  <span>{freteDisponivel ? 'Receber em casa' : 'Envio em breve'}</span>
+                </label>
+                <label className={modo === 'retirada' ? 'is-sel' : ''}>
+                  <input
+                    type="radio"
+                    name="entrega"
+                    checked={modo === 'retirada'}
+                    onChange={() => {
+                      setModo('retirada');
+                      guardarEscolha(RETIRADA);
+                    }}
+                  />
+                  <StoreIcon size={22} />
+                  <span>Retirar na loja</span>
+                </label>
+              </div>
+            )}
 
             {modo === 'retirada' && (
               <p className="uni-fin-loja">

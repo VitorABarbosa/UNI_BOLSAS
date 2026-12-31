@@ -20,6 +20,10 @@
   --color-black: #0A0A0A;
   --color-whatsapp: #25D366;
   --color-whatsapp-dark: #128C7E;
+  /* Painel da loja */
+  --color-mesa: #F3F2F0;
+  --color-cafe: #21160F;
+  --color-dado: #B4571E;
 
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
@@ -5796,6 +5800,7 @@ body:has(.uni-pedido-fixa) .uni-footer { padding-bottom: 130px; }
 .uni-fin-resumo span { white-space: nowrap; }
 .uni-fin-resumo { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .uni-fin-modo ~ .uni-fin-resumo { margin: 16px 0; }
+.uni-fin-resumo:has(~ .uni-fretes, ~ .uni-conta-aviso) { margin-bottom: 16px; }
 .uni-checkout-endereco { display: flex; flex-direction: column; gap: 14px; margin: 18px 0; }
 .uni-checkout-endereco:last-child { margin-bottom: 0; }
 .uni-checkout-endereco > .uni-fin-dica { margin: 0; }

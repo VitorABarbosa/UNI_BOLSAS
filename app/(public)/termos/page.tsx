@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { STORE } from '@/lib/content/store';
+import { ENDERECO_LEGAL, LOJA_FISICA, STORE } from '@/lib/content/store';
 import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { waGeneral } from '@/lib/whatsapp';
 
 export const metadata: Metadata = {
   title: 'Termos de compra · Uni Bolsas',
-  description: 'Como funciona comprar pelo site da Uni Bolsas, no varejo e no atacado: pagamento, separação, retirada e envio.',
+  description: 'Como funciona comprar pelo site da Uni Bolsas, no varejo e no atacado: pagamento, separação e envio.',
   alternates: { canonical: '/termos' },
 };
 
@@ -38,8 +38,8 @@ export default function TermosPage() {
           <section>
             <h2>1. Quem vende</h2>
             <p>
-              <strong>{STORE.razaoSocial}</strong> (Uni Bolsas), CNPJ {STORE.cnpj}, Inscrição Estadual {STORE.inscricaoEstadual}, com stand no {STORE.name} ({STORE.unitText}),{' '}
-              {STORE.street}, {STORE.district}, {STORE.city}, CEP {STORE.cep}. Atendimento pelo{' '}
+              <strong>{STORE.razaoSocial}</strong> (Uni Bolsas), CNPJ {STORE.cnpj}, Inscrição Estadual {STORE.inscricaoEstadual},{' '}
+              {ENDERECO_LEGAL}. Atendimento pelo{' '}
               <a href={waGeneral} target="_blank" rel="noopener noreferrer">
                 WhatsApp
               </a>
@@ -100,18 +100,20 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2>6. Retirada ou envio</h2>
+            <h2>6. {LOJA_FISICA ? 'Retirada ou envio' : 'Envio'}</h2>
             <ul>
-              <li>
-                <strong>Retirada na loja (grátis):</strong> no {STORE.name}, {STORE.unitText}, {STORE.street},{' '}
-                {STORE.district}. Avisamos pelo WhatsApp quando estiver separado. Horário: {STORE.hours.join(' · ')}.
-              </li>
+              {LOJA_FISICA && (
+                <li>
+                  <strong>Retirada na loja (grátis):</strong> no {STORE.name}, {STORE.unitText}, {STORE.street},{' '}
+                  {STORE.district}. Avisamos pelo WhatsApp quando estiver separado. Horário: {STORE.hours.join(' · ')}.
+                </li>
+              )}
               <li>
                 <strong>Envio:</strong> o frete é calculado pelo CEP na hora de fechar o pedido
                 (Correios ou transportadora, pelo Melhor Envio) e pago junto com as peças, com seguro
                 pelo valor delas. Os pedidos saem de São Paulo/SP; o prazo mostrado já conta o dia de separação.
-                Mandamos o código de rastreio. Se não houver entrega para o seu CEP, a retirada na loja continua
-                disponível.
+                Mandamos o código de rastreio. Se não houver entrega para o seu CEP, fale com a gente pelo
+                WhatsApp antes de comprar.
               </li>
               <li>
                 Confira o endereço de entrega antes de pagar. Se o pacote voltar por endereço errado ou ausência, o

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { LOJA_FISICA } from '@/lib/content/store';
 import type { OpcaoAgencia } from '@/lib/automacao/agencias';
 
 type Onde = 'loja' | 'casa';
@@ -16,8 +17,8 @@ function tempo(km: number): string {
 
 /**
  * Onde levar os pedidos dos Correios: a etiqueta vale em qualquer agência,
- * então é só escolher a mais prática. Filtro entre "perto da loja" (Brás) e
- * "perto de casa", cada agência com o botão do mapa.
+ * então é só escolher a mais prática. Com loja física, filtro entre "perto da
+ * loja" e "perto de casa"; cada agência com o botão do mapa.
  */
 export function CorreiosPerto({
   pertoDaLoja,
@@ -34,7 +35,7 @@ export function CorreiosPerto({
   enderecoLoja: string;
   enderecoCasa: string;
 }) {
-  const [onde, setOnde] = useState<Onde>('loja');
+  const [onde, setOnde] = useState<Onde>(LOJA_FISICA ? 'loja' : 'casa');
   const lista = onde === 'loja' ? pertoDaLoja : pertoDeCasa;
   const mapa = onde === 'loja' ? mapaLoja : mapaCasa;
 
@@ -45,7 +46,7 @@ export function CorreiosPerto({
       aria-selected={onde === id}
       onClick={() => setOnde(id)}
       className={`flex-1 rounded-md px-3 py-2.5 text-left transition-colors ${
-        onde === id ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 hover:bg-stone-100'
+        onde === id ? 'bg-cafe text-white' : 'bg-white text-stone-700 hover:bg-stone-100'
       }`}
     >
       <span className="block text-sm font-semibold">{rotulo}</span>
@@ -55,10 +56,12 @@ export function CorreiosPerto({
 
   return (
     <div className="space-y-3" data-onde={onde}>
-      <div className="flex gap-1 rounded-lg border bg-stone-50 p-1" role="tablist" aria-label="Agências perto de">
-        {aba('loja', '📍 Perto da loja', enderecoLoja)}
-        {aba('casa', '🏠 Perto de casa', enderecoCasa)}
-      </div>
+      {LOJA_FISICA && (
+        <div className="flex gap-1 rounded-lg border bg-stone-50 p-1" role="tablist" aria-label="Agências perto de">
+          {aba('loja', '📍 Perto da loja', enderecoLoja)}
+          {aba('casa', '🏠 Perto de casa', enderecoCasa)}
+        </div>
+      )}
 
       {lista.length > 0 ? (
         <ol className="grid gap-2 sm:grid-cols-2">
@@ -71,7 +74,7 @@ export function CorreiosPerto({
                 <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                   <span className="font-medium leading-snug">{a.nome}</span>
                   {a.km != null ? (
-                    <span className="whitespace-nowrap rounded-full bg-stone-900 px-2 py-0.5 text-[11px] font-semibold text-white">≈ {fmtKm(a.km)}</span>
+                    <span className="whitespace-nowrap rounded-full bg-cafe px-2 py-0.5 text-[11px] font-semibold text-white">≈ {fmtKm(a.km)}</span>
                   ) : (
                     <span className="whitespace-nowrap text-[11px] text-stone-400">calculando distância…</span>
                   )}
@@ -95,7 +98,7 @@ export function CorreiosPerto({
         href={mapa}
         target="_blank"
         rel="noreferrer"
-        className="flex items-center justify-center gap-2 rounded-md border border-stone-900 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-stone-900 hover:bg-stone-900 hover:text-white"
+        className="flex items-center justify-center gap-2 rounded-md border border-stone-900 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-stone-900 hover:bg-cafe hover:text-white"
       >
         Ver todas as agências {onde === 'loja' ? 'perto da loja' : 'perto de casa'} no Google Maps ↗
       </a>

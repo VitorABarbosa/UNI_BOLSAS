@@ -48,7 +48,7 @@ function Escolha({ t }: { t: Transportadora }) {
       )}
       {t.pertoDaLoja.length > 0 && (
         <>
-          <div className="pt-1 text-xs font-medium uppercase tracking-wide text-stone-500">Perto da loja (Brás)</div>
+          <div className="pt-1 text-xs font-medium uppercase tracking-wide text-stone-500">Perto da loja</div>
           <ul className="space-y-1.5">{t.pertoDaLoja.map(opcao)}</ul>
         </>
       )}

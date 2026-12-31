@@ -48,7 +48,7 @@ export function NcmPorCategoria({ categorias }: { categorias: CategoriaNcm[] }) 
           </li>
         ))}
       </ul>
-      <button type="submit" disabled={pendente} className="rounded-md bg-stone-900 px-4 py-2 text-xs font-medium text-white disabled:opacity-50">
+      <button type="submit" disabled={pendente} className="rounded-md bg-cafe px-4 py-2 text-xs font-medium text-white disabled:opacity-50">
         {pendente ? 'Salvando…' : 'Salvar NCMs'}
       </button>
       {msg && <p className={`text-xs ${msg.ok ? 'text-green-700' : 'text-red-700'}`}>{msg.texto}</p>}

@@ -72,7 +72,7 @@ export function Featured({
                 e nenhuma bolsa aparecia na primeira tela. */}
             <div className="uni-featured-topo">
               <h2 className="uni-featured-topo-h">As mais pedidas</h2>
-              <p className="uni-featured-topo-p">Direto da nossa loja no Brás</p>
+              <p className="uni-featured-topo-p">Escolhidas a dedo, com preço de atacado</p>
               <a href="#catalogo" className="uni-featured-topo-todas">
                 Ver todas
               </a>
@@ -83,8 +83,7 @@ export function Featured({
                 Destaques <em>da casa.</em>
               </h2>
               <p className="uni-section-lede">
-                As peças que mais saem do nosso stand no Brás — escolhidas a
-                dedo, não por algoritmo.
+                As peças que mais saem, escolhidas a dedo, não por algoritmo.
               </p>
               <a href="#catalogo" className="uni-featured-ver-todas">
                 Ver todas as bolsas <span aria-hidden="true">↓</span>

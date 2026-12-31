@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -33,6 +34,10 @@ async function requireAdminSemCache() {
     data: { user },
     error: userError,
   } = await supabase.auth.getUser();
+
+  // Sem resposta do Supabase não quer dizer sem login: a tela de erro do painel
+  // oferece tentar de novo, em vez de pedir a senha.
+  if (userError && isAuthRetryableFetchError(userError)) throw new Error('Supabase sem resposta');
 
   if (userError || !user) {
     redirect('/admin/login');

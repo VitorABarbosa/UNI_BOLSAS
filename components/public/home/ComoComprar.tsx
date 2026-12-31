@@ -3,6 +3,7 @@ import { Reveal } from '@/components/public/primitives/Reveal';
 import { WaLink } from '@/components/public/primitives/WaLink';
 import { PARA_LOJISTA, PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { waGeneral, waWholesale } from '@/lib/whatsapp';
+import { LOJA_FISICA } from '@/lib/content/store';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { ComoComprarPassos, type Passo } from '@/components/public/home/ComoComprarPassos';
 import { WhatsAppIcon } from '@/components/public/icons';
@@ -23,8 +24,7 @@ const PASSOS_SITE = [
   },
   {
     titulo: 'Finalize aqui no site',
-    texto:
-      'Só nome, WhatsApp e e-mail para começar, sem criar senha. Retire grátis no Brás ou receba com o frete calculado pelo CEP.',
+    texto: `Só nome, WhatsApp e e-mail para começar, sem criar senha. O frete aparece pelo CEP${LOJA_FISICA ? ', e a retirada na loja é grátis' : ', com as opções para você escolher'}.`,
     icone: 'checkout',
   },
   {
@@ -39,7 +39,7 @@ const CONDICOES_SITE = [
   ['Quantidade', 'A partir de 1 peça'],
   ['Compra', 'Pelo site, com CPF ou CNPJ'],
   ['Pagamento', 'Pix, cartão ou boleto'],
-  ['Entrega', 'Envio ou retirada no Brás'],
+  ['Entrega', LOJA_FISICA ? 'Envio ou retirada na loja' : 'Envio para todo o Brasil'],
 ] as const;
 
 /** Quando a compra pelo site está desligada (interruptor de emergência). */
@@ -57,8 +57,7 @@ const PASSOS_WHATS = [
   },
   {
     titulo: 'Pague e receba',
-    texto:
-      'Pix, cartão ou boleto. O pedido segue pelos Correios ou fica separado pra retirada no Brás.',
+    texto: 'Pix, cartão ou boleto. O pedido segue pelos Correios, com rastreio.',
     icone: 'caminhao',
   },
 ] satisfies Passo[];
@@ -67,7 +66,7 @@ const CONDICOES_WHATS = [
   ['Quantidade', 'A partir de 1 peça'],
   ['Tabela de preço', 'Enviada pelo WhatsApp'],
   ['Pagamento', 'Pix, cartão ou boleto'],
-  ['Entrega', 'Todo o Brasil ou retirada no Brás'],
+  ['Entrega', LOJA_FISICA ? 'Todo o Brasil ou retirada na loja' : 'Todo o Brasil'],
 ] as const;
 
 export function ComoComprar() {

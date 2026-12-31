@@ -18,7 +18,9 @@ import { fotoDaPeca, fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
 import { atualizarRastreio, lerEstado } from '@/lib/automacao/pedido';
 import { linkDeRastreio } from '@/lib/automacao/rastreio-link';
 import { erroDeConfiguracao, FILAS, filaDo, whatsDaCliente } from '@/lib/admin/pedidos';
-import { formatPriceBRL } from '@/lib/format';
+import { recebimento } from '@/lib/admin/painel';
+import { botao, COR_FILA, Selo } from '@/components/admin/ui';
+import { dinheiro } from '@/lib/format';
 import { publicImageUrl } from '@/lib/supabase/image-url';
 import { PrazoDoPedido } from '@/components/admin/PrazoDoPedido';
 
@@ -30,8 +32,8 @@ const PESO: Record<string, number> = { approved: 5, authorized: 4, in_process: 3
 
 function Bloco({ titulo, children, className = '' }: { titulo: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border bg-white p-4 text-sm ${className}`}>
-      <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-stone-500">{titulo}</h2>
+    <section className={`rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm md:p-5 ${className}`}>
+      <h2 className="mb-2.5 text-[15px] font-semibold text-ink">{titulo}</h2>
       {children}
     </section>
   );
@@ -67,6 +69,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
   const bruto = pago || p.status === 'refunded' ? await lerEstado(ref).catch(() => null) : null;
   const e = bruto ? await atualizarRastreio(bruto) : null;
   const fila = FILAS.find((f) => f.id === filaDo(p, e))!;
+  const recebido = recebimento({ ref, pagamento: p, estado: e, fila: fila.id });
   const pecas = pecasDoPagamento(p);
   const totalPecas = pecas.reduce((s, i) => s + Number(i.quantity), 0);
   const subtotal = pecas.reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0);
@@ -106,24 +109,24 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
       title={`Pedido ${ref}`}
       actions={
         <span className="flex gap-2 print:hidden">
-          <Link href="/admin/pedidos" className="rounded-md border bg-white px-3 py-2 text-xs">
-            ← Pedidos
+          <Link href="/admin/pedidos" className={botao.secundario}>
+            Voltar aos pedidos
           </Link>
-          {pago && <BotaoImprimir>Imprimir lista de separação</BotaoImprimir>}
+          {pago && <BotaoImprimir>Imprimir separação</BotaoImprimir>}
         </span>
       }
     >
       <div className="space-y-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xl font-semibold">{m.empresa || m.cliente_nome}</span>
-          <span className="rounded bg-stone-900 px-2 py-0.5 text-xs font-semibold text-white">{pago ? fila.selo : statusEmPortugues(p.status)}</span>
+          <Selo cor={COR_FILA[fila.id]}>{pago ? fila.selo : statusEmPortugues(p.status)}</Selo>
           {!!m.link && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">Link de pagamento</span>}
           <span className="text-sm text-stone-500">{fila.dica}</span>
         </div>
 
         {(e?.cancelado || p.status === 'refunded') && (
           <p className="rounded-md border border-stone-300 bg-stone-100 p-3 text-sm">
-            Pedido cancelado{e?.cancelado ? ` em ${dataHora.format(new Date(e.cancelado.em))} · ${formatPriceBRL(e.cancelado.valor)} devolvido · motivo: ${e.cancelado.motivo}` : ' (valor devolvido pelo Mercado Pago)'}.
+            Pedido cancelado{e?.cancelado ? ` em ${dataHora.format(new Date(e.cancelado.em))} · ${dinheiro(e.cancelado.valor)} devolvido · motivo: ${e.cancelado.motivo}` : ' (valor devolvido pelo Mercado Pago)'}.
           </p>
         )}
 
@@ -165,167 +168,188 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
           </Bloco>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Bloco titulo={`Peças para separar · ${totalPecas}`} className="lg:col-span-2">
-            <ul className="divide-y">
-              {pecas.map((i, k) => {
-                const [nome, ...resto] = i.title.split(' · ');
-                const foto = fotoDaPeca(fotos, i);
-                return (
-                  <li key={k} className="flex items-center gap-3 py-2">
-                    <span className="hidden h-5 w-5 shrink-0 border-2 border-stone-500 print:inline-block" aria-hidden="true" />
-                    <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded border bg-stone-100">
-                      {foto && <Image src={publicImageUrl(foto)} alt="" fill sizes="48px" className="object-cover" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{nome}</span>
-                      <span className="block text-xs text-stone-500">{resto.join(' · ')}</span>
-                    </span>
-                    <span className="text-lg font-semibold">{Number(i.quantity)}×</span>
-                    <span className="w-24 text-right text-stone-600">{formatPriceBRL(Number(i.unit_price) * Number(i.quantity))}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-3 space-y-1 border-t pt-3">
-              <div className="flex justify-between">
-                <span>Peças{Number(m.desconto_pix) > 0 ? ` (já com ${m.desconto_pix}% do Pix)` : ''}</span>
-                <span>{formatPriceBRL(subtotal)}</span>
-              </div>
-              {Number(m.desconto_pix_valor) > 0 && (
-                <div className="flex justify-between text-green-800">
-                  <span>Desconto no Pix ({m.desconto_pix}%)</span>
-                  <span>− {formatPriceBRL(Number(m.desconto_pix_valor))}</span>
-                </div>
-              )}
-              {Number(m.frete_valor) > 0 && (
+        {/* No celular, uma coluna na ordem do que importa; no computador, o pedido à esquerda e o resumo à direita. */}
+        <div className="grid items-start gap-3 md:gap-4 lg:grid-cols-3">
+          <div className="contents lg:col-span-2 lg:block lg:space-y-4">
+            <Bloco titulo={`Peças para separar · ${totalPecas}`} className="order-1">
+              <ul className="divide-y">
+                {pecas.map((i, k) => {
+                  const [nome, ...resto] = i.title.split(' · ');
+                  const foto = fotoDaPeca(fotos, i);
+                  return (
+                    <li key={k} className="flex items-center gap-3 py-2">
+                      <span className="hidden h-5 w-5 shrink-0 border-2 border-stone-500 print:inline-block" aria-hidden="true" />
+                      <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded border bg-stone-100">
+                        {foto && <Image src={publicImageUrl(foto)} alt="" fill sizes="48px" className="object-cover" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 font-medium leading-snug">{nome}</span>
+                        <span className="block text-xs text-stone-500">{resto.join(' · ')}</span>
+                      </span>
+                      <span className="text-lg font-semibold">{Number(i.quantity)}×</span>
+                      <span className="w-20 shrink-0 text-right tabular-nums text-stone-600 md:w-24">{dinheiro(Number(i.unit_price) * Number(i.quantity))}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-3 space-y-1 border-t pt-3">
                 <div className="flex justify-between">
-                  <span>{m.link ? m.frete : `Frete · ${m.frete}`}</span>
-                  <span>{formatPriceBRL(Number(m.frete_valor))}</span>
+                  <span>Peças{Number(m.desconto_pix) > 0 ? ` (já com ${m.desconto_pix}% do Pix)` : ''}</span>
+                  <span>{dinheiro(subtotal)}</span>
+                </div>
+                {Number(m.desconto_pix_valor) > 0 && (
+                  <div className="flex justify-between text-green-800">
+                    <span>Desconto no Pix ({m.desconto_pix}%)</span>
+                    <span>− {dinheiro(Number(m.desconto_pix_valor))}</span>
+                  </div>
+                )}
+                {Number(m.frete_valor) > 0 && (
+                  <div className="flex justify-between">
+                    <span>{m.link ? m.frete : `Frete · ${m.frete}`}</span>
+                    <span>{dinheiro(Number(m.frete_valor))}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-base font-semibold">
+                  <span>Total</span>
+                  <span>{dinheiro(p.transaction_amount)}</span>
+                </div>
+              </div>
+            </Bloco>
+
+            {pago && !e?.cancelado && (
+              <Bloco titulo="Mensagem para o WhatsApp da cliente" className="order-4 print:hidden">
+                <MensagensWhats
+                  mensagens={mensagensDoPedido(p, e).map((x) => ({ ...x, whats: whatsDaCliente(m.telefone, x.texto) }))}
+                />
+              </Bloco>
+            )}
+
+            <Bloco titulo="E-mails para a cliente" className="order-6 print:hidden">
+              <Suspense fallback={<p className="text-stone-500">Carregando os e-mails…</p>}>
+                <EmailsDaCliente refPedido={ref} emailCliente={m.cliente_email} />
+              </Suspense>
+            </Bloco>
+          </div>
+          <div className="contents lg:block lg:space-y-4">
+            <Bloco titulo="Andamento" className="order-2">
+              <ol className="space-y-2">
+                {etapas.map((t) => (
+                  <li key={t.titulo} className="flex gap-2">
+                    <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${t.feito ? 'bg-green-700 text-white' : 'border border-stone-300'}`}>
+                      {t.feito ? '✓' : ''}
+                    </span>
+                    <span>
+                      <span className={t.feito ? 'font-medium' : 'text-stone-500'}>{t.titulo}</span>
+                      {t.quando && <span className="block text-xs text-stone-500">{t.quando}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {(e?.nota || e?.rastreio?.length) && (
+                <div className="mt-3 space-y-1 border-t pt-3 text-xs">
+                  {e?.nota?.danfe && (
+                    <a className="block underline" href={e.nota.danfe} target="_blank" rel="noopener noreferrer">
+                      Ver nota (PDF)
+                    </a>
+                  )}
+                  {e?.nota?.xml && (
+                    <a className="block underline" href={e.nota.xml}>
+                      Baixar XML
+                    </a>
+                  )}
+                  {e?.nota && <div className="break-all font-mono text-stone-500">{e.nota.chave}</div>}
+                  {e?.nota?.provedor === 'focus' && (
+                    <div className="pt-1 print:hidden">
+                      <CancelarNota refPedido={ref} cancelada={!!e.nota.cancelada} />
+                    </div>
+                  )}
+                  {e?.rastreio?.map((c) => (
+                    <a key={c} className="block underline" href={linkDeRastreio(c)} target="_blank" rel="noopener noreferrer">
+                      Rastreio {c}
+                    </a>
+                  ))}
                 </div>
               )}
-              <div className="flex justify-between text-base font-semibold">
-                <span>Total</span>
-                <span>{formatPriceBRL(p.transaction_amount)}</span>
-              </div>
-            </div>
-          </Bloco>
-
-          <Bloco titulo="Andamento">
-            <ol className="space-y-2">
-              {etapas.map((t) => (
-                <li key={t.titulo} className="flex gap-2">
-                  <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${t.feito ? 'bg-green-700 text-white' : 'border border-stone-300'}`}>
-                    {t.feito ? '✓' : ''}
-                  </span>
-                  <span>
-                    <span className={t.feito ? 'font-medium' : 'text-stone-500'}>{t.titulo}</span>
-                    {t.quando && <span className="block text-xs text-stone-500">{t.quando}</span>}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {(e?.nota || e?.rastreio?.length) && (
-              <div className="mt-3 space-y-1 border-t pt-3 text-xs">
-                {e?.nota?.danfe && (
-                  <a className="block underline" href={e.nota.danfe} target="_blank" rel="noopener noreferrer">
-                    Ver nota (PDF)
-                  </a>
-                )}
-                {e?.nota?.xml && (
-                  <a className="block underline" href={e.nota.xml}>
-                    Baixar XML
-                  </a>
-                )}
-                {e?.nota && <div className="break-all font-mono text-stone-500">{e.nota.chave}</div>}
-                {e?.nota?.provedor === 'focus' && (
-                  <div className="pt-1 print:hidden">
-                    <CancelarNota refPedido={ref} cancelada={!!e.nota.cancelada} />
-                  </div>
-                )}
-                {e?.rastreio?.map((c) => (
-                  <a key={c} className="block underline" href={linkDeRastreio(c)} target="_blank" rel="noopener noreferrer">
-                    Rastreio {c}
-                  </a>
-                ))}
-              </div>
-            )}
-          </Bloco>
-
-          {pago && !e?.cancelado && (
-            <Bloco titulo="Mensagem para o WhatsApp da cliente" className="lg:col-span-2 print:hidden">
-              <MensagensWhats
-                mensagens={mensagensDoPedido(p, e).map((x) => ({ ...x, whats: whatsDaCliente(m.telefone, x.texto) }))}
-              />
             </Bloco>
-          )}
 
-          <Bloco titulo="E-mails para a cliente" className="lg:col-span-2 print:hidden">
-            <Suspense fallback={<p className="text-stone-500">Carregando os e-mails…</p>}>
-              <EmailsDaCliente refPedido={ref} emailCliente={m.cliente_email} />
-            </Suspense>
-          </Bloco>
-
-          <Bloco titulo="Cliente">
-            {m.empresa && <div className="font-medium">{m.empresa}</div>}
-            <div>{rotuloDocumento(m.cnpj)} {m.cnpj}</div>
-            {!ehCpf(m.cnpj) && ie && <div>{ie === SEM_IE ? 'Sem Inscrição Estadual' : `Inscrição Estadual ${ie}`}</div>}
-            <div>{m.cliente_nome}</div>
-            <div>{m.telefone}</div>
-            <div className="break-all">{m.cliente_email}</div>
-            <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-              {whats && (
-                <a href={whats} target="_blank" rel="noopener noreferrer" className="rounded-md bg-green-600 px-3 py-2 text-xs font-medium text-white">
-                  WhatsApp
-                </a>
+            <Bloco titulo="Entrega" className="order-3">
+              {pago && !e?.cancelado && <PrazoDoPedido pagamento={p} estado={e} />}
+              {retirada ? (
+                <div>Retirada na loja</div>
+              ) : (
+                <>
+                  <div className="font-medium">{m.frete || 'Envio'}</div>
+                  {e?.etiqueta?.agencia && (
+                    <div className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-amber-900">
+                      <span className="font-medium">Levar a caixa em:</span> {e.etiqueta.agencia}
+                      <Link href="/admin/integracoes#agencias" className="ml-2 text-xs underline print:hidden">
+                        trocar a agência padrão
+                      </Link>
+                    </div>
+                  )}
+                  <div className="mt-1">{m.endereco}</div>
+                  {m.caixas && <div className="mt-1 text-stone-500">Caixas: {m.caixas}</div>}
+                </>
               )}
-              {m.cliente_email && (
-                <a href={`mailto:${m.cliente_email}?subject=${encodeURIComponent(`Pedido ${ref} · Uni Bolsas`)}`} className="rounded-md border px-3 py-2 text-xs">
-                  E-mail
-                </a>
-              )}
-              {m.cliente_email && (
-                <Link href={`/admin/pedidos?aba=todos&q=${encodeURIComponent(m.cliente_email)}`} className="rounded-md border px-3 py-2 text-xs">
-                  Outros pedidos
-                </Link>
-              )}
-            </div>
-          </Bloco>
-
-          <Bloco titulo="Entrega">
-            {pago && !e?.cancelado && <PrazoDoPedido pagamento={p} estado={e} />}
-            {retirada ? (
-              <div>Retirada na loja</div>
-            ) : (
-              <>
-                <div className="font-medium">{m.frete || 'Envio'}</div>
-                {e?.etiqueta?.agencia && (
-                  <div className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-amber-900">
-                    <span className="font-medium">Levar a caixa em:</span> {e.etiqueta.agencia}
-                    <Link href="/admin/integracoes#agencias" className="ml-2 text-xs underline print:hidden">
-                      trocar a agência padrão
-                    </Link>
-                  </div>
-                )}
-                <div className="mt-1">{m.endereco}</div>
-                {m.caixas && <div className="mt-1 text-stone-500">Caixas: {m.caixas}</div>}
-              </>
-            )}
-          </Bloco>
-
-          <Bloco titulo="Pagamento">
-            <div>
-              {statusEmPortugues(p.status)} · {formaDePagamento(p)}
-            </div>
-            <div className="text-stone-500">Mercado Pago nº {p.id}</div>
-            {pagamentos.length > 1 && <div className="mt-1 text-xs text-stone-500">{pagamentos.length - 1} tentativa(s) anterior(es) de pagamento.</div>}
-          </Bloco>
-
-          {pago && !e?.cancelado && (
-            <Bloco titulo="Cancelar" className="print:hidden">
-              <CancelarPedido refPedido={ref} valor={formatPriceBRL(p.transaction_amount)} />
             </Bloco>
-          )}
+
+            <Bloco titulo="Cliente" className="order-5">
+              {m.empresa && <div className="font-medium">{m.empresa}</div>}
+              <div>{rotuloDocumento(m.cnpj)} {m.cnpj}</div>
+              {!ehCpf(m.cnpj) && ie && <div>{ie === SEM_IE ? 'Sem Inscrição Estadual' : `Inscrição Estadual ${ie}`}</div>}
+              <div>{m.cliente_nome}</div>
+              <div>{m.telefone}</div>
+              <div className="break-all">{m.cliente_email}</div>
+              <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+                {whats && (
+                  <a href={whats} target="_blank" rel="noopener noreferrer" className="rounded-md bg-green-600 px-3 py-2 text-xs font-medium text-white">
+                    WhatsApp
+                  </a>
+                )}
+                {m.cliente_email && (
+                  <a href={`mailto:${m.cliente_email}?subject=${encodeURIComponent(`Pedido ${ref} · Uni Bolsas`)}`} className="rounded-md border px-3 py-2 text-xs">
+                    E-mail
+                  </a>
+                )}
+                {m.cliente_email && (
+                  <Link href={`/admin/pedidos?aba=todos&q=${encodeURIComponent(m.cliente_email)}`} className="rounded-md border px-3 py-2 text-xs">
+                    Outros pedidos
+                  </Link>
+                )}
+              </div>
+            </Bloco>
+
+            <Bloco titulo="Pagamento" className="order-7">
+              <div>
+                {statusEmPortugues(p.status)} · {formaDePagamento(p)}
+              </div>
+              <div className="text-stone-500">Mercado Pago nº {p.id}</div>
+              {pago && (
+                <div className="mt-2.5 space-y-1 border-t border-stone-100 pt-2.5 tabular-nums">
+                  <div className="flex justify-between text-stone-600">
+                    <span>Taxas do Mercado Pago</span>
+                    <span>− {dinheiro(recebido.taxa)}</span>
+                  </div>
+                  <div className="flex justify-between font-semibold">
+                    <span>Você recebe</span>
+                    <span>{dinheiro(recebido.liquido)}</span>
+                  </div>
+                  {recebido.liberaEm && (
+                    <div className="text-xs text-stone-500">
+                      {recebido.liberado ? 'Já caiu na conta' : `Cai em ${recebido.liberaEm.split('-').reverse().join('/')}`}
+                    </div>
+                  )}
+                </div>
+              )}
+              {pagamentos.length > 1 && <div className="mt-1 text-xs text-stone-500">{pagamentos.length - 1} tentativa(s) anterior(es) de pagamento.</div>}
+            </Bloco>
+
+            {pago && !e?.cancelado && (
+              <Bloco titulo="Cancelar" className="order-8 print:hidden">
+                <CancelarPedido refPedido={ref} valor={dinheiro(p.transaction_amount)} />
+              </Bloco>
+            )}
+          </div>
         </div>
       </div>
     </AdminShell>

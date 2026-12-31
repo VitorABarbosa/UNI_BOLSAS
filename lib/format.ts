@@ -9,3 +9,7 @@ export function truncate(str: string, max: number): string {
 export function formatPriceBRL(value: number): string {
   return `R$ ${value.toFixed(2).replace('.', ',')}`;
 }
+
+const REAL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+/** O mesmo, com ponto de milhar, para o painel: 1432.01 -> "R$ 1.432,01". */
+export const dinheiro = (value: number): string => REAL.format(value);

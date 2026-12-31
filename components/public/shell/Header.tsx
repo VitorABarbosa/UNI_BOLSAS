@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Logo } from '@/components/public/primitives/Logo';
 import { MenuIcon, WhatsAppIcon } from '@/components/public/icons';
+import { LOJA_FISICA } from '@/lib/content/store';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { MobileMenu } from '@/components/public/shell/MobileMenu';
 import { waGeneral } from '@/lib/whatsapp';
@@ -23,8 +24,8 @@ export const NAV_LINKS = [
   { id: 'lookbook', label: 'Lookbook' },
   { id: 'atacado', label: 'Como comprar' },
   { id: 'faq', label: 'Dúvidas' },
-  { id: 'visite', label: 'Visite' },
-] as const;
+  ...(LOJA_FISICA ? [{ id: 'visite', label: 'Visite' }] : []),
+];
 
 /**
  * Qual seção está na tela agora, pra marcar o item do menu.

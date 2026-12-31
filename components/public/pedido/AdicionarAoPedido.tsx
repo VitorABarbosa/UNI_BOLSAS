@@ -1,5 +1,6 @@
 'use client';
 
+import { LOJA_FISICA } from '@/lib/content/store';
 import { useEffect, useState } from 'react';
 import { marcarEtapa } from '@/lib/analytics/client';
 import { BagIcon, WhatsAppIcon } from '@/components/public/icons';
@@ -165,7 +166,7 @@ export function AdicionarAoPedido({
             <dt>Quanto fica o frete?</dt>
             <dd>
               Coloque o seu CEP logo acima, embaixo do botão Comprar, sem precisar de cadastro. Acima de {formatPriceBRL(FRETE_GRATIS_A_PARTIR)} em peças, o frete
-              é grátis. Ou retire grátis no Brás.
+              é grátis.{LOJA_FISICA ? ' Ou retire grátis na loja.' : ''}
             </dd>
             <dt>Em quanto tempo chega?</dt>
             <dd>{POSTAGEM} depois do pagamento. Depois disso é o prazo da entrega, que aparece no cálculo do frete (já contando a postagem).</dd>

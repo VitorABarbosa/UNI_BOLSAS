@@ -150,8 +150,8 @@ function montarEmail(pecas: ProductWithRelations[], cliente: { id: string; email
       : `${pecas.map((p) => nomeCurto(p.name)).slice(0, 2).join(', ')} e mais. Já no site.`,
     paragrafos: [
       uma
-        ? 'Acabou de chegar na nossa loja do Brás e já está no site, com fotos e preço de atacado:'
-        : `Acabaram de chegar ${pecas.length} modelos na nossa loja do Brás, e já estão no site com fotos e preço de atacado:`,
+        ? 'Acabou de chegar na Uni Bolsas e já está no site, com fotos e preço de atacado:'
+        : `Acabaram de chegar ${pecas.length} modelos na Uni Bolsas, e já estão no site com fotos e preço de atacado:`,
     ],
     vitrine,
     destaque: {

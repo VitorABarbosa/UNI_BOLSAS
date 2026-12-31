@@ -46,7 +46,7 @@ export function Logo({ size = 22, color, italic = true }: LogoProps) {
           Uni Bolsas
         </span>
         <span className="uni-logo-city" style={{ fontSize: size * 0.5 }}>
-          · Brás
+          · São Paulo
         </span>
       </span>
     </Link>

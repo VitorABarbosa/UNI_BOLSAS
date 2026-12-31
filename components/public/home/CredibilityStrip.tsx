@@ -13,7 +13,7 @@ export function CredibilityStrip() {
               +<CountUp value={25} />
               <span className="mono-suffix">anos</span>
             </div>
-            <div className="uni-cred-label">no Brás</div>
+            <div className="uni-cred-label">Nascida no Brás</div>
           </Reveal>
           <Reveal className="uni-cred-cell" delay={120}>
             <div className="uni-cred-num">

@@ -7,7 +7,7 @@ import { listarLinks, urlDoLink } from '@/lib/checkout/links';
 import { mensagemDoLink, pecasDoLink, situacaoDoLink, totalDoLink, venceNoDia, type LinkPagamento } from '@/lib/checkout/links-tipos';
 import { formaDePagamento, statusEmPortugues, type Pagamento } from '@/lib/checkout/mercadopago';
 import { contarPecas } from '@/lib/content/atacado';
-import { formatPriceBRL } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 import { cardCoverImage } from '@/lib/product-images';
 import { productPrice } from '@/lib/product-price';
 import { listCategories } from '@/lib/queries/categories';
@@ -53,9 +53,9 @@ export default async function LinksPage() {
         <section>
           <h2 className="mb-2 text-sm font-semibold">Links criados</h2>
           {links === null ? (
-            <p className="rounded-lg border bg-white p-4 text-sm text-stone-500">Não foi possível carregar os links agora. Atualize a página em instantes.</p>
+            <p className="rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm text-stone-500">Não foi possível carregar os links agora. Atualize a página em instantes.</p>
           ) : links.length === 0 ? (
-            <p className="rounded-lg border bg-white p-4 text-sm text-stone-500">Nenhum link ainda. Quando criar o primeiro, ele aparece aqui.</p>
+            <p className="rounded-xl bg-white ring-1 ring-black/[0.06] p-4 text-sm text-stone-500">Nenhum link ainda. Quando criar o primeiro, ele aparece aqui.</p>
           ) : (
             <ul className="space-y-2">
               {links.map((l) => (
@@ -89,7 +89,7 @@ function LinhaLink({ l, pagamento }: { l: LinkPagamento; pagamento: Pagamento | 
   const mensagem = mensagemDoLink(l, url);
   const quem = l.nome || pagamento?.metadata?.cliente_nome || 'Sem nome';
   return (
-    <li className="flex flex-col gap-3 rounded-lg border bg-white px-4 py-3 text-sm md:flex-row md:items-center md:justify-between">
+    <li className="flex flex-col gap-3 rounded-xl bg-white ring-1 ring-black/[0.06] px-4 py-3 text-sm md:flex-row md:items-center md:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-medium">{quem}</span>
@@ -101,7 +101,7 @@ function LinhaLink({ l, pagamento }: { l: LinkPagamento; pagamento: Pagamento | 
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 md:justify-end">
-        <span className="mr-2 font-semibold">{formatPriceBRL(totalDoLink(l))}</span>
+        <span className="mr-2 font-semibold">{dinheiro(totalDoLink(l))}</span>
         {pago ? (
           <Link href={`/admin/pedidos/${l.ref}`} className="rounded-md border border-stone-900 px-3 py-2 text-xs font-medium">
             Ver pedido

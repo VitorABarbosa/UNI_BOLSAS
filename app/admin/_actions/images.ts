@@ -10,11 +10,36 @@ import {
   type ImageReorderInput,
 } from '@/lib/validators/image';
 import { requireAdmin } from '@/lib/auth/require-admin';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { removeStorageObjects } from '@/lib/storage';
 
 type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
+
+/** Os tipos que o bucket `products` aceita, com a extensão de cada um. */
+const EXTENSAO: Record<string, string> = {
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/svg+xml': 'svg',
+};
+
+/** Endereço assinado para o navegador enviar uma foto (ver `lib/upload.ts`). */
+export async function prepararEnvioDeFoto(input: {
+  productId: string;
+  tipo: string;
+}): Promise<ActionResult<{ path: string; token: string }>> {
+  await requireAdmin();
+  const ext = EXTENSAO[input.tipo];
+  if (!ext) return { ok: false, error: 'Use uma foto em JPG, PNG, WebP ou SVG.' };
+  if (!/^[0-9a-f-]{36}$/i.test(input.productId)) return { ok: false, error: 'Produto inválido.' };
+
+  const path = `${input.productId}/${crypto.randomUUID()}.${ext}`;
+  const { data, error } = await createAdminClient().storage.from('products').createSignedUploadUrl(path);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data: { path: data.path, token: data.token } };
+}
 
 async function getProductSlug(
   supabase: Awaited<ReturnType<typeof requireAdmin>>['supabase'],

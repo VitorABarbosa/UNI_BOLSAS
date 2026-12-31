@@ -107,6 +107,21 @@ export async function setProductActive(
   return { ok: true, data: undefined };
 }
 
+/** Troca só o preço, direto da lista de produtos. */
+export async function setProductPrice(id: string, price: number): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const valor = Math.round(Number(price) * 100) / 100;
+  if (!Number.isFinite(valor) || valor < 1 || valor > 99999) return { ok: false, error: 'Digite um preço de pelo menos R$ 1,00.' };
+
+  const { data, error } = await supabase.from('products').update({ price_retail: valor }).eq('id', id).select('slug').single();
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath('/');
+  revalidatePath('/admin/produtos');
+  if (data?.slug) revalidatePath(`/produtos/${data.slug}`);
+  return { ok: true, data: undefined };
+}
+
 /**
  * A mesma coisa, para vários de uma vez.
  *

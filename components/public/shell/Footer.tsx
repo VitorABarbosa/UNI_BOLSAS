@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { ClockIcon, InstagramIcon, PinIcon, WhatsAppIcon } from '@/components/public/icons';
-import { STORE } from '@/lib/content/store';
+import { LOJA_FISICA, STORE } from '@/lib/content/store';
 import { PEDIDO_MINIMO_FRASE } from '@/lib/content/atacado';
 import { COMPRA_NO_SITE } from '@/lib/contas/ligado';
 import { INSTAGRAM_HANDLE, WHATSAPP_NUMBER } from '@/lib/tokens';
@@ -28,7 +28,7 @@ async function qrDoWhatsApp(): Promise<string | null> {
 
 /**
  * O rodapé é um cartão de visita: frente café com a marca, verso creme com
- * endereço, horário (aberto/fechado ao vivo), WhatsApp, Instagram e site,
+ * endereço e horário (se houver loja física), WhatsApp, Instagram e site,
  * e um QR pra quem está no computador chamar pelo celular. Embaixo, só uma
  * linha de links e os dados da empresa.
  */
@@ -45,7 +45,7 @@ export async function Footer() {
               <Image src="/LOGO_UNI_BOLSAS_PNG.png" alt="" width={56} height={56} className="uni-cv-logo" />
               <p className="uni-cv-nome">Uni Bolsas</p>
               <p className="uni-cv-ramo">Bolsas · varejo e atacado</p>
-              <p className="uni-cv-desde">Há mais de 25 anos no Brás</p>
+              <p className="uni-cv-desde">Nascida no Brás há mais de 25 anos</p>
             </div>
 
             <div className="uni-cv-verso">
@@ -53,22 +53,31 @@ export async function Footer() {
               <ul className="uni-cv-dados">
                 <li>
                   <PinIcon size={15} />
-                  <span>
-                    <strong>
-                      {STORE.name} · {loja} · {corredor}
-                    </strong>
-                    {STORE.street}
-                    <br />
-                    {STORE.district}, {STORE.city}
-                  </span>
+                  {LOJA_FISICA ? (
+                    <span>
+                      <strong>
+                        {STORE.name} · {loja} · {corredor}
+                      </strong>
+                      {STORE.street}
+                      <br />
+                      {STORE.district}, {STORE.city}
+                    </span>
+                  ) : (
+                    <span>
+                      <strong>Loja online</strong>
+                      Enviamos de São Paulo para todo o Brasil
+                    </span>
+                  )}
                 </li>
-                <li>
-                  <ClockIcon size={15} />
-                  <span>
-                    {STORE.hoursShort.join(' · ')}
-                    <LojaAberta className="uni-cv-status" />
-                  </span>
-                </li>
+                {LOJA_FISICA && (
+                  <li>
+                    <ClockIcon size={15} />
+                    <span>
+                      {STORE.hoursShort.join(' · ')}
+                      <LojaAberta className="uni-cv-status" />
+                    </span>
+                  </li>
+                )}
                 <li>
                   <WhatsAppIcon size={15} />
                   <WaLink href={waGeneral}>{telefone(WHATSAPP_NUMBER)}</WaLink>
@@ -84,9 +93,15 @@ export async function Footer() {
                 <WaLink href={waGeneral} className="uni-cv-btn is-cheio">
                   <WhatsAppIcon size={15} /> Chamar
                 </WaLink>
-                <a href={STORE.directionsUrl} target="_blank" rel="noopener noreferrer" className="uni-cv-btn">
-                  <PinIcon size={14} /> Como chegar
-                </a>
+                {LOJA_FISICA ? (
+                  <a href={STORE.directionsUrl} target="_blank" rel="noopener noreferrer" className="uni-cv-btn">
+                    <PinIcon size={14} /> Como chegar
+                  </a>
+                ) : (
+                  <Link href="/#catalogo" className="uni-cv-btn">
+                    Ver bolsas
+                  </Link>
+                )}
               </div>
               {qr && (
                 <div className="uni-cv-qr" aria-hidden="true">

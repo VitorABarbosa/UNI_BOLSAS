@@ -13,7 +13,7 @@ export function NotaTeste() {
         type="button"
         disabled={pendente}
         onClick={() => start(async () => setR(await emitirNotaDeTeste()))}
-        className="rounded-md bg-stone-900 px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
+        className="rounded-md bg-cafe px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
       >
         {pendente ? 'Emitindo… (pode levar até 30 segundos)' : 'Emitir nota de teste'}
       </button>
