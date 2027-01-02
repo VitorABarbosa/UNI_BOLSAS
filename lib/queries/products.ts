@@ -255,8 +255,9 @@ export async function listProductsForCheckout(ids: string[]): Promise<ProductWit
         .eq('active', true)
         .in('id', ids)
         .returns<ProductWithRelations[]>(),
-    // Peso e medidas entram pro cálculo do frete (lib/frete/caixas).
-    `${LIST_SELECT.trimEnd()},\n  weight, dimensions\n`,
+    // Peso e medidas entram pro cálculo do frete (lib/frete/caixas); muitas
+    // peças só dizem isso na descrição.
+    `${LIST_SELECT.trimEnd()},\n  weight, dimensions, description\n`,
     'listProductsForCheckout',
   );
   return comEsgotadas((data ?? []).map(sortRelations));

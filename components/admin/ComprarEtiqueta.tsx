@@ -6,17 +6,40 @@ import { botao } from '@/components/admin/ui';
 import { abrirDepois } from '@/lib/abrir-depois';
 import { dinheiro } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { comprarEtiqueta, verPrecosDaCaixa } from '@/app/admin/_actions/pedidos';
+import { comprarEtiqueta, comprarEtiquetasDoSite, verPrecosDaCaixa } from '@/app/admin/_actions/pedidos';
 import type { PrecosDeCaixa } from '@/lib/automacao/caixa-envio';
 
 const PROPRIA = 'propria';
+const VARIAS = 'varias';
 const numero = (txt: string) => Number(txt.replace(',', '.'));
 const texto = (n: number) => String(n).replace('.', ',');
 const campo = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base tabular-nums md:text-sm';
 
+const NaoAceita = () => <span className="text-xs font-normal text-stone-500">Não aceita</span>;
+
+function Cartao({ marcada, marcar, nome, detalhe, aviso, apagado, children }: { marcada: boolean; marcar: () => void; nome: string; detalhe: string; aviso?: string; apagado?: boolean; children: React.ReactNode }) {
+  return (
+    <label
+      className={cn(
+        'flex cursor-pointer items-start gap-2.5 rounded-lg p-3 ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cafe',
+        marcada ? 'bg-amber-50/60 ring-2 ring-cafe' : 'ring-stone-300 hover:ring-stone-500',
+      )}
+    >
+      <input type="radio" name="caixa" className="mt-0.5 h-4 w-4 accent-cafe" checked={marcada} onChange={marcar} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium text-ink">{nome}</span>
+        <span className="block text-xs text-stone-500">{detalhe}</span>
+        {aviso && <span className="mt-0.5 block text-xs text-amber-800">{aviso}</span>}
+      </span>
+      <span className={cn('shrink-0 font-semibold tabular-nums', apagado && 'text-stone-400')}>{children}</span>
+    </label>
+  );
+}
+
 /**
- * A loja embala, pesa, escolhe a caixa e vê quanto a etiqueta custa antes de
- * comprar. O preço vem do Melhor Envio, na conta da loja.
+ * A etiqueta que não saiu sozinha (quase sempre, faltou saldo). A caixa e o
+ * peso já vêm calculados; quem embalou de outro jeito muda e vê o preço antes
+ * de comprar. O preço vem do Melhor Envio, na conta da loja.
  */
 export function ComprarEtiqueta({ refPedido, inicio, erro }: { refPedido: string; inicio: PrecosDeCaixa | null; erro?: string }) {
   const [precos, setPrecos] = useState(inicio);
@@ -39,9 +62,11 @@ export function ComprarEtiqueta({ refPedido, inicio, erro }: { refPedido: string
   const pesoOk = numero(peso) > 0;
   const pesoEmDia = !!precos && numero(peso) === precos.peso;
   // Mudou o peso ou a medida: o preço na tela não vale mais.
-  const emDia = pesoEmDia && (escolha !== PROPRIA || propriaEmDia);
+  const varias = escolha === VARIAS ? precos?.varias : null;
+  const emDia = !!varias || (pesoEmDia && (escolha !== PROPRIA || propriaEmDia));
   const opcao = precos?.opcoes.find((o) => o.id === escolha);
-  const preco = emDia ? (opcao?.preco ?? null) : null;
+  const preco = emDia ? ((varias ?? opcao)?.preco ?? null) : null;
+  const comprarTexto = varias ? `Comprar as ${varias.quantas} etiquetas` : 'Comprar etiqueta';
   const ocupado = vendo || comprando;
 
   const ver = () =>
@@ -56,12 +81,13 @@ export function ComprarEtiqueta({ refPedido, inicio, erro }: { refPedido: string
 
   const comprar = () =>
     startComprar(async () => {
-      if (!opcao || preco === null) return;
+      if ((!opcao && !varias) || preco === null) return;
       setMsg(null);
       await abrirDepois(async () => {
-        const { comprimento, largura, altura } = opcao;
-        const r = await comprarEtiqueta(refPedido, { peso: precos!.peso, medidas: { comprimento, largura, altura } });
-        setMsg(r.ok ? { ok: true, texto: 'Etiqueta comprada. Ela abriu em outra aba para imprimir.' } : { ok: false, texto: r.erro });
+        const r = opcao
+          ? await comprarEtiqueta(refPedido, { peso: precos!.peso, medidas: { comprimento: opcao.comprimento, largura: opcao.largura, altura: opcao.altura } })
+          : await comprarEtiquetasDoSite(refPedido);
+        setMsg(r.ok ? { ok: true, texto: `${varias ? 'Etiquetas compradas. Abriram' : 'Etiqueta comprada. Ela abriu'} em outra aba para imprimir.` } : { ok: false, texto: r.erro });
         return r.ok ? (r.url ?? null) : null;
       });
     });
@@ -76,7 +102,7 @@ export function ComprarEtiqueta({ refPedido, inicio, erro }: { refPedido: string
       }}
     >
       <p className="text-stone-600">
-        Embale, pese e escolha a caixa que usou. O valor sai da carteira do Melhor Envio só quando você clicar em comprar.
+        O site já calculou o peso e a caixa. Se usou outra, mude aqui antes de comprar. O valor sai da carteira do Melhor Envio.
         {precos?.antes && (
           <>
             {' '}
@@ -85,42 +111,37 @@ export function ComprarEtiqueta({ refPedido, inicio, erro }: { refPedido: string
           </>
         )}
       </p>
-      {precos?.naoCabe && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
-          Pelo tamanho das peças, este pedido pode precisar de mais de uma caixa. Aqui dá para comprar uma só. Para mais, compre no site do Melhor Envio e informe os códigos de rastreio abaixo.
-        </p>
-      )}
 
-      <label className="block max-w-[220px] text-xs text-stone-600">
-        Peso da caixa fechada, em kg
-        <input className={cn(campo, 'mt-1')} value={peso} onChange={(ev) => setPeso(ev.target.value)} inputMode="decimal" autoComplete="off" name="peso" />
-      </label>
+      {!varias && (
+        <label className="block max-w-[220px] text-xs text-stone-600">
+          Peso da caixa fechada, em kg
+          <input className={cn(campo, 'mt-1')} value={peso} onChange={(ev) => setPeso(ev.target.value)} inputMode="decimal" autoComplete="off" name="peso" />
+        </label>
+      )}
 
       <fieldset disabled={ocupado} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <legend className="sr-only">Caixa usada</legend>
+        {precos?.varias && (
+          <Cartao marcada={escolha === VARIAS} marcar={() => setEscolha(VARIAS)} nome={`${precos.varias.quantas} caixas`} detalhe={precos.varias.caixas}>
+            {precos.varias.preco === null ? <NaoAceita /> : dinheiro(precos.varias.preco)}
+          </Cartao>
+        )}
         {[...(precos?.opcoes.filter((o) => o.id !== PROPRIA) ?? []), null].map((o) => {
           const id = o?.id ?? PROPRIA;
-          const marcada = escolha === id;
           const valor = o ? o.preco : (cotadaPropria?.preco ?? null);
           const valeu = pesoEmDia && (o ? true : propriaEmDia);
           return (
-            <label
+            <Cartao
               key={id}
-              className={cn(
-                'flex cursor-pointer items-start gap-2.5 rounded-lg p-3 ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cafe',
-                marcada ? 'bg-amber-50/60 ring-2 ring-cafe' : 'ring-stone-300 hover:ring-stone-500',
-              )}
+              marcada={escolha === id}
+              marcar={() => setEscolha(id)}
+              nome={o?.nome ?? 'Outra medida'}
+              detalhe={o ? `${o.comprimento} × ${o.largura} × ${o.altura} cm` : 'Digite as medidas'}
+              aviso={o?.aperta ? 'As peças podem não caber' : undefined}
+              apagado={!valeu}
             >
-              <input type="radio" name="caixa" className="mt-0.5 h-4 w-4 accent-cafe" checked={marcada} onChange={() => setEscolha(id)} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium text-ink">{o?.nome ?? 'Outra medida'}</span>
-                <span className="block text-xs text-stone-500">{o ? `${o.comprimento} × ${o.largura} × ${o.altura} cm` : 'Digite as medidas'}</span>
-                {o?.aperta && <span className="mt-0.5 block text-xs text-amber-800">As peças podem não caber</span>}
-              </span>
-              <span className={cn('shrink-0 font-semibold tabular-nums', !valeu && 'text-stone-400')}>
-                {!valeu || (!o && !cotadaPropria) ? '–' : valor === null ? <span className="text-xs font-normal text-stone-500">Não aceita</span> : dinheiro(valor)}
-              </span>
-            </label>
+              {!valeu || (!o && !cotadaPropria) ? '–' : valor === null ? <NaoAceita /> : dinheiro(valor)}
+            </Cartao>
           );
         })}
       </fieldset>
@@ -139,7 +160,7 @@ export function ComprarEtiqueta({ refPedido, inicio, erro }: { refPedido: string
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {emDia ? (
           <button type="submit" disabled={ocupado || preco === null} className={cn(botao.principal, 'min-h-11 md:min-h-0')}>
-            {comprando ? 'Comprando…' : preco === null ? 'Comprar etiqueta' : `Comprar etiqueta · ${dinheiro(preco)}`}
+            {comprando ? 'Comprando…' : preco === null ? comprarTexto : `${comprarTexto} · ${dinheiro(preco)}`}
           </button>
         ) : (
           <button type="submit" disabled={ocupado || !pesoOk || (escolha === PROPRIA && !propriaOk)} className={cn(botao.principal, 'min-h-11 md:min-h-0')}>

@@ -14,7 +14,8 @@ import { SITE_URL } from '@/lib/seo';
 import { estornarPagamento, formaDePagamento, pagamentosDoPedido, type Pagamento } from '@/lib/checkout/mercadopago';
 import { formatPriceBRL } from '@/lib/format';
 import { STORE } from '@/lib/content/store';
-import type { Volume } from '@/lib/frete/caixas';
+import { CAIXAS, type Volume } from '@/lib/frete/caixas';
+import { caixasDoPedido } from '@/lib/automacao/pecas';
 import { ehCpf, recusaPorInscricao } from '@/lib/contas/regras';
 
 /**
@@ -37,8 +38,9 @@ export type EstadoPedido = {
   nota?: NotaEmitida;
   etiqueta?: { envios: string[]; servico: string; em: string; /** Agência onde postar (Jadlog e outras). */ agencia?: string };
   /**
-   * Caixa que a loja escolheu no painel, no lugar da que o site calculou na
-   * compra. `carrinhoLimpo`: a etiqueta antiga já saiu do carrinho.
+   * Caixas da etiqueta, quando não são as da compra: a loja escolheu outra no
+   * painel, ou a conta de hoje precisa de menos. `carrinhoLimpo`: a etiqueta
+   * antiga já saiu do carrinho.
    */
   caixa?: { volumes: Volume[]; em: string; carrinhoLimpo?: boolean };
   rastreio?: string[];
@@ -84,7 +86,8 @@ export function lerVolumes(txt: string | undefined): Volume[] | undefined {
   const v = txt.split(';').map((parte) => {
     const [dims, peso] = parte.split(':');
     const [comprimento, largura, altura] = (dims ?? '').split('x').map(Number);
-    return { caixa: '', comprimento: comprimento!, largura: largura!, altura: altura!, peso: Number(peso) };
+    const caixa = CAIXAS.find((c) => c.comprimento === comprimento && c.largura === largura && c.altura === altura)?.nome ?? dims!;
+    return { caixa, comprimento: comprimento!, largura: largura!, altura: altura!, peso: Number(peso) };
   });
   return v.every((x) => x.comprimento > 0 && x.peso > 0) ? v : undefined;
 }
@@ -163,12 +166,14 @@ async function processar(pago: Pagamento, ie?: string): Promise<EstadoPedido | n
       return estado;
     }
     try {
+      const calculada = estado.caixa ? null : await caixasDoPedido(p, lerVolumes(m.volumes));
+      if (calculada?.mudou) estado.caixa = { volumes: calculada.volumes, em: new Date().toISOString() };
       if (estado.caixa && !estado.caixa.carrinhoLimpo) {
         await tirarDoCarrinho(ref, estado.nota.chave);
         estado.caixa.carrinhoLimpo = true;
         await salvar(estado);
       }
-      const et = await gerarEtiqueta(p, estado.nota.chave, Number(m.frete_servico_id), estado.caixa?.volumes ?? lerVolumes(m.volumes));
+      const et = await gerarEtiqueta(p, estado.nota.chave, Number(m.frete_servico_id), estado.caixa?.volumes ?? calculada!.volumes);
       estado.etiqueta = { ...et, em: new Date().toISOString() };
       estado.erro = undefined;
       await salvar(estado);
@@ -211,10 +216,11 @@ export function impedeEtiqueta(p: Pagamento, e: EstadoPedido | null): string {
 }
 
 /**
- * A loja pesou e mediu a caixa: compra a etiqueta com ela. A escolha fica
- * guardada, então, se faltar saldo, a próxima tentativa usa a mesma caixa.
+ * A loja pesou e mediu a caixa: compra a etiqueta com ela. Sem `caixa`, vale a
+ * conta do site, com quantas caixas precisar. A escolha fica guardada: se
+ * faltar saldo, a próxima tentativa usa a mesma.
  */
-export async function comprarEtiquetaCom(ref: string, caixa: Volume): Promise<EstadoPedido> {
+export async function comprarEtiquetaCom(ref: string, caixa?: Volume): Promise<EstadoPedido> {
   const pago = (await pagamentosDoPedido(ref)).find((p) => p.status === 'approved');
   if (!pago) throw new ErroAutomacao('Este pedido não tem pagamento aprovado.');
   // Espera a checagem de hora em hora, se ela estiver neste pedido.
@@ -222,7 +228,8 @@ export async function comprarEtiquetaCom(ref: string, caixa: Volume): Promise<Es
   const estado = await estadoOuNovo(ref);
   const motivo = impedeEtiqueta(pago, estado);
   if (motivo) throw new ErroAutomacao(motivo);
-  estado.caixa = { volumes: [caixa], em: new Date().toISOString() };
+  const volumes = caixa ? [caixa] : (await caixasDoPedido(pago, lerVolumes(pago.metadata?.volumes))).volumes;
+  estado.caixa = { volumes, em: new Date().toISOString() };
   await salvar(estado);
   return (await processarPedido(pago)) ?? estado;
 }
