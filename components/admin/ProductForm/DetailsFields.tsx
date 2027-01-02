@@ -3,6 +3,7 @@
 import type { UseFormReturn } from 'react-hook-form';
 import {
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -73,6 +74,7 @@ export function DetailsFields({ form }: { form: UseFormReturn<ProductInput> }) {
                 placeholder='Ex: "0,8 kg"'
               />
             </FormControl>
+            <FormDescription>Entra na conta do frete. Em branco, o site usa o da descrição ou estima pelo tamanho.</FormDescription>
             <FormMessage />
           </FormItem>
         )}

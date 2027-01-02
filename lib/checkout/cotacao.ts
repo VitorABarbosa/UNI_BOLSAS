@@ -83,7 +83,7 @@ export async function cotarPedido(itens: ItemEnviado[]): Promise<Cotacao> {
       qty,
       unitPrice,
       subtotal: centavos(unitPrice) * qty / 100,
-      fisico: fisicoDaPeca({ nome: p.name, categoria: p.category?.slug, peso: p.weight, medidas: p.dimensions }),
+      fisico: fisicoDaPeca({ nome: p.name, categoria: p.category?.slug, peso: p.weight, medidas: p.dimensions, descricao: p.description }),
     });
   }
 

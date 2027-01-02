@@ -8,7 +8,7 @@ import { REF_PEDIDO } from '@/lib/checkout/tipos';
 import { cancelarNota, cancelarPedido, comprarEtiquetaCom, corrigirInscricao, lerEstado, marcarEntregue, marcarEnviado, marcarProntoParaRetirar, marcarRetirado, processarPedido } from '@/lib/automacao/pedido';
 import { linkDeImpressao } from '@/lib/automacao/etiqueta';
 import { precosPorCaixa, type PrecosDeCaixa } from '@/lib/automacao/caixa-envio';
-import { CAIXAS } from '@/lib/frete/caixas';
+import { CAIXAS, type Volume } from '@/lib/frete/caixas';
 import { ieSchema } from '@/lib/contas/regras';
 
 export type RespostaAdmin = { ok: true; url?: string } | { ok: false; erro: string };
@@ -66,6 +66,13 @@ export async function verPrecosDaCaixa(ref: string, entrada: unknown): Promise<{
   }
 }
 
+/** Compra com as caixas que o site calculou, quando é mais de uma. */
+export async function comprarEtiquetasDoSite(ref: string): Promise<RespostaAdmin> {
+  await requireAdmin();
+  if (!REF_PEDIDO.test(ref)) return { ok: false, erro: 'Pedido inválido.' };
+  return comprar(ref);
+}
+
 /** Compra a etiqueta com a caixa escolhida e devolve o link para imprimir. */
 export async function comprarEtiqueta(ref: string, entrada: unknown): Promise<RespostaAdmin> {
   await requireAdmin();
@@ -74,8 +81,12 @@ export async function comprarEtiqueta(ref: string, entrada: unknown): Promise<Re
   if (!c.success || !c.data.medidas) return { ok: false, erro: CAIXA_INVALIDA };
   const { peso, medidas: d } = c.data;
   const nome = CAIXAS.find((x) => x.comprimento === d.comprimento && x.largura === d.largura && x.altura === d.altura)?.nome;
+  return comprar(ref, { caixa: nome ?? `${d.comprimento}×${d.largura}×${d.altura}`, ...d, peso });
+}
+
+async function comprar(ref: string, caixa?: Volume): Promise<RespostaAdmin> {
   try {
-    const e = await comprarEtiquetaCom(ref, { caixa: nome ?? `${d.comprimento}×${d.largura}×${d.altura}`, ...d, peso });
+    const e = await comprarEtiquetaCom(ref, caixa);
     revalidatePath('/admin/pedidos', 'layout');
     if (e.erro) return { ok: false, erro: e.erro.mensagem };
     if (!e.etiqueta) return { ok: false, erro: 'A etiqueta não saiu. Tente de novo em instantes.' };
