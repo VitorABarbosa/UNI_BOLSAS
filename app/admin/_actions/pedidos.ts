@@ -1,11 +1,14 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { pagamentosDoPedido } from '@/lib/checkout/mercadopago';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
-import { cancelarNota, cancelarPedido, corrigirInscricao, lerEstado, marcarEntregue, marcarEnviado, marcarProntoParaRetirar, marcarRetirado, processarPedido } from '@/lib/automacao/pedido';
+import { cancelarNota, cancelarPedido, comprarEtiquetaCom, corrigirInscricao, lerEstado, marcarEntregue, marcarEnviado, marcarProntoParaRetirar, marcarRetirado, processarPedido } from '@/lib/automacao/pedido';
 import { linkDeImpressao } from '@/lib/automacao/etiqueta';
+import { precosPorCaixa, type PrecosDeCaixa } from '@/lib/automacao/caixa-envio';
+import { CAIXAS } from '@/lib/frete/caixas';
 import { ieSchema } from '@/lib/contas/regras';
 
 export type RespostaAdmin = { ok: true; url?: string } | { ok: false; erro: string };
@@ -35,6 +38,51 @@ export async function salvarInscricao(ref: string, valor: string): Promise<Respo
     revalidatePath('/admin/pedidos', 'layout');
     return e.erro ? { ok: false, erro: e.erro.mensagem } : { ok: true };
   } catch (err) {
+    return { ok: false, erro: err instanceof Error ? err.message : 'Não deu certo.' };
+  }
+}
+
+/** O que a loja digitou no quadro da etiqueta. */
+const caixaSchema = z.object({
+  peso: z.number().min(0.05).max(100),
+  medidas: z
+    .object({ comprimento: z.number().min(1).max(200), largura: z.number().min(1).max(200), altura: z.number().min(0.5).max(200) })
+    .optional(),
+});
+const CAIXA_INVALIDA = 'Confira o peso (em kg) e as medidas (em cm) da caixa.';
+
+/** Quanto custa a etiqueta em cada caixa, com o peso informado. Só consulta. */
+export async function verPrecosDaCaixa(ref: string, entrada: unknown): Promise<{ ok: true; precos: PrecosDeCaixa } | { ok: false; erro: string }> {
+  await requireAdmin();
+  if (!REF_PEDIDO.test(ref)) return { ok: false, erro: 'Pedido inválido.' };
+  const c = caixaSchema.safeParse(entrada);
+  if (!c.success) return { ok: false, erro: CAIXA_INVALIDA };
+  try {
+    const pago = (await pagamentosDoPedido(ref)).find((p) => p.status === 'approved');
+    if (!pago) return { ok: false, erro: 'Este pedido não tem pagamento aprovado.' };
+    return { ok: true, precos: await precosPorCaixa(pago, await lerEstado(ref), c.data) };
+  } catch (err) {
+    return { ok: false, erro: err instanceof Error ? err.message : 'Não deu certo.' };
+  }
+}
+
+/** Compra a etiqueta com a caixa escolhida e devolve o link para imprimir. */
+export async function comprarEtiqueta(ref: string, entrada: unknown): Promise<RespostaAdmin> {
+  await requireAdmin();
+  if (!REF_PEDIDO.test(ref)) return { ok: false, erro: 'Pedido inválido.' };
+  const c = caixaSchema.safeParse(entrada);
+  if (!c.success || !c.data.medidas) return { ok: false, erro: CAIXA_INVALIDA };
+  const { peso, medidas: d } = c.data;
+  const nome = CAIXAS.find((x) => x.comprimento === d.comprimento && x.largura === d.largura && x.altura === d.altura)?.nome;
+  try {
+    const e = await comprarEtiquetaCom(ref, { caixa: nome ?? `${d.comprimento}×${d.largura}×${d.altura}`, ...d, peso });
+    revalidatePath('/admin/pedidos', 'layout');
+    if (e.erro) return { ok: false, erro: e.erro.mensagem };
+    if (!e.etiqueta) return { ok: false, erro: 'A etiqueta não saiu. Tente de novo em instantes.' };
+    // Comprada: se só o PDF falhar, o botão "Imprimir etiqueta" resolve.
+    return { ok: true, url: await linkDeImpressao(e.etiqueta.envios).catch(() => undefined) };
+  } catch (err) {
+    revalidatePath('/admin/pedidos', 'layout');
     return { ok: false, erro: err instanceof Error ? err.message : 'Não deu certo.' };
   }
 }

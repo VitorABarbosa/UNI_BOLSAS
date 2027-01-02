@@ -28,6 +28,13 @@ const MEDIAS: Record<string, { litros: number; kg: number }> = {
   kits: { litros: 6, kg: 0.8 },
 };
 const MEDIA_PADRAO = { litros: 6, kg: 0.6 };
+/**
+ * Necessaire de plástico (21 × 16 cm) vai vazia e achatada, uma sobre a outra.
+ * Ela fica na categoria "bolsas": sem esta linha, 50 necessaires eram cotadas
+ * como 50 bolsas, em duas caixas G. Kit com bolsa continua valendo como bolsa.
+ */
+const NECESSAIRE = { litros: 0.8, kg: 0.1 };
+const ehNecessaire = (nome: string | null | undefined) => /^\s*n[eé]cess?aire/i.test(nome ?? '');
 
 export type Fisico = { litros: number; kg: number };
 
@@ -52,14 +59,15 @@ export function lerLitros(txt: string | null | undefined): number | null {
   return litros > 0.2 && litros < 200 ? litros * 0.8 : null;
 }
 
-export function fisicoDaPeca(p: { categoria?: string | null; peso?: string | null; medidas?: string | null }): Fisico {
-  const media = MEDIAS[p.categoria ?? ''] ?? MEDIA_PADRAO;
+export function fisicoDaPeca(p: { nome?: string | null; categoria?: string | null; peso?: string | null; medidas?: string | null }): Fisico {
+  const media = ehNecessaire(p.nome) ? NECESSAIRE : (MEDIAS[p.categoria ?? ''] ?? MEDIA_PADRAO);
   return { litros: lerLitros(p.medidas) ?? media.litros, kg: lerPeso(p.peso) ?? media.kg };
 }
 
 export type Volume = { caixa: string; altura: number; largura: number; comprimento: number; peso: number };
 
-const capacidade = (c: Caixa) => ((c.altura * c.largura * c.comprimento) / 1000) * APROVEITAMENTO;
+/** Litros que dá pra ocupar de verdade numa caixa dessas medidas. */
+export const capacidade = (c: Pick<Caixa, 'altura' | 'largura' | 'comprimento'>) => ((c.altura * c.largura * c.comprimento) / 1000) * APROVEITAMENTO;
 
 /**
  * Distribui as peças em caixas: tudo numa caixa só, a menor que couber; se

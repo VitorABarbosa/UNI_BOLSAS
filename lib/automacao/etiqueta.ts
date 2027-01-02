@@ -29,7 +29,7 @@ async function me<T>(caminho: string, init?: RequestInit): Promise<T> {
   if (r.status === 401 || r.status === 403) {
     // O token de cotar frete não serve pra comprar etiqueta: faltam permissões.
     throw new ErroAutomacao(
-      `O token do Melhor Envio não tem permissão para comprar etiquetas (${r.status} em ${caminho}). Gere um token novo no Melhor Envio (Integrações → Permissões de acesso → Gerar token) marcando todas as permissões de carrinho e envio, troque o MELHORENVIO_TOKEN na Hostinger e clique em "Tentar de novo".`,
+      `O token do Melhor Envio não tem permissão para comprar etiquetas (${r.status} em ${caminho}). Gere um token novo no Melhor Envio (Integrações → Permissões de acesso → Gerar token) marcando todas as permissões de carrinho e envio, troque o MELHORENVIO_TOKEN na Hostinger e clique em "Comprar etiqueta".`,
     );
   }
   if (!r.ok) throw new ErroAutomacao(`Melhor Envio ${r.status} em ${caminho}: ${mensagemME(texto)}`);
@@ -87,8 +87,33 @@ function remetente() {
 /** Volumes do pedido, montados pelas peças pagas (mesma conta do checkout). */
 function volumesDoPedido(p: Pagamento): Volume[] {
   return embalar(
-    pecasDoPagamento(p).map((i) => ({ ...fisicoDaPeca({ categoria: null }), qty: Number(i.quantity) })),
+    pecasDoPagamento(p).map((i) => ({ ...fisicoDaPeca({ nome: i.title, categoria: null }), qty: Number(i.quantity) })),
   );
+}
+
+/**
+ * Tira do carrinho do Melhor Envio o que ficou deste pedido sem pagar. Usado
+ * quando a loja troca a caixa: sem isso, a compra reaproveitaria a etiqueta
+ * antiga, com a medida (e o preço) errada.
+ *
+ * Só termina se o carrinho ficar mesmo sem o pedido; senão, avisa e não compra.
+ */
+export async function tirarDoCarrinho(ref: string, chaveNota: string): Promise<void> {
+  let falha: unknown;
+  for (let volta = 0; volta < 3; volta++) {
+    const itens = await doPedido('/api/v2/me/cart', ref, chaveNota);
+    if (itens.length === 0) return;
+    if (volta > 0) await new Promise((ok) => setTimeout(ok, 1_000));
+    for (const o of itens) {
+      await me(`/api/v2/me/cart/${encodeURIComponent(o.id)}`, { method: 'DELETE' }).catch((e: unknown) => {
+        falha = e;
+      });
+    }
+  }
+  if ((await doPedido('/api/v2/me/cart', ref, chaveNota)).length === 0) return;
+  // Falta de permissão do token tem aviso próprio, com o que fazer.
+  if (falha instanceof ErroAutomacao && /não tem permissão/.test(falha.message)) throw falha;
+  throw new ErroAutomacao('Não consegui tirar a etiqueta antiga do carrinho do Melhor Envio, então não comprei a nova. Apague a antiga no carrinho de lá e clique em "Comprar etiqueta".');
 }
 
 /**
@@ -169,7 +194,7 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
       } catch (e) {
         // Transportadora que exige agência: escolhe uma e tenta de novo.
         if (e instanceof Error && /j[áa] est[áa] em outro item do seu carrinho/i.test(e.message)) {
-          throw new ErroAutomacao('A etiqueta deste pedido já está no carrinho do Melhor Envio, sem pagar. Abra o carrinho por lá, pague e imprima; depois informe aqui o código de rastreio.');
+          throw new ErroAutomacao('Ficou uma etiqueta deste pedido no carrinho do Melhor Envio, sem pagar, e ele não aceita outra com a mesma nota. Não pague por lá: escolha a caixa em "Comprar a etiqueta", aqui no pedido, e o site troca a antiga pela certa.');
         }
         if (agencia || !(e instanceof Error && /ag[êe]ncia|agency/i.test(e.message))) throw e;
         agencia = await agenciaPara(servicoId);
@@ -189,7 +214,7 @@ export async function gerarEtiqueta(p: Pagamento, chaveNota: string, servicoId: 
     await me('/api/v2/me/shipment/checkout', { method: 'POST', body: JSON.stringify({ orders: aComprar }) }).catch((e: Error) => {
       throw new ErroAutomacao(
         /saldo|balance|insufficient/i.test(e.message)
-          ? `Saldo insuficiente na Carteira do Melhor Envio${custo > 0 ? `: a etiqueta custa ${formatPriceBRL(custo)}` : ''}. Coloque saldo e clique em "Tentar de novo".`
+          ? `Saldo insuficiente na Carteira do Melhor Envio${custo > 0 ? `: a etiqueta custa ${formatPriceBRL(custo)}` : ''}. Coloque saldo e clique em "Comprar etiqueta" (o site também tenta sozinho, de hora em hora).`
           : e.message,
       );
     });

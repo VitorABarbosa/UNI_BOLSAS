@@ -18,6 +18,8 @@ export type SituacaoAcoes = {
   entrega: 'envio' | 'retirada';
   temEtiqueta: boolean;
   temErro: boolean;
+  /** O quadro "Comprar etiqueta" está na tela: ele substitui o "Tentar de novo". */
+  escolheCaixa: boolean;
   postado: boolean;
   entregue: boolean;
   pronto: boolean;
@@ -64,7 +66,7 @@ export function PedidoAcoes({ refPedido, s }: { refPedido: string; s: SituacaoAc
             Imprimir etiqueta
           </button>
         )}
-        {s.temErro && (
+        {s.temErro && !s.escolheCaixa && (
           <button type="button" disabled={pendente} className={secundario} onClick={() => rodar(() => tentarDeNovo(refPedido), 'Feito.')}>
             {pendente ? 'Processando…' : 'Tentar de novo'}
           </button>
