@@ -11,11 +11,15 @@ import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { BotaoImprimir, PedidoAcoes } from '@/components/admin/PedidoAcoes';
 import { CancelarNota } from '@/components/admin/CancelarNota';
 import { CancelarPedido } from '@/components/admin/CancelarPedido';
+import { ComprarEtiqueta } from '@/components/admin/ComprarEtiqueta';
 import { InscricaoEstadual } from '@/components/admin/InscricaoEstadual';
 import { formaDePagamento, pagamentosDoPedido, pecasDoPagamento, statusEmPortugues, type Pagamento } from '@/lib/checkout/mercadopago';
 import { REF_PEDIDO } from '@/lib/checkout/tipos';
 import { fotoDaPeca, fotosDosPedidos } from '@/lib/checkout/meus-pedidos';
-import { atualizarRastreio, lerEstado } from '@/lib/automacao/pedido';
+import { atualizarRastreio, impedeEtiqueta, lerEstado, type EstadoPedido } from '@/lib/automacao/pedido';
+import { precosPorCaixa } from '@/lib/automacao/caixa-envio';
+import { melhorEnvioConfigurado } from '@/lib/frete/melhorenvio';
+import { resumoCaixas } from '@/lib/frete/caixas';
 import { linkDeRastreio } from '@/lib/automacao/rastreio-link';
 import { erroDeConfiguracao, FILAS, filaDo, whatsDaCliente } from '@/lib/admin/pedidos';
 import { recebimento } from '@/lib/admin/painel';
@@ -37,6 +41,12 @@ function Bloco({ titulo, children, className = '' }: { titulo: string; children:
       {children}
     </section>
   );
+}
+
+/** O quadro da etiqueta já com os preços; o resto da página não espera por ele. */
+async function QuadroDaEtiqueta({ refPedido, pagamento, estado }: { refPedido: string; pagamento: Pagamento; estado: EstadoPedido | null }) {
+  const inicio = await precosPorCaixa(pagamento, estado).catch((err: unknown) => (err instanceof Error ? err.message : 'Não deu certo.'));
+  return typeof inicio === 'string' ? <ComprarEtiqueta refPedido={refPedido} inicio={null} erro={inicio} /> : <ComprarEtiqueta refPedido={refPedido} inicio={inicio} />;
 }
 
 export default async function PedidoAdminPage({ params }: { params: Promise<{ ref: string }> }) {
@@ -81,6 +91,8 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
   const ie = e?.ie || m.nf_ie || '';
   const recusada = pago && !e?.cancelado && !e?.nota && e?.erro?.etapa === 'nota' && /rejeitada|recusou a nota/i.test(e.erro.mensagem);
   const pedirInscricao = recusada && !ehCpf(m.cnpj) && (!ie || recusaPorInscricao(e!.erro!.mensagem));
+
+  const escolheCaixa = melhorEnvioConfigurado() && impedeEtiqueta(p, e) === '';
 
   const etapas: { feito: boolean; titulo: string; quando?: string }[] = [
     { feito: true, titulo: 'Pedido feito', quando: dataHora.format(new Date(p.date_created)) },
@@ -151,6 +163,14 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
           />
         )}
 
+        {escolheCaixa && (
+          <Bloco titulo="Comprar a etiqueta" className="print:hidden">
+            <Suspense fallback={<p className="text-stone-500">Vendo o preço de cada caixa…</p>}>
+              <QuadroDaEtiqueta refPedido={ref} pagamento={p} estado={e} />
+            </Suspense>
+          </Bloco>
+        )}
+
         {pago && (
           <Bloco titulo="O que fazer" className="print:hidden">
             <PedidoAcoes
@@ -159,6 +179,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
                 entrega: retirada ? 'retirada' : 'envio',
                 temEtiqueta: !!e?.etiqueta,
                 temErro: !!e?.erro || !e,
+                escolheCaixa,
                 postado: !!e?.postadoEm,
                 entregue: !!e?.entregueEm,
                 pronto: !!e?.prontoEm,
@@ -288,7 +309,7 @@ export default async function PedidoAdminPage({ params }: { params: Promise<{ re
                     </div>
                   )}
                   <div className="mt-1">{m.endereco}</div>
-                  {m.caixas && <div className="mt-1 text-stone-500">Caixas: {m.caixas}</div>}
+                  {(e?.caixa || m.caixas) && <div className="mt-1 text-stone-500">Caixas: {e?.caixa ? resumoCaixas(e.caixa.volumes) : m.caixas}</div>}
                 </>
               )}
             </Bloco>

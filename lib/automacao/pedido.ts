@@ -5,7 +5,7 @@ import { lerJson, gravarJson, listarJson } from '@/lib/automacao/armazem';
 import { ErroAutomacao, type NotaEmitida } from '@/lib/automacao/bling';
 import { emitirNotaDoPedido, podeEmitir } from '@/lib/automacao/nota';
 import { cancelarNotaFocus } from '@/lib/automacao/focus';
-import { gerarEtiqueta, situacaoEnvios } from '@/lib/automacao/etiqueta';
+import { gerarEtiqueta, situacaoEnvios, tirarDoCarrinho } from '@/lib/automacao/etiqueta';
 import { linkDeRastreio } from '@/lib/automacao/rastreio-link';
 import { lembrarPagamentosPendentes } from '@/lib/automacao/lembretes';
 import { melhorEnvioConfigurado } from '@/lib/frete/melhorenvio';
@@ -36,6 +36,11 @@ export type EstadoPedido = {
   pagamentoId: number;
   nota?: NotaEmitida;
   etiqueta?: { envios: string[]; servico: string; em: string; /** Agência onde postar (Jadlog e outras). */ agencia?: string };
+  /**
+   * Caixa que a loja escolheu no painel, no lugar da que o site calculou na
+   * compra. `carrinhoLimpo`: a etiqueta antiga já saiu do carrinho.
+   */
+  caixa?: { volumes: Volume[]; em: string; carrinhoLimpo?: boolean };
   rastreio?: string[];
   erro?: { etapa: 'nota' | 'etiqueta'; mensagem: string; em: string };
   /**
@@ -73,7 +78,8 @@ async function salvar(e: EstadoPedido) {
   esquecerPedidos();
 }
 
-function lerVolumes(txt: string | undefined): Volume[] | undefined {
+/** As caixas guardadas no pedido ("40x30x25:2.14;…"). */
+export function lerVolumes(txt: string | undefined): Volume[] | undefined {
   if (!txt) return undefined;
   const v = txt.split(';').map((parte) => {
     const [dims, peso] = parte.split(':');
@@ -157,7 +163,12 @@ async function processar(pago: Pagamento, ie?: string): Promise<EstadoPedido | n
       return estado;
     }
     try {
-      const et = await gerarEtiqueta(p, estado.nota.chave, Number(m.frete_servico_id), lerVolumes(m.volumes));
+      if (estado.caixa && !estado.caixa.carrinhoLimpo) {
+        await tirarDoCarrinho(ref, estado.nota.chave);
+        estado.caixa.carrinhoLimpo = true;
+        await salvar(estado);
+      }
+      const et = await gerarEtiqueta(p, estado.nota.chave, Number(m.frete_servico_id), estado.caixa?.volumes ?? lerVolumes(m.volumes));
       estado.etiqueta = { ...et, em: new Date().toISOString() };
       estado.erro = undefined;
       await salvar(estado);
@@ -185,6 +196,35 @@ export async function corrigirInscricao(ref: string, ie: string): Promise<Estado
   estado.ie = ie;
   await salvar(estado);
   return (await processarPedido(pago, ie)) ?? estado;
+}
+
+/** Por que a etiqueta deste pedido não pode ser comprada pelo painel ('' = pode). */
+export function impedeEtiqueta(p: Pagamento, e: EstadoPedido | null): string {
+  const m = p.metadata ?? {};
+  if (p.status !== 'approved') return 'Este pedido não tem pagamento aprovado.';
+  if (e?.cancelado) return 'Este pedido foi cancelado.';
+  if (m.entrega !== 'envio' || m.link || !m.frete_servico_id) return 'Este pedido não tem etiqueta pelo site.';
+  if (!e?.nota || e.nota.cancelada) return 'A nota fiscal ainda não saiu. A etiqueta precisa dela.';
+  if (e.etiqueta) return 'A etiqueta deste pedido já foi comprada.';
+  if (e.postadoEm) return 'Este pedido já foi enviado.';
+  return '';
+}
+
+/**
+ * A loja pesou e mediu a caixa: compra a etiqueta com ela. A escolha fica
+ * guardada, então, se faltar saldo, a próxima tentativa usa a mesma caixa.
+ */
+export async function comprarEtiquetaCom(ref: string, caixa: Volume): Promise<EstadoPedido> {
+  const pago = (await pagamentosDoPedido(ref)).find((p) => p.status === 'approved');
+  if (!pago) throw new ErroAutomacao('Este pedido não tem pagamento aprovado.');
+  // Espera a checagem de hora em hora, se ela estiver neste pedido.
+  await emAndamento.get(ref);
+  const estado = await estadoOuNovo(ref);
+  const motivo = impedeEtiqueta(pago, estado);
+  if (motivo) throw new ErroAutomacao(motivo);
+  estado.caixa = { volumes: [caixa], em: new Date().toISOString() };
+  await salvar(estado);
+  return (await processarPedido(pago)) ?? estado;
 }
 
 async function falhou(estado: EstadoPedido, etapa: 'nota' | 'etiqueta', e: unknown): Promise<EstadoPedido> {
@@ -224,8 +264,8 @@ async function avisarLojaDoProblema(estado: EstadoPedido): Promise<void> {
   const oQueFazer =
     erro.etapa === 'etiqueta'
       ? /saldo/i.test(erro.mensagem)
-        ? 'Coloque saldo na carteira do Melhor Envio e clique em "Tentar de novo" no pedido. Ou envie por fora e informe o código de rastreio no painel.'
-        : 'Abra o pedido no painel e clique em "Tentar de novo". Se continuar, envie por fora e informe o código de rastreio no painel.'
+        ? 'Coloque saldo na carteira do Melhor Envio e clique em "Comprar etiqueta" no pedido. Ou envie por fora e informe o código de rastreio no painel.'
+        : 'Abra o pedido no painel e clique em "Comprar etiqueta". Se continuar, envie por fora e informe o código de rastreio no painel.'
       : /não está configurad/i.test(erro.mensagem)
         ? 'Confira em Integrações o que falta configurar. Depois, clique em "Tentar de novo" no pedido.'
         : recusaPorInscricao(erro.mensagem)
